@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using System;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,31 +17,69 @@ namespace Maple.Results.Extensions.HttpClient.Handlers;
 
 /// <summary>
 ///     Stores the options of a client on each of its requests under <see cref="MapleResultHttpClientOptions.RequestOptionsKey" />, so that a
-///     <c>ToResultAsync</c> method of a response of the client uses them; a request that has options of its own keeps them.
+///     <c>ToResultAsync</c> method of a response of the client uses them; a request that has options of its own keeps them. When the
+///     response arrives, it notes the time under <see cref="ReceivedAtKey" />, from which a delay of <c>Retry-After</c> counts.
 /// </summary>
 /// <param name="options">The read-only options of the client.</param>
-internal sealed class MapleResultHttpHandler(MapleResultHttpClientOptions options) : DelegatingHandler
+/// <param name="timeProvider">
+///     The clock of the service provider (or <see cref="TimeProvider.System" />), for options without a
+///     <see cref="MapleResultHttpClientOptions.TimeProvider" />.
+/// </param>
+internal sealed class MapleResultHttpHandler(MapleResultHttpClientOptions options, TimeProvider timeProvider) : DelegatingHandler
 {
+    #region consts
+
+    private const string ReceivedAtKeyName = "Maple.Results.Extensions.HttpClient.ReceivedAt";
+
+    #endregion
+
+    /// <summary>
+    ///     Gets the key of the time when the response of a request arrived, in the options of the request.
+    /// </summary>
+    internal static HttpRequestOptionsKey<DateTimeOffset> ReceivedAtKey { get; } = new(ReceivedAtKeyName);
+
     protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        SetOptions(request);
+        var requestOptions = SetOptions(request);
+        var response = base.Send(request, cancellationToken);
+        SetReceivedAt(request, requestOptions);
 
-        return base.Send(request, cancellationToken);
+        return response;
     }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        SetOptions(request);
+        var requestOptions = SetOptions(request);
+        var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        SetReceivedAt(request, requestOptions);
 
-        return base.SendAsync(request, cancellationToken);
+        return response;
     }
 
     #region helper methods
 
-    private void SetOptions(HttpRequestMessage request)
+    /// <summary>
+    ///     Stores the options of the client on the request, unless it has options of its own (a <see langword="null" /> value counts as
+    ///     none, as for <see cref="HttpRequestOptions.TryGetValue{TValue}" />).
+    /// </summary>
+    /// <returns>The options of the request.</returns>
+    private MapleResultHttpClientOptions SetOptions(HttpRequestMessage request)
     {
-        if (!request.Options.TryGetValue(MapleResultHttpClientOptions.RequestOptionsKey, out _))
-            request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, options);
+        if (request.Options.TryGetValue(MapleResultHttpClientOptions.RequestOptionsKey, out var requestOptions))
+            return requestOptions;
+
+        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, options);
+
+        return options;
+    }
+
+    /// <summary>
+    ///     Notes the time on the request, with the clock of its options, or else the one of the service provider.
+    /// </summary>
+    private void SetReceivedAt(HttpRequestMessage request, MapleResultHttpClientOptions requestOptions)
+    {
+        var clock = requestOptions.TimeProvider ?? timeProvider;
+        request.Options.Set(ReceivedAtKey, clock.GetUtcNow());
     }
 
     #endregion

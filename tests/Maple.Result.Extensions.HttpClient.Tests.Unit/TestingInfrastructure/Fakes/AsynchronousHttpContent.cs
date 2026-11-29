@@ -36,7 +36,6 @@ internal sealed class AsynchronousHttpContent : HttpContent
     protected override async Task<Stream> CreateContentReadStreamAsync(CancellationToken cancellationToken)
     {
         await Task.Delay(Delay, cancellationToken).ConfigureAwait(false);
-
         return new MemoryStream(_body);
     }
 
@@ -54,7 +53,6 @@ internal sealed class AsynchronousHttpContent : HttpContent
     protected override bool TryComputeLength(out long length)
     {
         length = _body.Length;
-
         return true;
     }
 }

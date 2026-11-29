@@ -42,7 +42,6 @@ internal static class ResponseFactory
     internal static HttpResponseMessage Create(HttpStatusCode statusCode, string body, string? contentType)
     {
         var bytes = Encoding.UTF8.GetBytes(body);
-
         return Create(statusCode, bytes, contentType);
     }
 

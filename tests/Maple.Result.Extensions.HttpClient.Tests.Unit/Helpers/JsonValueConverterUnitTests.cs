@@ -221,7 +221,6 @@ public class JsonValueConverterUnitTests
     private static object? Convert(string json)
     {
         using var document = JsonDocument.Parse(json);
-
         return JsonValueConverter.ConvertToValue(document.RootElement);
     }
 

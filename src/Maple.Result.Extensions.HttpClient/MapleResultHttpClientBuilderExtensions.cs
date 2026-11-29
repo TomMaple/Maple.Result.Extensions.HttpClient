@@ -32,6 +32,11 @@ namespace Microsoft.Extensions.DependencyInjection;
 ///         read-only. Call one <c>AddMapleResult</c> method once for a client: with more, the options of the first one are used, as its
 ///         handler runs first.
 ///     </para>
+///     <para>
+///         The handler also notes when the response arrives, from which a delay of its <c>Retry-After</c> header counts (see
+///         <see cref="MapleResultHttpClientOptions.TimeProvider" />). It reads the clock of the options, or else the
+///         <see cref="TimeProvider" /> of the service provider, or else <see cref="TimeProvider.System" />.
+///     </para>
 /// </remarks>
 /// <example>
 ///     <code>
@@ -60,7 +65,11 @@ public static class MapleResultHttpClientBuilderExtensions
         {
             ArgumentNullException.ThrowIfNull(builder);
 
-            return builder.AddHttpMessageHandler(() => new MapleResultHttpHandler(MapleResultHttpClientOptions.Default));
+            return builder.AddHttpMessageHandler(serviceProvider =>
+            {
+                var timeProvider = GetTimeProvider(serviceProvider);
+                return new MapleResultHttpHandler(MapleResultHttpClientOptions.Default, timeProvider);
+            });
         }
 
         /// <summary>
@@ -110,8 +119,9 @@ public static class MapleResultHttpClientBuilderExtensions
             return builder.AddHttpMessageHandler(serviceProvider =>
             {
                 var options = serviceProvider.GetRequiredKeyedService<MapleResultHttpClientOptions>(serviceKey);
+                var timeProvider = GetTimeProvider(serviceProvider);
 
-                return new MapleResultHttpHandler(options);
+                return new MapleResultHttpHandler(options, timeProvider);
             });
         }
     }
@@ -136,6 +146,15 @@ public static class MapleResultHttpClientBuilderExtensions
         options.MakeReadOnly();
 
         return options;
+    }
+
+    /// <summary>
+    ///     Returns the clock of the service provider, for options without a <see cref="MapleResultHttpClientOptions.TimeProvider" />; else
+    ///     <see cref="TimeProvider.System" />.
+    /// </summary>
+    private static TimeProvider GetTimeProvider(IServiceProvider serviceProvider)
+    {
+        return serviceProvider.GetService<TimeProvider>() ?? TimeProvider.System;
     }
 
     #endregion

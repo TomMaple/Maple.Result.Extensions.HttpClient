@@ -29,6 +29,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MapStatus.ShouldBeNull();
         sut.ErrorKeyNamingPolicy.ShouldBeNull();
         sut.ConfigureError.ShouldBeNull();
+        sut.TimeProvider.ShouldBeNull();
     }
 
     #endregion
@@ -90,6 +91,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MapStatus.ShouldBeNull();
         sut.ErrorKeyNamingPolicy.ShouldBeNull();
         sut.ConfigureError.ShouldBeNull();
+        sut.TimeProvider.ShouldBeNull();
     }
 
     // The default instance is shared by every call without options, so it cannot be changed.
@@ -571,6 +573,51 @@ public class MapleResultHttpClientOptionsUnitTests
         // Assert
         var exception = Record.Exception(() => options.MapStatus = _ => null);
         exception.ShouldBeOfType<InvalidOperationException>();
+    }
+
+    #endregion
+
+    #region TimeProvider
+
+    [Fact]
+    public void TimeProvider_Set_IsReturned()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.TimeProvider = TimeProvider.System;
+
+        // Assert
+        sut.TimeProvider.ShouldBeSameAs(TimeProvider.System);
+    }
+
+    [Fact]
+    public void TimeProvider_SetToNull_IsNull()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions { TimeProvider = TimeProvider.System };
+
+        // Act
+        sut.TimeProvider = null;
+
+        // Assert
+        sut.TimeProvider.ShouldBeNull();
+    }
+
+    [Fact]
+    public void TimeProvider_SetOnReadOnlyOptions_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.TimeProvider = TimeProvider.System);
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.TimeProvider.ShouldBeNull();
     }
 
     #endregion

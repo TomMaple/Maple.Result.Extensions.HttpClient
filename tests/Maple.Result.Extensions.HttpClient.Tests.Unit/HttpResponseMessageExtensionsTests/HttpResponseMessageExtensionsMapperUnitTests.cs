@@ -537,7 +537,6 @@ public class HttpResponseMessageExtensionsMapperUnitTests
             (_, context) =>
             {
                 called = true;
-
                 return Error.Failure(ErrorUri.None, context.DefaultTitle);
             },
             cancellationToken: CancellationToken);

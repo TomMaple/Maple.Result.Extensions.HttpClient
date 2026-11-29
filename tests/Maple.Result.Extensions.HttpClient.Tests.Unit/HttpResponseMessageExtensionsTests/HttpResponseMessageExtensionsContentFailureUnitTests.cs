@@ -331,7 +331,6 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
             (_, context) =>
             {
                 called = true;
-
                 return Error.NotFound(ErrorUri.None, context.DefaultTitle);
             },
             cancellationToken: CancellationToken);

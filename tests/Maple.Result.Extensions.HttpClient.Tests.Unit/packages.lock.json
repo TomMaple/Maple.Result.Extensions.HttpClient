@@ -52,6 +52,14 @@
         "resolved": "3.0.0-rc.4",
         "contentHash": "vTTMudyXQWS0JgC6SVdRUDe0RV+sfaOpw7giW28BFBHJV0aU8vZyYL31JLVNZdB/xPn0QGjNpESTkPtFXOoFyw=="
       },
+      "Maple.Result.Extensions.Resilience.Abstractions": {
+        "type": "Transitive",
+        "resolved": "3.0.0-rc.2",
+        "contentHash": "/KMMr97jbjQzD6dmYUKl3K70uyZA8+bYmldFE3N3k9k/oks4K2yg0TihOKjOPjbJaot8tfWwZIByLEafNI24ZA==",
+        "dependencies": {
+          "Maple.Result": "3.0.0-rc.3"
+        }
+      },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -317,6 +325,7 @@
         "type": "Project",
         "dependencies": {
           "Maple.Result": "[3.0.0-rc.4, )",
+          "Maple.Result.Extensions.Resilience.Abstractions": "[3.0.0-rc.2, )",
           "Microsoft.Extensions.Http": "[10.0.15, )"
         }
       }

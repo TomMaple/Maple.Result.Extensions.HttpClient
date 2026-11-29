@@ -229,7 +229,11 @@ internal static class ProblemDetailsReader
             builder.WithInstanceUri(instanceUri);
 
         if (errorsElement is { } errors)
-            ErrorDetailsReader.Read(errors, builder, errorKeyNamingPolicy);
+        {
+            var errorDetails = ErrorDetailsReader.Read(errors, errorKeyNamingPolicy);
+            foreach (var errorDetail in errorDetails)
+                builder.AddErrorDetail(errorDetail);
+        }
 
         var detailTemplated = detailTemplatedElement is { } detailTemplatedValue
             ? TemplatedMessageReader.Read(detailTemplatedValue)

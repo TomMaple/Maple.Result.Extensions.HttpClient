@@ -10,47 +10,51 @@
 
 using Maple.Results.Http;
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace Maple.Results.Extensions.HttpClient.Helpers;
 
 /// <summary>
-///     Reads the <c>errors</c> member of problem details into the error details of a builder.
+///     Reads the <c>errors</c> member of problem details into error details.
 /// </summary>
 /// <remarks>
 ///     Two shapes are read: the array of <i>RFC 9457</i> and of the core (items with <c>pointer</c>, <c>detail</c> and
 ///     <c>detailTemplated</c>), and the object of ASP.NET Core (<c>ValidationProblemDetails</c>, a key with its messages, e.g.,
-///     <c>{"Email": ["…"]}</c>). Any other value adds nothing.
+///     <c>{"Email": ["…"]}</c>). Any other value has no error details.
 /// </remarks>
 internal static class ErrorDetailsReader
 {
     /// <summary>
-    ///     Adds the error details of the element to the builder.
+    ///     Returns the error details of the element, in the order of the document.
     /// </summary>
     /// <param name="element">The value of the <c>errors</c> member.</param>
-    /// <param name="builder">The builder of the error.</param>
     /// <param name="errorKeyNamingPolicy">The policy that changes the names in the keys of the object of ASP.NET Core.</param>
-    internal static void Read(JsonElement element, ErrorBuilder builder, JsonNamingPolicy? errorKeyNamingPolicy)
+    /// <returns>The error details; empty when the element is neither an array nor an object, or has no error detail that can be read.</returns>
+    internal static List<ErrorDetail> Read(JsonElement element, JsonNamingPolicy? errorKeyNamingPolicy)
     {
+        var errorDetails = new List<ErrorDetail>();
         switch (element.ValueKind)
         {
             case JsonValueKind.Array:
-                ReadArray(element, builder);
+                ReadArray(element, errorDetails);
                 break;
 
             case JsonValueKind.Object:
-                ReadObject(element, builder, errorKeyNamingPolicy);
+                ReadObject(element, errorKeyNamingPolicy, errorDetails);
                 break;
         }
+
+        return errorDetails;
     }
 
     #region helper methods
 
-    private static void AddMessage(ErrorBuilder builder, string pointer, JsonElement element)
+    private static void AddMessage(string pointer, JsonElement element, List<ErrorDetail> errorDetails)
     {
         var message = GetMessage(element);
         if (message is not null)
-            builder.AddErrorDetail(new ErrorDetail(pointer, message));
+            errorDetails.Add(new ErrorDetail(pointer, message));
     }
 
     /// <summary>
@@ -84,13 +88,13 @@ internal static class ErrorDetailsReader
             : message;
     }
 
-    private static void ReadArray(JsonElement element, ErrorBuilder builder)
+    private static void ReadArray(JsonElement element, List<ErrorDetail> errorDetails)
     {
         foreach (var item in element.EnumerateArray())
         {
             var errorDetail = ReadItem(item);
             if (errorDetail is not null)
-                builder.AddErrorDetail(errorDetail);
+                errorDetails.Add(errorDetail);
         }
     }
 
@@ -145,7 +149,7 @@ internal static class ErrorDetailsReader
     ///     Reads the object of ASP.NET Core: one error detail per message of a key, with the pointer of the key. A single message instead
     ///     of an array is read too; a value that is not a message is dropped.
     /// </summary>
-    private static void ReadObject(JsonElement element, ErrorBuilder builder, JsonNamingPolicy? errorKeyNamingPolicy)
+    private static void ReadObject(JsonElement element, JsonNamingPolicy? errorKeyNamingPolicy, List<ErrorDetail> errorDetails)
     {
         foreach (var property in element.EnumerateObject())
         {
@@ -156,12 +160,12 @@ internal static class ErrorDetailsReader
             var pointer = ErrorKeyConverter.ConvertToPointer(property.Name, errorKeyNamingPolicy);
             if (messages.ValueKind == JsonValueKind.String)
             {
-                AddMessage(builder, pointer, messages);
+                AddMessage(pointer, messages, errorDetails);
                 continue;
             }
 
             foreach (var message in messages.EnumerateArray())
-                AddMessage(builder, pointer, message);
+                AddMessage(pointer, message, errorDetails);
         }
     }
 

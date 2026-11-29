@@ -12,6 +12,8 @@ using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
 using System.Net;
+using System.Net.Mime;
+using System.Text;
 using System.Text.Json;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
@@ -1012,6 +1014,55 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
 
         using var httpClient = CreateHttpClient(HttpStatusCode.BadRequest, Body);
         using var response = await httpClient.GetAsync("https://exampleapp.com/signup", CancellationToken);
+
+        // Act
+        var error = await ReadErrorAsync(response);
+
+        // Assert
+        error.ShouldBe(expected);
+    }
+
+    // The example of the errors member of RFC 9457 (section 3), word for word: the pointers in the URI fragment form are kept as written.
+    [Fact]
+    public async Task ToResultAsync_ExampleOfRfc9457_ReadsTheError()
+    {
+        // Arrange
+        const string RequestBody = """
+            {
+              "age": 42.3,
+              "profile": {
+                "color": "yellow"
+              }
+            }
+            """;
+
+        const string Body = """
+            {
+             "type": "https://example.net/validation-error",
+             "title": "Your request is not valid.",
+             "errors": [
+                         {
+                           "detail": "must be a positive integer",
+                           "pointer": "#/age"
+                         },
+                         {
+                           "detail": "must be 'green', 'red' or 'blue'",
+                           "pointer": "#/profile/color"
+                         }
+                      ]
+              }
+            """;
+
+        var expected = ErrorBuilder
+            .Failure(ErrorUri.Locator("https://example.net/validation-error"), "Your request is not valid.")
+            .AddErrorDetail(new ErrorDetail("#/age", "must be a positive integer"))
+            .AddErrorDetail(new ErrorDetail("#/profile/color", "must be 'green', 'red' or 'blue'"))
+            .WithMetadata(HttpErrorMetadataKeys.HttpStatusCode, 422)
+            .Build();
+
+        using var httpClient = CreateHttpClient(HttpStatusCode.UnprocessableContent, Body, "application/problem+json");
+        using var requestContent = new StringContent(RequestBody, Encoding.UTF8, MediaTypeNames.Application.Json);
+        using var response = await httpClient.PostAsync("https://account.example.com/details", requestContent, CancellationToken);
 
         // Act
         var error = await ReadErrorAsync(response);

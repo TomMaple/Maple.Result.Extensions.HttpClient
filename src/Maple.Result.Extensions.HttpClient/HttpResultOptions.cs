@@ -23,7 +23,9 @@ namespace Maple.Results.Extensions.HttpClient;
 ///     <para>
 ///         Pass an instance to a <c>ToResultAsync</c> method of <see cref="HttpResponseMessageExtensions" />, or set it on the request under
 ///         <see cref="RequestOptionsKey" />, so that every response of that request uses it. A call without either uses
-///         <see cref="Default" />.
+///         <see cref="Default" />. For a client of <see cref="IHttpClientFactory" />, <c>AddMapleResult</c> of
+///         <see cref="Microsoft.Extensions.DependencyInjection.MapleResultHttpClientBuilderExtensions" /> sets the options on every request
+///         of the client.
 ///     </para>
 ///     <para>
 ///         An instance can be changed until it is first used or <see cref="MakeReadOnly" /> is called; after that, the setters throw an
@@ -165,7 +167,9 @@ public sealed class HttpResultOptions
     /// </summary>
     /// <remarks>
     ///     A <c>ToResultAsync</c> method uses its <c>options</c> argument; without one, the instance of the request of the response;
-    ///     without that, <see cref="Default" />.
+    ///     without that, <see cref="Default" />. <c>AddMapleResult</c> of
+    ///     <see cref="Microsoft.Extensions.DependencyInjection.MapleResultHttpClientBuilderExtensions" /> sets it on every request of a
+    ///     client that has none yet.
     /// </remarks>
     public static HttpRequestOptionsKey<HttpResultOptions> RequestOptionsKey { get; } = new(RequestOptionsKeyName);
 

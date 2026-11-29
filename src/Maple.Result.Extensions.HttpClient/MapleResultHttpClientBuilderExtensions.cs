@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: MIT
+/*
+ * This code is a part of a Maple.Result.Extensions.HttpClient library project.
+ * https://github.com/TomMaple/Maple.Result.Extensions.HttpClient
+ * Copyright (c) Tom Maple
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+using Maple.Results.Extensions.HttpClient;
+using Maple.Results.Extensions.HttpClient.Handlers;
+using System;
+
+// The namespace of the other extension methods of IHttpClientBuilder, so that no using directive is needed where clients are registered.
+// ReSharper disable once CheckNamespace
+namespace Microsoft.Extensions.DependencyInjection;
+
+/// <summary>
+///     Extension methods that give a client of <see cref="System.Net.Http.IHttpClientFactory" /> the <see cref="HttpResultOptions" /> that its
+///     responses are mapped with.
+/// </summary>
+/// <remarks>
+///     <para>
+///         A message handler of the client stores the options on each request under <see cref="HttpResultOptions.RequestOptionsKey" />, so
+///         a <c>ToResultAsync</c> method of <see cref="HttpResponseMessageExtensions" /> needs no <c>options</c> argument for a response of
+///         the client. A request that already has options under that key keeps them, so a caller can change the options of one request.
+///         An <c>options</c> argument of <c>ToResultAsync</c> wins over both.
+///     </para>
+///     <para>
+///         The options of a registration are created once (for each service provider), when the first client is created, and are made
+///         read-only. Call one <c>AddMapleResult</c> method once for a client: with more, the options of the first one are used, as its
+///         handler runs first.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code>
+/// services.AddHttpClient&lt;OrdersClient&gt;(client => client.BaseAddress = new Uri("https://orders.example.com"))
+///     .AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase);
+///     </code>
+/// </example>
+public static class MapleResultHttpClientBuilderExtensions
+{
+    /// <summary>
+    ///     The members that add the options of <i>Maple.Result</i> to a client.
+    /// </summary>
+    /// <param name="builder">The builder of the client.</param>
+    extension(IHttpClientBuilder builder)
+    {
+        /// <summary>
+        ///     Maps the responses of the client with <see cref="HttpResultOptions.Default" />.
+        /// </summary>
+        /// <returns>The <paramref name="builder" />, to chain further calls.</returns>
+        /// <remarks>
+        ///     Without this method, a response of the client is mapped with the same options; the method states the choice where the
+        ///     client is registered.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">If the <paramref name="builder" /> is <see langword="null" />.</exception>
+        public IHttpClientBuilder AddMapleResult()
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+
+            return builder.AddHttpMessageHandler(() => new HttpResultOptionsHandler(HttpResultOptions.Default));
+        }
+
+        /// <summary>
+        ///     Maps the responses of the client with new options that the <paramref name="configure" /> function sets.
+        /// </summary>
+        /// <param name="configure">
+        ///     The function that sets the options; it runs once (for each service provider), when the first client is created.
+        /// </param>
+        /// <returns>The <paramref name="builder" />, to chain further calls.</returns>
+        /// <exception cref="ArgumentNullException">
+        ///     If the <paramref name="builder" /> or the <paramref name="configure" /> function is <see langword="null" />.
+        /// </exception>
+        public IHttpClientBuilder AddMapleResult(Action<HttpResultOptions> configure)
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+            ArgumentNullException.ThrowIfNull(configure);
+
+            return builder.AddMapleResult(_ => CreateOptions(configure));
+        }
+
+        /// <summary>
+        ///     Maps the responses of the client with the options that the <paramref name="createOptions" /> function returns, e.g., options
+        ///     built from other services.
+        /// </summary>
+        /// <param name="createOptions">
+        ///     The function that returns the options, from the service provider; it runs once (for each service provider), when the first
+        ///     client is created. The options become read-only, so an instance can also be shared with other clients.
+        /// </param>
+        /// <returns>The <paramref name="builder" />, to chain further calls.</returns>
+        /// <exception cref="ArgumentNullException">
+        ///     If the <paramref name="builder" /> or the <paramref name="createOptions" /> function is <see langword="null" />.
+        /// </exception>
+        /// <remarks>
+        ///     When a client is created, an <see cref="InvalidOperationException" /> is thrown if the function returns
+        ///     <see langword="null" />, or if the options cannot be made read-only (see <see cref="HttpResultOptions.MakeReadOnly" />).
+        /// </remarks>
+        public IHttpClientBuilder AddMapleResult(Func<IServiceProvider, HttpResultOptions> createOptions)
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+            ArgumentNullException.ThrowIfNull(createOptions);
+
+            // A singleton of this registration only: the handlers of a client are created again when their lifetime ends
+            // (HandlerLifetime), and every one of them gets the same options.
+            var serviceKey = new object();
+            builder.Services.AddKeyedSingleton(serviceKey, (serviceProvider, _) => CreateReadOnlyOptions(serviceProvider, createOptions));
+
+            return builder.AddHttpMessageHandler(serviceProvider =>
+            {
+                var options = serviceProvider.GetRequiredKeyedService<HttpResultOptions>(serviceKey);
+
+                return new HttpResultOptionsHandler(options);
+            });
+        }
+    }
+
+    #region helper methods
+
+    private static HttpResultOptions CreateOptions(Action<HttpResultOptions> configure)
+    {
+        var options = new HttpResultOptions();
+        configure(options);
+
+        return options;
+    }
+
+    private static HttpResultOptions CreateReadOnlyOptions(IServiceProvider serviceProvider, Func<IServiceProvider, HttpResultOptions> createOptions)
+    {
+        var options = createOptions(serviceProvider)
+                      ?? throw new InvalidOperationException(
+                          $"The function ‘{nameof(createOptions)}’ of AddMapleResult returned null; it has to return the options of the client.");
+
+        options.MakeReadOnly();
+
+        return options;
+    }
+
+    #endregion
+}

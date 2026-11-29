@@ -40,7 +40,7 @@ internal sealed class FunctionErrorMapper<TError> : ErrorMapper
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">If the function returns <see langword="null" />.</exception>
     /// <exception cref="NotSupportedException">If the options have no metadata of <typeparamref name="TError" />.</exception>
-    internal override ErrorBuilder CreateBuilder(HttpErrorContext context, HttpResultOptions options)
+    internal override ErrorBuilder CreateBuilder(HttpErrorContext context, MapleResultHttpClientOptions options)
     {
         var body = JsonReader.ReadOrDefault<TError>(context.Content, options.JsonSerializerOptions);
         var error = _mapError(body, context);

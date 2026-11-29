@@ -19,7 +19,7 @@ namespace Maple.Results.Extensions.HttpClient;
 /// </summary>
 /// <remarks>
 ///     It is passed to the <c>mapError</c> functions of the <c>ToResultAsync</c> methods of <see cref="HttpResponseMessageExtensions" />
-///     and to <see cref="HttpResultOptions.ConfigureError" />.
+///     and to <see cref="MapleResultHttpClientOptions.ConfigureError" />.
 /// </remarks>
 public sealed class HttpErrorContext
 {
@@ -53,9 +53,10 @@ public sealed class HttpErrorContext
     ///     Gets the category that the status code of the response maps to.
     /// </summary>
     /// <remarks>
-    ///     It is the result of <see cref="HttpResultOptions.MapStatus" />, or of <see cref="HttpResultOptions.GetDefaultCategory" /> when that
-    ///     function is not set or returns <see langword="null" />. A success status code is never passed to the function: for the errors
-    ///     of a response with a success status code (see <see cref="HttpClientErrors" />), this is <see cref="ErrorCategory.Failure" />.
+    ///     It is the result of <see cref="MapleResultHttpClientOptions.MapStatus" />, or of
+    ///     <see cref="MapleResultHttpClientOptions.GetDefaultCategory" /> when that function is not set or returns <see langword="null" />.
+    ///     A success status code is never passed to the function: for the errors of a response with a success status code (see
+    ///     <see cref="HttpClientErrors" />), this is <see cref="ErrorCategory.Failure" />.
     /// </remarks>
     public ErrorCategory DefaultCategory { get; }
 

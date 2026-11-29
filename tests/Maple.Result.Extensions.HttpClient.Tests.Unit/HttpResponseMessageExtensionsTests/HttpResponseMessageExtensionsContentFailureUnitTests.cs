@@ -347,7 +347,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
     {
         // Arrange
         HttpErrorContext? received = null;
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             ConfigureError = (context, builder) =>
             {
@@ -380,7 +380,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         // Arrange
         HttpErrorContext? received = null;
         var mapStatusCalls = 0;
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             MapStatus = _ =>
             {

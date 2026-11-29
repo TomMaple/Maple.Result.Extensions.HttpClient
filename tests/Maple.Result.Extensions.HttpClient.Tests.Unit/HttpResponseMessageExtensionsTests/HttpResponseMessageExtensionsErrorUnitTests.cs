@@ -125,7 +125,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     {
         // Arrange
         var jsonSerializerOptions = new JsonSerializerOptions { TypeInfoResolver = TestJsonContext.Default };
-        var options = new HttpResultOptions { JsonSerializerOptions = jsonSerializerOptions };
+        var options = new MapleResultHttpClientOptions { JsonSerializerOptions = jsonSerializerOptions };
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
 
         // Act
@@ -192,7 +192,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     {
         // Arrange
         string? content = null;
-        var options = new HttpResultOptions { ConfigureError = (context, _) => content = context.Content };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (context, _) => content = context.Content };
         using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, "<html>Bad Gateway</html>", contentType);
 
         // Act
@@ -214,7 +214,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     {
         // Arrange
         HttpStatusCode? received = null;
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             MapStatus = statusCode =>
             {
@@ -238,7 +238,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     public async Task ToResultAsync_MapStatusReturnsNull_UsesTheCategoryOfTheDefaultMap()
     {
         // Arrange
-        var options = new HttpResultOptions { MapStatus = _ => null };
+        var options = new MapleResultHttpClientOptions { MapStatus = _ => null };
         using var response = ResponseFactory.Create(HttpStatusCode.Gone);
 
         // Act
@@ -259,7 +259,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
         // Arrange
         var body = """{"message":"Not here."}""";
         HttpErrorContext? received = null;
-        var options = new HttpResultOptions { ConfigureError = (context, _) => received = context };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (context, _) => received = context };
         var requestUri = new Uri("https://orders.example.com/orders/42");
         using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, body);
@@ -284,7 +284,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     {
         // Arrange
         string? content = null;
-        var options = new HttpResultOptions { ConfigureError = (context, _) => content = context.Content };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (context, _) => content = context.Content };
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
 
         // Act
@@ -301,7 +301,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     {
         // Arrange
         ErrorCategory? category = null;
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             MapStatus = _ => ErrorCategory.Timeout,
             ConfigureError = (context, _) => category = context.DefaultCategory
@@ -320,7 +320,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     public async Task ToResultAsync_ConfigureError_ChangesTheError()
     {
         // Arrange
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             ConfigureError = (context, builder) =>
             {
@@ -350,7 +350,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     {
         // Arrange
         object? statusWhenConfigured = null;
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             ConfigureError = (_, builder) =>
             {
@@ -374,7 +374,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     public async Task ToResultAsyncOfT_ConfigureError_ChangesTheError()
     {
         // Arrange
-        var options = new HttpResultOptions { ConfigureError = (_, builder) => builder.WithMetadata("traceId", "abc") };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (_, builder) => builder.WithMetadata("traceId", "abc") };
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
 
         // Act
@@ -392,7 +392,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     {
         // Arrange
         var thrown = new InvalidOperationException("A bug in the function.");
-        var options = new HttpResultOptions { ConfigureError = (_, _) => throw thrown };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (_, _) => throw thrown };
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
 
         // Act

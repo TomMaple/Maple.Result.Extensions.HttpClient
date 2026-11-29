@@ -79,7 +79,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
     {
         // Arrange
         var calls = 0;
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             MapStatus = _ =>
             {
@@ -192,7 +192,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
     {
         // Arrange
         var jsonSerializerOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
-        var options = new HttpResultOptions { JsonSerializerOptions = jsonSerializerOptions };
+        var options = new MapleResultHttpClientOptions { JsonSerializerOptions = jsonSerializerOptions };
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, """{"order_id":7}""");
 
         // Act
@@ -587,7 +587,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
     {
         // Arrange
         HttpErrorContext? received = null;
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             ConfigureError = (context, builder) =>
             {
@@ -618,7 +618,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
     {
         // Arrange
         var calls = 0;
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             MapStatus = _ =>
             {
@@ -642,7 +642,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
     {
         // Arrange
         var calls = 0;
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             MapStatus = _ =>
             {
@@ -672,7 +672,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         // Arrange
         var resolver = JsonSerializerOptions.Web.TypeInfoResolver;
         var converters = JsonSerializerOptions.Web.Converters.Count;
-        var options = new HttpResultOptions { JsonSerializerOptions = JsonSerializerOptions.Web };
+        var options = new MapleResultHttpClientOptions { JsonSerializerOptions = JsonSerializerOptions.Web };
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, OrderJson);
 
         // Act
@@ -691,7 +691,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
     {
         // Arrange
         var jsonSerializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var options = new HttpResultOptions { JsonSerializerOptions = jsonSerializerOptions };
+        var options = new MapleResultHttpClientOptions { JsonSerializerOptions = jsonSerializerOptions };
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, OrderJson);
 
         // Act
@@ -739,11 +739,11 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
 
     #region helper methods
 
-    private static HttpResultOptions CreateSourceGeneratedOptions()
+    private static MapleResultHttpClientOptions CreateSourceGeneratedOptions()
     {
         var jsonSerializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web) { TypeInfoResolver = TestJsonContext.Default };
 
-        return new HttpResultOptions { JsonSerializerOptions = jsonSerializerOptions };
+        return new MapleResultHttpClientOptions { JsonSerializerOptions = jsonSerializerOptions };
     }
 
     #endregion

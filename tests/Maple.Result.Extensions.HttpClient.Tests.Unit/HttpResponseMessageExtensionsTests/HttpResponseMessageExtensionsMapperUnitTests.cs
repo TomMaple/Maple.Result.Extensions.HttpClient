@@ -195,7 +195,7 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         // Arrange
         ApiError? received = null;
         var jsonSerializerOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.KebabCaseUpper };
-        var options = new HttpResultOptions { JsonSerializerOptions = jsonSerializerOptions };
+        var options = new MapleResultHttpClientOptions { JsonSerializerOptions = jsonSerializerOptions };
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, """{"CODE":"E42","MESSAGE":"Not here."}""");
 
         // Act
@@ -262,7 +262,7 @@ public class HttpResponseMessageExtensionsMapperUnitTests
     public async Task ToResultAsync_BuilderFunctionAndConfigureError_ConfigureErrorRunsLast()
     {
         // Arrange
-        var options = new HttpResultOptions { ConfigureError = (_, builder) => builder.WithTitle("Set by ConfigureError") };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (_, builder) => builder.WithTitle("Set by ConfigureError") };
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, ErrorJson);
 
         // Act
@@ -478,7 +478,7 @@ public class HttpResponseMessageExtensionsMapperUnitTests
     public async Task ToResultAsync_ErrorFunctionAndConfigureError_ConfigureErrorChangesTheReturnedError()
     {
         // Arrange
-        var options = new HttpResultOptions { ConfigureError = (_, builder) => builder.WithMetadata("traceId", "abc") };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (_, builder) => builder.WithMetadata("traceId", "abc") };
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, ErrorJson);
 
         // Act
@@ -586,11 +586,11 @@ public class HttpResponseMessageExtensionsMapperUnitTests
 
     #region helper methods
 
-    private static HttpResultOptions CreateSourceGeneratedOptions()
+    private static MapleResultHttpClientOptions CreateSourceGeneratedOptions()
     {
         var jsonSerializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web) { TypeInfoResolver = TestJsonContext.Default };
 
-        return new HttpResultOptions { JsonSerializerOptions = jsonSerializerOptions };
+        return new MapleResultHttpClientOptions { JsonSerializerOptions = jsonSerializerOptions };
     }
 
     #endregion

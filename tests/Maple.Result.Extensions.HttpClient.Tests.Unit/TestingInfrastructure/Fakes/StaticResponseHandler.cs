@@ -12,14 +12,21 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.F
 
 /// <summary>
 /// A primary handler of an <see cref="System.Net.Http.HttpClient" /> that answers every request with a new response from the
-/// factory, so the response has its request, as one received from a server.
+/// factory, so the response has its request, as one received from a server; it answers a synchronous Send too.
 /// </summary>
 internal sealed class StaticResponseHandler(Func<HttpResponseMessage> createResponse) : HttpMessageHandler
 {
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var response = createResponse();
         response.RequestMessage = request;
+
+        return response;
+    }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var response = Send(request, cancellationToken);
 
         return Task.FromResult(response);
     }

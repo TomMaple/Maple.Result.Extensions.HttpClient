@@ -6,8 +6,20 @@
 #   - "build" (read-only token) resolves the version, builds, tests and generates the notes;
 #   - "draft" (write token) only creates the release.
 # git-cliff and the NuGet packages never run next to the write token.
+# The run is named after the tag of the version input (e.g., "Draft release v3.0.0"), and the "draft" job after the
+# version that was used, entered or calculated (e.g., "Draft v3.0.0").
 
 name: Draft release
+
+# The run is named after the tag of the version input, with a "v" added as in "Resolve version". The run name is set
+# before any job runs (only the github and inputs contexts), so a calculated version is shown in the name of the
+# "draft" job and in the job summary instead.
+run-name: >-
+  Draft release ${{
+    inputs.version == '' && '(version from the commits)'
+    || startsWith(inputs.version, 'v') && inputs.version
+    || format('v{0}', inputs.version)
+  }}
 
 on:
   workflow_dispatch:
@@ -138,7 +150,9 @@ jobs:
         retention-days: 1
         if-no-files-found: error
 
+  # Named after the version that was used, entered or calculated: the run name can show only an entered one.
   draft:
+    name: Draft v${{ needs.build.outputs.version }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5

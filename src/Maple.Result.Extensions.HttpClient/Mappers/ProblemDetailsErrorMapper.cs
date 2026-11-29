@@ -33,7 +33,7 @@ internal sealed class ProblemDetailsErrorMapper : ErrorMapper
     internal static ProblemDetailsErrorMapper Instance { get; } = new();
 
     /// <inheritdoc />
-    internal override ErrorBuilder CreateBuilder(HttpErrorContext context, HttpResultOptions options)
+    internal override ErrorBuilder CreateBuilder(HttpErrorContext context, MapleResultHttpClientOptions options)
     {
         var builder = CreateDefaultBuilder(context);
         if (ProblemDetailsReader.CanRead(context.Response.Content, context.Content))

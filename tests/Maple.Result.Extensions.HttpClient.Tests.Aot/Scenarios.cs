@@ -196,13 +196,13 @@ internal static class Scenarios
         // Arrange
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
 
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             MapStatus = MapNotFoundToFailure,
             ConfigureError = (_, builder) => builder.WithMetadata("client", "aot")
         };
 
-        response.RequestMessage!.Options.Set(HttpResultOptions.RequestOptionsKey, options);
+        response.RequestMessage!.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, options);
 
         // Act
         var result = await response.ToResultAsync();
@@ -285,7 +285,7 @@ internal static class Scenarios
 
         using var response = ResponseFactory.Create(HttpStatusCode.BadRequest, Body, ProblemJsonMediaType);
 
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase
         };
@@ -318,7 +318,7 @@ internal static class Scenarios
         // Arrange
         using var response = ResponseFactory.Create(HttpStatusCode.OK, """{ "id": 42, "name": "Book", "total": 12.50 }""", JsonMediaType);
 
-        var options = new HttpResultOptions
+        var options = new MapleResultHttpClientOptions
         {
             JsonSerializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
         };
@@ -331,9 +331,9 @@ internal static class Scenarios
 
     #region helper methods
 
-    private static HttpResultOptions CreateOptions()
+    private static MapleResultHttpClientOptions CreateOptions()
     {
-        return new HttpResultOptions
+        return new MapleResultHttpClientOptions
         {
             JsonSerializerOptions = AppJsonContext.Default.Options
         };

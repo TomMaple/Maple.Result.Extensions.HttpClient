@@ -17,12 +17,12 @@ using System;
 namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
-///     Extension methods that give a client of <see cref="System.Net.Http.IHttpClientFactory" /> the <see cref="HttpResultOptions" /> that its
+///     Extension methods that give a client of <see cref="System.Net.Http.IHttpClientFactory" /> the <see cref="MapleResultHttpClientOptions" /> that its
 ///     responses are mapped with.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A message handler of the client stores the options on each request under <see cref="HttpResultOptions.RequestOptionsKey" />, so
+///         A message handler of the client stores the options on each request under <see cref="MapleResultHttpClientOptions.RequestOptionsKey" />, so
 ///         a <c>ToResultAsync</c> method of <see cref="HttpResponseMessageExtensions" /> needs no <c>options</c> argument for a response of
 ///         the client. A request that already has options under that key keeps them, so a caller can change the options of one request.
 ///         An <c>options</c> argument of <c>ToResultAsync</c> wins over both.
@@ -48,7 +48,7 @@ public static class MapleResultHttpClientBuilderExtensions
     extension(IHttpClientBuilder builder)
     {
         /// <summary>
-        ///     Maps the responses of the client with <see cref="HttpResultOptions.Default" />.
+        ///     Maps the responses of the client with <see cref="MapleResultHttpClientOptions.Default" />.
         /// </summary>
         /// <returns>The <paramref name="builder" />, to chain further calls.</returns>
         /// <remarks>
@@ -60,7 +60,7 @@ public static class MapleResultHttpClientBuilderExtensions
         {
             ArgumentNullException.ThrowIfNull(builder);
 
-            return builder.AddHttpMessageHandler(() => new HttpResultOptionsHandler(HttpResultOptions.Default));
+            return builder.AddHttpMessageHandler(() => new MapleResultHttpHandler(MapleResultHttpClientOptions.Default));
         }
 
         /// <summary>
@@ -73,7 +73,7 @@ public static class MapleResultHttpClientBuilderExtensions
         /// <exception cref="ArgumentNullException">
         ///     If the <paramref name="builder" /> or the <paramref name="configure" /> function is <see langword="null" />.
         /// </exception>
-        public IHttpClientBuilder AddMapleResult(Action<HttpResultOptions> configure)
+        public IHttpClientBuilder AddMapleResult(Action<MapleResultHttpClientOptions> configure)
         {
             ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(configure);
@@ -95,9 +95,9 @@ public static class MapleResultHttpClientBuilderExtensions
         /// </exception>
         /// <remarks>
         ///     When a client is created, an <see cref="InvalidOperationException" /> is thrown if the function returns
-        ///     <see langword="null" />, or if the options cannot be made read-only (see <see cref="HttpResultOptions.MakeReadOnly" />).
+        ///     <see langword="null" />, or if the options cannot be made read-only (see <see cref="MapleResultHttpClientOptions.MakeReadOnly" />).
         /// </remarks>
-        public IHttpClientBuilder AddMapleResult(Func<IServiceProvider, HttpResultOptions> createOptions)
+        public IHttpClientBuilder AddMapleResult(Func<IServiceProvider, MapleResultHttpClientOptions> createOptions)
         {
             ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(createOptions);
@@ -109,24 +109,25 @@ public static class MapleResultHttpClientBuilderExtensions
 
             return builder.AddHttpMessageHandler(serviceProvider =>
             {
-                var options = serviceProvider.GetRequiredKeyedService<HttpResultOptions>(serviceKey);
+                var options = serviceProvider.GetRequiredKeyedService<MapleResultHttpClientOptions>(serviceKey);
 
-                return new HttpResultOptionsHandler(options);
+                return new MapleResultHttpHandler(options);
             });
         }
     }
 
     #region helper methods
 
-    private static HttpResultOptions CreateOptions(Action<HttpResultOptions> configure)
+    private static MapleResultHttpClientOptions CreateOptions(Action<MapleResultHttpClientOptions> configure)
     {
-        var options = new HttpResultOptions();
+        var options = new MapleResultHttpClientOptions();
         configure(options);
 
         return options;
     }
 
-    private static HttpResultOptions CreateReadOnlyOptions(IServiceProvider serviceProvider, Func<IServiceProvider, HttpResultOptions> createOptions)
+    private static MapleResultHttpClientOptions CreateReadOnlyOptions(IServiceProvider serviceProvider,
+        Func<IServiceProvider, MapleResultHttpClientOptions> createOptions)
     {
         var options = createOptions(serviceProvider)
                       ?? throw new InvalidOperationException(

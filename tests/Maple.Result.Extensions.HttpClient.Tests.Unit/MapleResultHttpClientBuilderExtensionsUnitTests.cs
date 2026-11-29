@@ -69,12 +69,12 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
 
         // Assert
         var options = GetRequestOptions(response);
-        options.ShouldBeSameAs(HttpResultOptions.Default);
+        options.ShouldBeSameAs(MapleResultHttpClientOptions.Default);
     }
 
     #endregion
 
-    #region AddMapleResult(Action<HttpResultOptions>)
+    #region AddMapleResult(Action<MapleResultHttpClientOptions>)
 
     [Fact]
     public void AddMapleResult_ConfigureWithNullBuilder_ThrowsArgumentNullException()
@@ -96,7 +96,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         // Arrange
         var services = new ServiceCollection();
         var builder = services.AddHttpClient(ClientName);
-        Action<HttpResultOptions> configure = null!;
+        Action<MapleResultHttpClientOptions> configure = null!;
 
         // Act
         var exception = Record.Exception(() => builder.AddMapleResult(configure));
@@ -187,7 +187,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         GetRequestOptions(thirdResponse).ShouldBeSameAs(options);
     }
 
-    // The example of the issue (#30): a typed client, and a lambda that is an Action<HttpResultOptions>.
+    // The example of the issue (#30): a typed client, and a lambda that is an Action<MapleResultHttpClientOptions>.
     [Fact]
     public async Task AddMapleResult_TypedClient_OptionsReachToResultAsync()
     {
@@ -211,7 +211,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
 
     #endregion
 
-    #region AddMapleResult(Func<IServiceProvider, HttpResultOptions>)
+    #region AddMapleResult(Func<IServiceProvider, MapleResultHttpClientOptions>)
 
     [Fact]
     public void AddMapleResult_CreateOptionsWithNullBuilder_ThrowsArgumentNullException()
@@ -220,7 +220,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         IHttpClientBuilder builder = null!;
 
         // Act
-        var exception = Record.Exception(() => builder.AddMapleResult(_ => new HttpResultOptions()));
+        var exception = Record.Exception(() => builder.AddMapleResult(_ => new MapleResultHttpClientOptions()));
 
         // Assert
         var argumentNullException = exception.ShouldBeOfType<ArgumentNullException>();
@@ -233,7 +233,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         // Arrange
         var services = new ServiceCollection();
         var builder = services.AddHttpClient(ClientName);
-        Func<IServiceProvider, HttpResultOptions> createOptions = null!;
+        Func<IServiceProvider, MapleResultHttpClientOptions> createOptions = null!;
 
         // Act
         var exception = Record.Exception(() => builder.AddMapleResult(createOptions));
@@ -251,7 +251,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         var builder = services.AddHttpClient(ClientName);
 
         // Act
-        var result = builder.AddMapleResult(_ => new HttpResultOptions());
+        var result = builder.AddMapleResult(_ => new MapleResultHttpClientOptions());
 
         // Assert
         result.ShouldBeSameAs(builder);
@@ -261,7 +261,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
     public async Task AddMapleResult_CreateOptions_RequestHasTheInstanceReadOnly()
     {
         // Arrange
-        var expected = new HttpResultOptions();
+        var expected = new MapleResultHttpClientOptions();
         await using var serviceProvider = CreateServiceProvider(builder => builder.AddMapleResult(_ => expected));
         var httpClient = CreateClient(serviceProvider);
 
@@ -285,7 +285,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         services
             .AddHttpClient(ClientName)
             .ConfigurePrimaryHttpMessageHandler(() => new StaticResponseHandler(CreateNotFoundResponse))
-            .AddMapleResult(serviceProvider => new HttpResultOptions { ErrorKeyNamingPolicy = serviceProvider.GetRequiredService<JsonNamingPolicy>() });
+            .AddMapleResult(serviceProvider => new MapleResultHttpClientOptions { ErrorKeyNamingPolicy = serviceProvider.GetRequiredService<JsonNamingPolicy>() });
 
         await using var serviceProvider = services.BuildServiceProvider();
         var httpClient = CreateClient(serviceProvider);
@@ -316,7 +316,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
     public async Task AddMapleResult_CreateOptionsAndTwoServiceProviders_IsCalledOncePerServiceProvider()
     {
         // Arrange
-        var createdOptions = new List<HttpResultOptions>();
+        var createdOptions = new List<MapleResultHttpClientOptions>();
         var services = new ServiceCollection();
         services
             .AddHttpClient(ClientName)
@@ -348,9 +348,9 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         // Arrange
         await using var serviceProvider = CreateServiceProvider(builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase));
         var httpClient = CreateClient(serviceProvider);
-        var requestOptions = new HttpResultOptions { MapStatus = MapNotFoundToFailure };
+        var requestOptions = new MapleResultHttpClientOptions { MapStatus = MapNotFoundToFailure };
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
-        request.Options.Set(HttpResultOptions.RequestOptionsKey, requestOptions);
+        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, requestOptions);
 
         // Act
         using var response = await httpClient.SendAsync(request, CancellationToken);
@@ -415,9 +415,9 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
 
     #region helper methods
 
-    private static HttpResultOptions CreateAndRecordOptions(List<HttpResultOptions> createdOptions)
+    private static MapleResultHttpClientOptions CreateAndRecordOptions(List<MapleResultHttpClientOptions> createdOptions)
     {
-        var options = new HttpResultOptions();
+        var options = new MapleResultHttpClientOptions();
         createdOptions.Add(options);
 
         return options;
@@ -452,10 +452,10 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         return ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, """{ "errors": { "Items[0].Name": [ "Required." ] } }""");
     }
 
-    private static HttpResultOptions GetRequestOptions(HttpResponseMessage response)
+    private static MapleResultHttpClientOptions GetRequestOptions(HttpResponseMessage response)
     {
         response.RequestMessage.ShouldNotBeNull();
-        response.RequestMessage.Options.TryGetValue(HttpResultOptions.RequestOptionsKey, out var options).ShouldBeTrue();
+        response.RequestMessage.Options.TryGetValue(MapleResultHttpClientOptions.RequestOptionsKey, out var options).ShouldBeTrue();
         options.ShouldNotBeNull();
 
         return options;

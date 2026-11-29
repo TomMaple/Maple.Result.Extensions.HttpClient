@@ -34,7 +34,7 @@ namespace Maple.Results.Extensions.HttpClient;
 ///         static field) and reuse it.
 ///     </para>
 /// </remarks>
-public sealed class HttpResultOptions
+public sealed class MapleResultHttpClientOptions
 {
     #region consts
 
@@ -46,7 +46,7 @@ public sealed class HttpResultOptions
         + "A trimmed or Native AOT application disables it by default: the options need a source-generated resolver then, and a type without "
         + "metadata is reported with a NotSupportedException that names it.";
 
-    private const string RequestOptionsKeyName = "Maple.Results.Extensions.HttpClient.HttpResultOptions";
+    private const string RequestOptionsKeyName = "Maple.Results.Extensions.HttpClient.MapleResultHttpClientOptions";
 
     #endregion
 
@@ -77,7 +77,7 @@ public sealed class HttpResultOptions
     /// <summary>
     ///     Gets the read-only instance with the default settings, used by a call that has no options of its own.
     /// </summary>
-    public static HttpResultOptions Default { get; } = CreateDefault();
+    public static MapleResultHttpClientOptions Default { get; } = CreateDefault();
 
     /// <summary>
     ///     Gets or sets the naming policy that changes the names in the keys of the <c>errors</c> object of ASP.NET Core
@@ -171,7 +171,7 @@ public sealed class HttpResultOptions
     ///     <see cref="Microsoft.Extensions.DependencyInjection.MapleResultHttpClientBuilderExtensions" /> sets it on every request of a
     ///     client that has none yet.
     /// </remarks>
-    public static HttpRequestOptionsKey<HttpResultOptions> RequestOptionsKey { get; } = new(RequestOptionsKeyName);
+    public static HttpRequestOptionsKey<MapleResultHttpClientOptions> RequestOptionsKey { get; } = new(RequestOptionsKeyName);
 
     /// <summary>
     ///     Returns the category that a status code of an error response is read as by default.
@@ -263,7 +263,7 @@ public sealed class HttpResultOptions
     ///     Returns the options of a call, read-only: the <paramref name="options" /> argument; without one, the instance stored on the
     ///     request of the <paramref name="response" /> under <see cref="RequestOptionsKey" />; without that, <see cref="Default" />.
     /// </summary>
-    internal static HttpResultOptions Resolve(HttpResponseMessage response, HttpResultOptions? options)
+    internal static MapleResultHttpClientOptions Resolve(HttpResponseMessage response, MapleResultHttpClientOptions? options)
     {
         if (options is null)
         {
@@ -280,9 +280,9 @@ public sealed class HttpResultOptions
 
     #region helper methods
 
-    private static HttpResultOptions CreateDefault()
+    private static MapleResultHttpClientOptions CreateDefault()
     {
-        var options = new HttpResultOptions();
+        var options = new MapleResultHttpClientOptions();
         options.MakeReadOnly();
 
         return options;
@@ -294,7 +294,7 @@ public sealed class HttpResultOptions
             throw new InvalidOperationException(ReadOnlyMessage);
     }
 
-    private static HttpResultOptions? GetRequestOptions(HttpResponseMessage response)
+    private static MapleResultHttpClientOptions? GetRequestOptions(HttpResponseMessage response)
     {
         var request = response.RequestMessage;
         if (request is null)

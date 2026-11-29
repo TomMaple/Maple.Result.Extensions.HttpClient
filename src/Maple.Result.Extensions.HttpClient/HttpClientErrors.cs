@@ -29,7 +29,7 @@ namespace Maple.Results.Extensions.HttpClient;
 ///         <see cref="Error.Metadata" />.
 ///     </para>
 ///     <para>
-///         Each factory method returns a builder: the entries about the response and <see cref="HttpResultOptions.ConfigureError" /> are
+///         Each factory method returns a builder: the entries about the response and <see cref="MapleResultHttpClientOptions.ConfigureError" /> are
 ///         applied to it before the error is built.
 ///     </para>
 /// </remarks>

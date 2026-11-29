@@ -111,10 +111,10 @@ public class HttpResponseMessageExtensionsUnitTests
     public async Task ToResultAsync_OptionsArgument_IsUsedInsteadOfTheOptionsOfTheRequest()
     {
         // Arrange
-        var argument = new HttpResultOptions { MapStatus = _ => ErrorCategory.Conflict };
-        var ofTheRequest = new HttpResultOptions { MapStatus = _ => ErrorCategory.Timeout };
+        var argument = new MapleResultHttpClientOptions { MapStatus = _ => ErrorCategory.Conflict };
+        var ofTheRequest = new MapleResultHttpClientOptions { MapStatus = _ => ErrorCategory.Timeout };
         using var request = new HttpRequestMessage();
-        request.Options.Set(HttpResultOptions.RequestOptionsKey, ofTheRequest);
+        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, ofTheRequest);
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
         response.RequestMessage = request;
 
@@ -131,9 +131,9 @@ public class HttpResponseMessageExtensionsUnitTests
     public async Task ToResultAsync_NoArgumentAndOptionsOfTheRequest_UsesTheOptionsOfTheRequest()
     {
         // Arrange
-        var ofTheRequest = new HttpResultOptions { MapStatus = _ => ErrorCategory.Timeout };
+        var ofTheRequest = new MapleResultHttpClientOptions { MapStatus = _ => ErrorCategory.Timeout };
         using var request = new HttpRequestMessage();
-        request.Options.Set(HttpResultOptions.RequestOptionsKey, ofTheRequest);
+        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, ofTheRequest);
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
         response.RequestMessage = request;
 
@@ -166,7 +166,7 @@ public class HttpResponseMessageExtensionsUnitTests
     public async Task ToResultAsync_Options_AreReadOnlyAfterTheCall()
     {
         // Arrange
-        var options = new HttpResultOptions();
+        var options = new MapleResultHttpClientOptions();
         using var response = ResponseFactory.Create(HttpStatusCode.OK);
 
         // Act

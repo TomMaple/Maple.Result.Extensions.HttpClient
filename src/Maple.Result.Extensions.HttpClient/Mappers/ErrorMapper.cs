@@ -14,7 +14,7 @@ namespace Maple.Results.Extensions.HttpClient.Mappers;
 ///     Turns the body of an error response into the builder of its error.
 /// </summary>
 /// <remarks>
-///     The entries about the response (<see cref="HttpErrorMetadataKeys" />) and <see cref="HttpResultOptions.ConfigureError" /> are
+///     The entries about the response (<see cref="HttpErrorMetadataKeys" />) and <see cref="MapleResultHttpClientOptions.ConfigureError" /> are
 ///     applied to the builder afterwards, so they win over what a mapper stores.
 /// </remarks>
 internal abstract class ErrorMapper
@@ -22,7 +22,7 @@ internal abstract class ErrorMapper
     /// <summary>
     ///     Returns the builder of the error of the response that the <paramref name="context" /> describes.
     /// </summary>
-    internal abstract ErrorBuilder CreateBuilder(HttpErrorContext context, HttpResultOptions options);
+    internal abstract ErrorBuilder CreateBuilder(HttpErrorContext context, MapleResultHttpClientOptions options);
 
     /// <summary>
     ///     Returns a builder with the error of the status code: its category, the type <c>about:blank</c> and its phrase as the title.

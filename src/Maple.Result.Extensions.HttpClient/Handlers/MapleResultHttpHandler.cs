@@ -15,11 +15,11 @@ using System.Threading.Tasks;
 namespace Maple.Results.Extensions.HttpClient.Handlers;
 
 /// <summary>
-///     Stores the options of a client on each of its requests under <see cref="HttpResultOptions.RequestOptionsKey" />, so that a
+///     Stores the options of a client on each of its requests under <see cref="MapleResultHttpClientOptions.RequestOptionsKey" />, so that a
 ///     <c>ToResultAsync</c> method of a response of the client uses them; a request that has options of its own keeps them.
 /// </summary>
 /// <param name="options">The read-only options of the client.</param>
-internal sealed class HttpResultOptionsHandler(HttpResultOptions options) : DelegatingHandler
+internal sealed class MapleResultHttpHandler(MapleResultHttpClientOptions options) : DelegatingHandler
 {
     protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -39,8 +39,8 @@ internal sealed class HttpResultOptionsHandler(HttpResultOptions options) : Dele
 
     private void SetOptions(HttpRequestMessage request)
     {
-        if (!request.Options.TryGetValue(HttpResultOptions.RequestOptionsKey, out _))
-            request.Options.Set(HttpResultOptions.RequestOptionsKey, options);
+        if (!request.Options.TryGetValue(MapleResultHttpClientOptions.RequestOptionsKey, out _))
+            request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, options);
     }
 
     #endregion

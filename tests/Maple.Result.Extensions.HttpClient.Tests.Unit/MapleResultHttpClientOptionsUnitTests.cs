@@ -14,7 +14,7 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 
-public class HttpResultOptionsUnitTests
+public class MapleResultHttpClientOptionsUnitTests
 {
     #region constructor
 
@@ -22,7 +22,7 @@ public class HttpResultOptionsUnitTests
     public void Ctor_NoArguments_HasTheDefaultSettings()
     {
         // Act
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
 
         // Assert
         sut.JsonSerializerOptions.ShouldBeSameAs(JsonSerializerOptions.Web);
@@ -39,7 +39,7 @@ public class HttpResultOptionsUnitTests
     public void ConfigureError_Set_IsReturned()
     {
         // Arrange
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
         Action<HttpErrorContext, ErrorBuilder> configureError = (_, builder) => builder.WithMetadata("traceId", "abc");
 
         // Act
@@ -53,7 +53,7 @@ public class HttpResultOptionsUnitTests
     public void ConfigureError_SetOnReadOnlyOptions_ThrowsInvalidOperationException()
     {
         // Arrange
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
         sut.MakeReadOnly();
 
         // Act
@@ -72,8 +72,8 @@ public class HttpResultOptionsUnitTests
     public void Default_ReadTwice_IsTheSameInstance()
     {
         // Act
-        var first = HttpResultOptions.Default;
-        var second = HttpResultOptions.Default;
+        var first = MapleResultHttpClientOptions.Default;
+        var second = MapleResultHttpClientOptions.Default;
 
         // Assert
         second.ShouldBeSameAs(first);
@@ -83,7 +83,7 @@ public class HttpResultOptionsUnitTests
     public void Default_Instance_HasTheDefaultSettings()
     {
         // Act
-        var sut = HttpResultOptions.Default;
+        var sut = MapleResultHttpClientOptions.Default;
 
         // Assert
         sut.JsonSerializerOptions.ShouldBeSameAs(JsonSerializerOptions.Web);
@@ -97,7 +97,7 @@ public class HttpResultOptionsUnitTests
     public void Default_Set_ThrowsInvalidOperationException()
     {
         // Arrange
-        var sut = HttpResultOptions.Default;
+        var sut = MapleResultHttpClientOptions.Default;
 
         // Act
         var exception = Record.Exception(() => sut.MapStatus = _ => ErrorCategory.Critical);
@@ -115,7 +115,7 @@ public class HttpResultOptionsUnitTests
     public void ErrorKeyNamingPolicy_Set_IsReturned()
     {
         // Arrange
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
 
         // Act
         sut.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase;
@@ -128,7 +128,7 @@ public class HttpResultOptionsUnitTests
     public void ErrorKeyNamingPolicy_SetOnReadOnlyOptions_ThrowsInvalidOperationException()
     {
         // Arrange
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
         sut.MakeReadOnly();
 
         // Act
@@ -168,7 +168,7 @@ public class HttpResultOptionsUnitTests
     public void GetDefaultCategory_ListedStatusCode_ReturnsItsCategory(int statusCode, ErrorCategory expected)
     {
         // Act
-        var result = HttpResultOptions.GetDefaultCategory((HttpStatusCode)statusCode);
+        var result = MapleResultHttpClientOptions.GetDefaultCategory((HttpStatusCode)statusCode);
 
         // Assert
         result.ShouldBe(expected);
@@ -185,7 +185,7 @@ public class HttpResultOptionsUnitTests
     public void GetDefaultCategory_AnyOtherClientError_ReturnsFailure(int statusCode)
     {
         // Act
-        var result = HttpResultOptions.GetDefaultCategory((HttpStatusCode)statusCode);
+        var result = MapleResultHttpClientOptions.GetDefaultCategory((HttpStatusCode)statusCode);
 
         // Assert
         result.ShouldBe(ErrorCategory.Failure);
@@ -200,7 +200,7 @@ public class HttpResultOptionsUnitTests
     public void GetDefaultCategory_AnyOtherServerError_ReturnsCritical(int statusCode)
     {
         // Act
-        var result = HttpResultOptions.GetDefaultCategory((HttpStatusCode)statusCode);
+        var result = MapleResultHttpClientOptions.GetDefaultCategory((HttpStatusCode)statusCode);
 
         // Assert
         result.ShouldBe(ErrorCategory.Critical);
@@ -217,7 +217,7 @@ public class HttpResultOptionsUnitTests
     public void GetDefaultCategory_CodeOutsideTheErrorClasses_ReturnsFailure(int statusCode)
     {
         // Act
-        var result = HttpResultOptions.GetDefaultCategory((HttpStatusCode)statusCode);
+        var result = MapleResultHttpClientOptions.GetDefaultCategory((HttpStatusCode)statusCode);
 
         // Assert
         result.ShouldBe(ErrorCategory.Failure);
@@ -231,7 +231,7 @@ public class HttpResultOptionsUnitTests
     public void GetCategory_NoMapStatus_ReturnsTheCategoryOfTheDefaultMap()
     {
         // Arrange
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
 
         // Act
         var result = sut.GetCategory(HttpStatusCode.TooManyRequests);
@@ -244,7 +244,7 @@ public class HttpResultOptionsUnitTests
     public void GetCategory_MapStatusReturnsACategory_ReturnsThatCategory()
     {
         // Arrange
-        var sut = new HttpResultOptions { MapStatus = _ => ErrorCategory.Conflict };
+        var sut = new MapleResultHttpClientOptions { MapStatus = _ => ErrorCategory.Conflict };
 
         // Act
         var result = sut.GetCategory(HttpStatusCode.TooManyRequests);
@@ -258,7 +258,7 @@ public class HttpResultOptionsUnitTests
     {
         // Arrange
         HttpStatusCode? received = null;
-        var sut = new HttpResultOptions
+        var sut = new MapleResultHttpClientOptions
         {
             MapStatus = statusCode =>
             {
@@ -278,7 +278,7 @@ public class HttpResultOptionsUnitTests
     public void GetCategory_MapStatusReturnsNull_ReturnsTheCategoryOfTheDefaultMap()
     {
         // Arrange
-        var sut = new HttpResultOptions { MapStatus = _ => null };
+        var sut = new MapleResultHttpClientOptions { MapStatus = _ => null };
 
         // Act
         var result = sut.GetCategory(HttpStatusCode.BadGateway);
@@ -291,14 +291,14 @@ public class HttpResultOptionsUnitTests
     public void GetCategory_MapStatusReturnsAnUndefinedCategory_ThrowsInvalidOperationException()
     {
         // Arrange
-        var sut = new HttpResultOptions { MapStatus = _ => (ErrorCategory)123 };
+        var sut = new MapleResultHttpClientOptions { MapStatus = _ => (ErrorCategory)123 };
 
         // Act
         var exception = Record.Exception(() => sut.GetCategory(HttpStatusCode.BadGateway));
 
         // Assert
         var invalidOperationException = exception.ShouldBeOfType<InvalidOperationException>();
-        invalidOperationException.Message.ShouldContain(nameof(HttpResultOptions.MapStatus));
+        invalidOperationException.Message.ShouldContain(nameof(MapleResultHttpClientOptions.MapStatus));
         invalidOperationException.Message.ShouldContain("123");
         invalidOperationException.Message.ShouldContain("502");
     }
@@ -311,7 +311,7 @@ public class HttpResultOptionsUnitTests
     public void JsonSerializerOptions_Set_IsReturned()
     {
         // Arrange
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
         var jsonSerializerOptions = new JsonSerializerOptions();
 
         // Act
@@ -325,7 +325,7 @@ public class HttpResultOptionsUnitTests
     public void JsonSerializerOptions_SetNull_ThrowsArgumentNullException()
     {
         // Arrange
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
 
         // Act
         var exception = Record.Exception(() => sut.JsonSerializerOptions = null!);
@@ -339,7 +339,7 @@ public class HttpResultOptionsUnitTests
     public void JsonSerializerOptions_SetOnReadOnlyOptions_ThrowsInvalidOperationException()
     {
         // Arrange
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
         sut.MakeReadOnly();
 
         // Act
@@ -358,7 +358,7 @@ public class HttpResultOptionsUnitTests
     public void MakeReadOnly_CalledTwice_DoesNotThrow()
     {
         // Arrange
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
         sut.MakeReadOnly();
 
         // Act
@@ -375,7 +375,7 @@ public class HttpResultOptionsUnitTests
         Func<HttpStatusCode, ErrorCategory?> mapStatus = _ => ErrorCategory.Timeout;
         Action<HttpErrorContext, ErrorBuilder> configureError = (_, _) => { };
         var jsonSerializerOptions = new JsonSerializerOptions();
-        var sut = new HttpResultOptions
+        var sut = new MapleResultHttpClientOptions
         {
             JsonSerializerOptions = jsonSerializerOptions,
             MapStatus = mapStatus,
@@ -400,7 +400,7 @@ public class HttpResultOptionsUnitTests
     {
         // Arrange
         var jsonSerializerOptions = new JsonSerializerOptions();
-        var sut = new HttpResultOptions { JsonSerializerOptions = jsonSerializerOptions };
+        var sut = new MapleResultHttpClientOptions { JsonSerializerOptions = jsonSerializerOptions };
 
         // Act
         sut.MakeReadOnly();
@@ -416,7 +416,7 @@ public class HttpResultOptionsUnitTests
         // Arrange
         var resolver = JsonTypeInfoResolver.Combine();
         var jsonSerializerOptions = new JsonSerializerOptions { TypeInfoResolver = resolver };
-        var sut = new HttpResultOptions { JsonSerializerOptions = jsonSerializerOptions };
+        var sut = new MapleResultHttpClientOptions { JsonSerializerOptions = jsonSerializerOptions };
 
         // Act
         sut.MakeReadOnly();
@@ -431,7 +431,7 @@ public class HttpResultOptionsUnitTests
     {
         // Arrange
         var resolver = JsonSerializerOptions.Web.TypeInfoResolver;
-        var sut = new HttpResultOptions { JsonSerializerOptions = JsonSerializerOptions.Web };
+        var sut = new MapleResultHttpClientOptions { JsonSerializerOptions = JsonSerializerOptions.Web };
 
         // Act
         sut.MakeReadOnly();
@@ -449,7 +449,7 @@ public class HttpResultOptionsUnitTests
     public void MapStatus_Set_IsReturned()
     {
         // Arrange
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
         Func<HttpStatusCode, ErrorCategory?> mapStatus = _ => ErrorCategory.Timeout;
 
         // Act
@@ -463,7 +463,7 @@ public class HttpResultOptionsUnitTests
     public void MapStatus_SetOnReadOnlyOptions_ThrowsInvalidOperationException()
     {
         // Arrange
-        var sut = new HttpResultOptions();
+        var sut = new MapleResultHttpClientOptions();
         sut.MakeReadOnly();
 
         // Act
@@ -484,10 +484,10 @@ public class HttpResultOptionsUnitTests
     public void RequestOptionsKey_Key_IsTheFullNameOfTheOptionsType()
     {
         // Act
-        var result = HttpResultOptions.RequestOptionsKey.Key;
+        var result = MapleResultHttpClientOptions.RequestOptionsKey.Key;
 
         // Assert
-        result.ShouldBe("Maple.Results.Extensions.HttpClient.HttpResultOptions");
+        result.ShouldBe("Maple.Results.Extensions.HttpClient.MapleResultHttpClientOptions");
     }
 
     #endregion
@@ -498,15 +498,15 @@ public class HttpResultOptionsUnitTests
     public void Resolve_OptionsArgument_ReturnsTheArgument()
     {
         // Arrange
-        var argument = new HttpResultOptions();
-        var ofTheRequest = new HttpResultOptions();
+        var argument = new MapleResultHttpClientOptions();
+        var ofTheRequest = new MapleResultHttpClientOptions();
         using var request = new HttpRequestMessage();
-        request.Options.Set(HttpResultOptions.RequestOptionsKey, ofTheRequest);
+        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, ofTheRequest);
         using var response = new HttpResponseMessage(HttpStatusCode.OK);
         response.RequestMessage = request;
 
         // Act
-        var result = HttpResultOptions.Resolve(response, argument);
+        var result = MapleResultHttpClientOptions.Resolve(response, argument);
 
         // Assert
         result.ShouldBeSameAs(argument);
@@ -516,14 +516,14 @@ public class HttpResultOptionsUnitTests
     public void Resolve_NoArgumentAndOptionsOfTheRequest_ReturnsTheOptionsOfTheRequest()
     {
         // Arrange
-        var ofTheRequest = new HttpResultOptions();
+        var ofTheRequest = new MapleResultHttpClientOptions();
         using var request = new HttpRequestMessage();
-        request.Options.Set(HttpResultOptions.RequestOptionsKey, ofTheRequest);
+        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, ofTheRequest);
         using var response = new HttpResponseMessage(HttpStatusCode.OK);
         response.RequestMessage = request;
 
         // Act
-        var result = HttpResultOptions.Resolve(response, null);
+        var result = MapleResultHttpClientOptions.Resolve(response, null);
 
         // Assert
         result.ShouldBeSameAs(ofTheRequest);
@@ -538,10 +538,10 @@ public class HttpResultOptionsUnitTests
         response.RequestMessage = request;
 
         // Act
-        var result = HttpResultOptions.Resolve(response, null);
+        var result = MapleResultHttpClientOptions.Resolve(response, null);
 
         // Assert
-        result.ShouldBeSameAs(HttpResultOptions.Default);
+        result.ShouldBeSameAs(MapleResultHttpClientOptions.Default);
     }
 
     [Fact]
@@ -551,10 +551,10 @@ public class HttpResultOptionsUnitTests
         using var response = new HttpResponseMessage(HttpStatusCode.OK);
 
         // Act
-        var result = HttpResultOptions.Resolve(response, null);
+        var result = MapleResultHttpClientOptions.Resolve(response, null);
 
         // Assert
-        result.ShouldBeSameAs(HttpResultOptions.Default);
+        result.ShouldBeSameAs(MapleResultHttpClientOptions.Default);
     }
 
     // The options are frozen when they are first used, as JsonSerializerOptions are.
@@ -562,11 +562,11 @@ public class HttpResultOptionsUnitTests
     public void Resolve_MutableOptions_MakesThemReadOnly()
     {
         // Arrange
-        var options = new HttpResultOptions();
+        var options = new MapleResultHttpClientOptions();
         using var response = new HttpResponseMessage(HttpStatusCode.OK);
 
         // Act
-        HttpResultOptions.Resolve(response, options);
+        MapleResultHttpClientOptions.Resolve(response, options);
 
         // Assert
         var exception = Record.Exception(() => options.MapStatus = _ => null);

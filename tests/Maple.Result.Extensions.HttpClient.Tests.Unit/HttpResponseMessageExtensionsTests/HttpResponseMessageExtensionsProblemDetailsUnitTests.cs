@@ -63,7 +63,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         // Arrange
         const string Body = """{"title":"You do not have enough credit.","traceId":"abc"}""";
         string? content = null;
-        var options = new HttpResultOptions { ConfigureError = (context, _) => content = context.Content };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (context, _) => content = context.Content };
         using var response = ResponseFactory.Create(HttpStatusCode.Forbidden, Body, contentType);
 
         // Act
@@ -577,7 +577,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
     public async Task ToResultAsync_ErrorsArrayAndANamingPolicy_KeepsThePointers()
     {
         // Arrange
-        var options = new HttpResultOptions { ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase };
+        var options = new MapleResultHttpClientOptions { ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase };
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, """{"errors":[{"pointer":"/Email","detail":"The email address is required."}]}""");
 
         // Act
@@ -660,7 +660,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
     public async Task ToResultAsync_ErrorsObjectAndANamingPolicy_ConvertsTheNamesOfThePointers()
     {
         // Arrange
-        var options = new HttpResultOptions { ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase };
+        var options = new MapleResultHttpClientOptions { ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase };
         const string Body = """{"errors":{"Email":["The Email field is required."],"Items[0].UnitPrice":["The UnitPrice field is required."]}}""";
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, Body);
 
@@ -927,7 +927,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
     {
         // Arrange
         string? traceId = null;
-        var options = new HttpResultOptions { ConfigureError = (_, builder) => traceId = builder.Build().Metadata["traceId"] as string };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (_, builder) => traceId = builder.Build().Metadata["traceId"] as string };
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"traceId":"abc"}""");
 
         // Act
@@ -1118,7 +1118,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         return new System.Net.Http.HttpClient(handler);
     }
 
-    private static async Task<Error> ReadErrorAsync(HttpResponseMessage response, HttpResultOptions? options = null)
+    private static async Task<Error> ReadErrorAsync(HttpResponseMessage response, MapleResultHttpClientOptions? options = null)
     {
         var result = await response.ToResultAsync(options, CancellationToken);
 

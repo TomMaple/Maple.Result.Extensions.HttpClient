@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: MIT
+/*
+ * This code is a part of a Maple.Result.Extensions.HttpClient library project.
+ * https://github.com/TomMaple/Maple.Result.Extensions.HttpClient
+ * Copyright (c) Tom Maple
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+using Maple.Results.Extensions.HttpClient.Tests.Aot.TestingInfrastructure;
+using System.Net;
+using System.Text.Json;
+
+namespace Maple.Results.Extensions.HttpClient.Tests.Aot;
+
+/// <summary>
+/// The uses of the public API that must work in a Native AOT application: every overload of <c>ToResultAsync</c>, the problem details
+/// reader, the options and the errors of this package. The rules themselves are tested by the unit tests.
+/// </summary>
+internal static class Scenarios
+{
+    #region consts
+
+    private const string JsonMediaType = "application/json";
+
+    private const string ProblemJsonMediaType = "application/problem+json";
+
+    #endregion
+
+    internal static IReadOnlyList<Scenario> GetAll()
+    {
+        return
+        [
+            new Scenario("Reads reflection-free: reflection-based System.Text.Json is off", CheckReflectionIsOffAsync),
+            new Scenario("Reads a success body as T with a source-generated context", ReadSuccessValueAsync),
+            new Scenario("Reads a success without a value", ReadSuccessAsync),
+            new Scenario("Reads a text body as a string without JSON metadata", ReadTextValueAsync),
+            new Scenario("Reads problem details with the default options", ReadProblemDetailsAsync),
+            new Scenario("Reads the errors of ASP.NET Core with a naming policy", ReadValidationProblemDetailsAsync),
+            new Scenario("Maps an error body with a function that returns the error", MapErrorBodyToErrorAsync),
+            new Scenario("Maps an error body with a function that changes the builder", MapErrorBodyWithBuilderAsync),
+            new Scenario("Reads the options stored on the request", ReadRequestOptionsAsync),
+            new Scenario("Returns InvalidSuccessContent for a body that is not a T", ReadInvalidSuccessValueAsync),
+            new Scenario("Returns UnreadableContent when the content cannot be read", ReadUnreadableContentAsync),
+            new Scenario("Throws NotSupportedException for a T without metadata", ReadValueWithoutMetadataAsync),
+            new Scenario("Throws InvalidOperationException for JSON options without a resolver", ReadWithoutResolverAsync)
+        ];
+    }
+
+    #region scenarios
+
+    private static Task CheckReflectionIsOffAsync()
+    {
+        Expect.True(!JsonSerializer.IsReflectionEnabledByDefault);
+
+        return Task.CompletedTask;
+    }
+
+    private static async Task MapErrorBodyToErrorAsync()
+    {
+        // Arrange
+        const string Body = """{ "code": "order.locked", "message": "The order is locked." }""";
+        using var response = ResponseFactory.Create(HttpStatusCode.Conflict, Body, JsonMediaType);
+
+        // Act
+        var result = await response.ToResultAsync<Order, ApiError>(
+            (body, context) => ErrorBuilder
+                .Conflict(ErrorUri.Tag("tag:example.com,2026:" + body?.Code), body?.Message ?? context.DefaultTitle)
+                .Build(),
+            CreateOptions());
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.Equal(ErrorCategory.Conflict, error.Category);
+        Expect.Equal(ErrorUri.Tag("tag:example.com,2026:order.locked"), error.TypeUri);
+        Expect.Equal("The order is locked.", error.Title);
+        Expect.True(error.TryGetHttpStatusCode(out var statusCode));
+        Expect.Equal(HttpStatusCode.Conflict, statusCode);
+    }
+
+    private static async Task MapErrorBodyWithBuilderAsync()
+    {
+        // Arrange
+        const string Body = """{ "code": "order.locked", "message": "The order is locked." }""";
+        using var response = ResponseFactory.Create(HttpStatusCode.Conflict, Body, JsonMediaType);
+
+        // Act
+        var result = await response.ToResultAsync<ApiError>(
+            (body, _, builder) => builder.WithDetail(body?.Message),
+            CreateOptions());
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.Equal(ErrorCategory.Conflict, error.Category);
+        Expect.Equal("Conflict", error.Title);
+        Expect.Equal("The order is locked.", error.Detail);
+    }
+
+    private static async Task ReadInvalidSuccessValueAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.OK, "[1, 2, 3]", JsonMediaType);
+
+        // Act
+        var result = await response.ToResultAsync<Order>(CreateOptions());
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.Equal(HttpClientErrors.InvalidSuccessContent.Uri, error.TypeUri);
+    }
+
+    private static async Task ReadProblemDetailsAsync()
+    {
+        // Arrange
+        const string Body = """
+            {
+              "type": "https://api.example.com/problems/order-not-found",
+              "title": "The order was not found.",
+              "status": 404,
+              "detail": "No order has the number 42.",
+              "instance": "/orders/42",
+              "errors": [
+                {
+                  "pointer": "/orderId",
+                  "detail": "No order has this number.",
+                  "detailTemplated": { "templateId": "order.notFound", "params": { "orderId": 42 } }
+                }
+              ],
+              "detailTemplated": { "templateId": "order.notFound.detail", "params": { "orderId": 42, "retryAfter": 1.5 } },
+              "traceId": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+              "retryable": false,
+              "accounts": [ "/account/12345", "/account/67890" ],
+              "limits": { "daily": 10 }
+            }
+            """;
+
+        using var response = ResponseFactory.Create(HttpStatusCode.NotFound, Body, ProblemJsonMediaType);
+
+        var expected = ErrorBuilder
+            .NotFound(ErrorUri.Locator("https://api.example.com/problems/order-not-found"), "The order was not found.")
+            .WithDetail("No order has the number 42.")
+            .WithInstanceUri(ErrorUri.Relative("/orders/42"))
+            .AddErrorDetail(new ErrorDetail("/orderId", "No order has this number.", new TemplatedMessage("order.notFound", ("orderId", 42))))
+            .WithDetailTemplated(new TemplatedMessage("order.notFound.detail", ("orderId", 42), ("retryAfter", 1.5m)))
+            .WithMetadata("traceId", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
+            .WithMetadata("retryable", false)
+            .WithMetadata(HttpErrorMetadataKeys.HttpStatusCode, 404)
+            .Build();
+
+        // Act
+        var result = await response.ToResultAsync();
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+
+        // The array and the object are compared on their own: the metadata compares its values by reference.
+        Expect.Equal(expected, error.WithoutMetadata("accounts").WithoutMetadata("limits"));
+        Expect.True(error.TryGetMetadata<object?[]>("accounts", out var accounts));
+        Expect.True(accounts is ["/account/12345", "/account/67890"]);
+        Expect.True(error.TryGetMetadata<Dictionary<string, object?>>("limits", out var limits));
+        Expect.Equal(10, limits["daily"]);
+        Expect.True(error.TryGetHttpStatusCode(out var statusCode));
+        Expect.Equal(HttpStatusCode.NotFound, statusCode);
+    }
+
+    private static async Task ReadRequestOptionsAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
+
+        var options = new HttpResultOptions
+        {
+            MapStatus = statusCode => statusCode == HttpStatusCode.NotFound
+                ? ErrorCategory.Failure
+                : null,
+            ConfigureError = (_, builder) => builder.WithMetadata("client", "aot")
+        };
+
+        response.RequestMessage!.Options.Set(HttpResultOptions.RequestOptionsKey, options);
+
+        // Act
+        var result = await response.ToResultAsync();
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.Equal(ErrorCategory.Failure, error.Category);
+        Expect.True(error.TryGetMetadata<string>("client", out var client));
+        Expect.Equal("aot", client);
+    }
+
+    private static async Task ReadSuccessAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.NoContent);
+
+        // Act
+        var result = await response.ToResultAsync(CreateOptions());
+
+        // Assert
+        Expect.True(result.IsSuccess);
+    }
+
+    private static async Task ReadSuccessValueAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.OK, """{ "id": 42, "name": "Book", "total": 12.50 }""", JsonMediaType);
+
+        // Act
+        var result = await response.ToResultAsync<Order>(CreateOptions());
+
+        // Assert
+        Expect.True(result.TryGetValue(out var order));
+        Expect.Equal(new Order(42, "Book", 12.50m), order);
+    }
+
+    private static async Task ReadTextValueAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.OK, "Hello, world!", "text/plain");
+
+        // Act
+        var result = await response.ToResultAsync<string>(CreateOptions());
+
+        // Assert
+        Expect.True(result.TryGetValue(out var text));
+        Expect.Equal("Hello, world!", text);
+    }
+
+    private static async Task ReadUnreadableContentAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.InternalServerError, new UnreadableContent());
+
+        // Act
+        var result = await response.ToResultAsync();
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.Equal(HttpClientErrors.UnreadableContent.Uri, error.TypeUri);
+        Expect.Equal(ErrorCategory.Unavailable, error.Category);
+        Expect.True(error.TryGetMetadata<string>(HttpErrorMetadataKeys.HttpRequestError, out var requestError));
+        Expect.Equal(nameof(HttpRequestError.ResponseEnded), requestError);
+    }
+
+    private static async Task ReadValidationProblemDetailsAsync()
+    {
+        // Arrange
+        const string Body = """
+            {
+              "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+              "title": "One or more validation errors occurred.",
+              "status": 400,
+              "errors": {
+                "Email": [ "The Email field is required." ],
+                "Items[0].Quantity": [ "The field Quantity must be between 1 and 100." ]
+              }
+            }
+            """;
+
+        using var response = ResponseFactory.Create(HttpStatusCode.BadRequest, Body, ProblemJsonMediaType);
+
+        var options = new HttpResultOptions
+        {
+            ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
+
+        // Act
+        var result = await response.ToResultAsync(options);
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.Equal(ErrorCategory.Validation, error.Category);
+        Expect.Equal(2, error.ErrorDetails.Count);
+        Expect.Equal(new ErrorDetail("/email", "The Email field is required."), error.ErrorDetails[0]);
+        Expect.Equal(new ErrorDetail("/items/0/quantity", "The field Quantity must be between 1 and 100."), error.ErrorDetails[1]);
+    }
+
+    private static async Task ReadValueWithoutMetadataAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.OK, """{ "id": 7 }""", JsonMediaType);
+
+        // Act
+        var exception = await Expect.ThrowsAsync<NotSupportedException>(() => response.ToResultAsync<Invoice>(CreateOptions()));
+
+        // Assert
+        Expect.True(exception.Message.Contains(nameof(Invoice), StringComparison.Ordinal));
+    }
+
+    private static async Task ReadWithoutResolverAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.OK, """{ "id": 42, "name": "Book", "total": 12.50 }""", JsonMediaType);
+
+        var options = new HttpResultOptions
+        {
+            JsonSerializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        };
+
+        // Act and assert
+        await Expect.ThrowsAsync<InvalidOperationException>(() => response.ToResultAsync<Order>(options));
+    }
+
+    #endregion
+
+    #region helper methods
+
+    private static HttpResultOptions CreateOptions()
+    {
+        return new HttpResultOptions
+        {
+            JsonSerializerOptions = AppJsonContext.Default.Options
+        };
+    }
+
+    #endregion
+}

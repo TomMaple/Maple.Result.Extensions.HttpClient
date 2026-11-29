@@ -174,6 +174,38 @@ public sealed class MapleResultHttpClientOptions
     public static HttpRequestOptionsKey<MapleResultHttpClientOptions> RequestOptionsKey { get; } = new(RequestOptionsKeyName);
 
     /// <summary>
+    ///     Gets or sets the clock that gives the time when a response was received, from which a delay of its <c>Retry-After</c> header
+    ///     counts.
+    /// </summary>
+    /// <value>
+    ///     The clock, or <see langword="null" /> (the default) for the <see cref="System.TimeProvider" /> of the service provider of a client
+    ///     with <c>AddMapleResult</c>, or else <see cref="System.TimeProvider.System" />.
+    /// </value>
+    /// <remarks>
+    ///     <para>
+    ///         On 413, 429 and 503, a <c>Retry-After</c> header becomes the retry hint of the error, in the format of
+    ///         <i>Maple.Result.Extensions.Resilience.Abstractions</i> (<c>TryGetRetryAfter</c>). A delay (e.g., <c>Retry-After: 120</c>) counts
+    ///         from the moment the response was received (<i>RFC 9110</i>, section 10.2.3), so the hint stores that moment plus the delay
+    ///         too; a date needs no clock.
+    ///     </para>
+    ///     <para>
+    ///         The handler of <c>AddMapleResult</c> (see <see cref="Microsoft.Extensions.DependencyInjection.MapleResultHttpClientBuilderExtensions" />)
+    ///         reads the clock when the response arrives. Without it, a <c>ToResultAsync</c> method reads the clock once, before the content
+    ///         is read, so the time of reading the body is not added to the wait.
+    ///     </para>
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
+    public TimeProvider? TimeProvider
+    {
+        get;
+        set
+        {
+            EnsureMutable();
+            field = value;
+        }
+    }
+
+    /// <summary>
     ///     Returns the category that a status code of an error response is read as by default.
     /// </summary>
     /// <param name="statusCode">The status code of the response.</param>

@@ -10,7 +10,9 @@
 
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
+using Maple.Results.Extensions.Resilience.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 
@@ -24,6 +26,9 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
     private const string ClientName = "orders";
     private const string OtherClientName = "invoices";
     private const string RequestUri = "https://api.example.com/orders/42";
+    private const string RetryAt = "2026-10-21T07:28:00+00:00";
+
+    private static readonly DateTimeOffset ReceivedAt = new(2026, 10, 21, 7, 26, 0, TimeSpan.Zero);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -413,7 +418,185 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
 
     #endregion
 
+    #region the time of receipt (Retry-After)
+
+    // The handler notes the time when the response arrives; a delay of Retry-After counts from it, not from the call of ToResultAsync.
+    [Fact]
+    public async Task AddMapleResult_ConfigureAndATimeProviderInTheServices_NotesTheTimeOfReceiptWithIt()
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        await using var serviceProvider = CreateRetryServiceProvider(timeProvider, builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = null));
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+        timeProvider.Advance(TimeSpan.FromMinutes(1));
+
+        // Act
+        var retryAt = await ReadRetryAtAsync(response);
+
+        // Assert
+        retryAt.ShouldBe(RetryAt);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_DefaultOptionsAndATimeProviderInTheServices_NotesTheTimeOfReceiptWithIt()
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        await using var serviceProvider = CreateRetryServiceProvider(timeProvider, builder => builder.AddMapleResult());
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+        timeProvider.Advance(TimeSpan.FromMinutes(1));
+
+        // Act
+        var retryAt = await ReadRetryAtAsync(response);
+
+        // Assert
+        retryAt.ShouldBe(RetryAt);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_CreateOptionsWithoutATimeProviderAndATimeProviderInTheServices_NotesTheTimeOfReceiptWithIt()
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        await using var serviceProvider = CreateRetryServiceProvider(timeProvider, builder => builder.AddMapleResult(_ => new MapleResultHttpClientOptions()));
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+        timeProvider.Advance(TimeSpan.FromMinutes(1));
+
+        // Act
+        var retryAt = await ReadRetryAtAsync(response);
+
+        // Assert
+        retryAt.ShouldBe(RetryAt);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_TimeProviderInTheOptionsAndInTheServices_NotesTheTimeOfReceiptWithTheOneOfTheOptions()
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        var servicesTimeProvider = new FakeTimeProvider(ReceivedAt.AddHours(1));
+        await using var serviceProvider = CreateRetryServiceProvider(servicesTimeProvider, builder => builder.AddMapleResult(options => options.TimeProvider = timeProvider));
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+
+        // Act
+        var retryAt = await ReadRetryAtAsync(response);
+
+        // Assert
+        retryAt.ShouldBe(RetryAt);
+        servicesTimeProvider.ReadCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_RequestWithOptionsWithATimeProvider_NotesTheTimeOfReceiptWithTheOneOfTheRequest()
+    {
+        // Arrange
+        var servicesTimeProvider = new FakeTimeProvider(ReceivedAt.AddHours(1));
+        await using var serviceProvider = CreateRetryServiceProvider(servicesTimeProvider, builder => builder.AddMapleResult());
+        using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
+        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt) });
+        using var response = await CreateClient(serviceProvider).SendAsync(request, CancellationToken);
+
+        // Act
+        var retryAt = await ReadRetryAtAsync(response);
+
+        // Assert
+        retryAt.ShouldBe(RetryAt);
+        servicesTimeProvider.ReadCount.ShouldBe(0);
+    }
+
+    // A null value counts as no options (HttpRequestOptions.TryGetValue), so the request gets the options of the client.
+    [Fact]
+    public async Task AddMapleResult_RequestWithNullOptions_NotesTheTimeOfReceiptWithTheTimeProviderOfTheServices()
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        await using var serviceProvider = CreateRetryServiceProvider(timeProvider, builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = null));
+        using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
+        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, null!);
+        using var response = await CreateClient(serviceProvider).SendAsync(request, CancellationToken);
+        timeProvider.Advance(TimeSpan.FromMinutes(1));
+
+        // Act
+        var retryAt = await ReadRetryAtAsync(response);
+
+        // Assert
+        retryAt.ShouldBe(RetryAt);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_NoTimeProvider_NotesTheTimeOfReceiptWithTheSystemClock()
+    {
+        // Arrange
+        await using var serviceProvider = CreateRetryServiceProvider(null, builder => builder.AddMapleResult());
+        var before = DateTimeOffset.UtcNow;
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+        var after = DateTimeOffset.UtcNow;
+
+        // Act
+        var retryAt = await ReadRetryAtAsync(response);
+
+        // Assert
+        var retryAtValue = DateTimeOffset.Parse(retryAt, CultureInfo.InvariantCulture);
+        retryAtValue.ShouldBeGreaterThanOrEqualTo(before.AddSeconds(120));
+        retryAtValue.ShouldBeLessThanOrEqualTo(after.AddSeconds(121));
+    }
+
+    [Fact]
+    public async Task AddMapleResult_Send_NotesTheTimeOfReceipt()
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        await using var serviceProvider = CreateRetryServiceProvider(timeProvider, builder => builder.AddMapleResult());
+        using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
+        using var response = CreateClient(serviceProvider).Send(request, CancellationToken);
+        timeProvider.Advance(TimeSpan.FromMinutes(1));
+
+        // Act
+        var retryAt = await ReadRetryAtAsync(response);
+
+        // Assert
+        retryAt.ShouldBe(RetryAt);
+    }
+
+    #endregion
+
     #region helper methods
+
+    /// <summary>
+    /// A client whose primary handler answers 503 with "Retry-After: 120", with the clock in the services when one is given.
+    /// </summary>
+    private static ServiceProvider CreateRetryServiceProvider(TimeProvider? timeProvider, Action<IHttpClientBuilder> addMapleResult)
+    {
+        var services = new ServiceCollection();
+        if (timeProvider is not null)
+            services.AddSingleton(timeProvider);
+
+        var builder = services
+            .AddHttpClient(ClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new StaticResponseHandler(CreateRetryResponse));
+
+        addMapleResult(builder);
+
+        return services.BuildServiceProvider();
+    }
+
+    private static HttpResponseMessage CreateRetryResponse()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        response.Headers.TryAddWithoutValidation("Retry-After", "120");
+
+        return response;
+    }
+
+    private static async Task<string> ReadRetryAtAsync(HttpResponseMessage response)
+    {
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
+        result.Error.ShouldNotBeNull();
+        result.Error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldNotBeNull();
+
+        return retryAt;
+    }
 
     private static MapleResultHttpClientOptions CreateAndRecordOptions(List<MapleResultHttpClientOptions> createdOptions)
     {

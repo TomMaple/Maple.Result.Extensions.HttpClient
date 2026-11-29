@@ -9,7 +9,6 @@
  */
 
 using Maple.Results.Http;
-using System;
 using System.Collections.Generic;
 using System.Text.Json;
 
@@ -62,18 +61,11 @@ internal static class ErrorDetailsReader
     /// </summary>
     private static ErrorDetail CreateErrorDetail(string? pointer, string detail, TemplatedMessage? detailTemplated)
     {
-        if (pointer is null)
-            return new ErrorDetail(null, detail, detailTemplated);
+        var propertyPointer = ErrorDetail.IsValidPointer(pointer)
+            ? pointer
+            : null;
 
-        try
-        {
-            return new ErrorDetail(pointer, detail, detailTemplated);
-        }
-        catch (ArgumentException)
-        {
-            // The detail is not blank (see ReadItem), so the core rejected the pointer.
-            return new ErrorDetail(null, detail, detailTemplated);
-        }
+        return new ErrorDetail(propertyPointer, detail, detailTemplated);
     }
 
     private static string? GetMessage(JsonElement element)

@@ -9,7 +9,6 @@
  */
 
 using Maple.Results.Http;
-using System;
 using System.Collections.Generic;
 using System.Text.Json;
 
@@ -62,23 +61,13 @@ internal static class TemplatedMessageReader
         else if (parametersElement is { ValueKind: not JsonValueKind.Null })
             return null;
 
-        return CreateMessage(templateId, parameters);
+        // A message whose identifier or parameter names the core rejects is dropped as a whole.
+        return TemplatedMessage.TryCreate(templateId, parameters, out var message)
+            ? message
+            : null;
     }
 
     #region helper methods
-
-    private static TemplatedMessage? CreateMessage(string templateId, List<KeyValuePair<string, object?>>? parameters)
-    {
-        try
-        {
-            return new TemplatedMessage(templateId, parameters);
-        }
-        catch (ArgumentException)
-        {
-            // The core rejects the identifier or a parameter name; the message is dropped as a whole.
-            return null;
-        }
-    }
 
     private static List<KeyValuePair<string, object?>> ReadParameters(JsonElement element)
     {

@@ -96,15 +96,11 @@ internal static class ProblemDetailsReader
     /// </summary>
     private static void AddMetadata(ErrorBuilder builder, JsonProperty member)
     {
+        if (!Error.IsValidMetadataKey(member.Name))
+            return;
+
         var value = JsonValueConverter.ConvertToValue(member.Value);
-        try
-        {
-            builder.WithMetadata(member.Name, value);
-        }
-        catch (ArgumentException)
-        {
-            // The core rejects the key; the member is dropped.
-        }
+        builder.WithMetadata(member.Name, value);
     }
 
     private static string? GetText(JsonElement? element)

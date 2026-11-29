@@ -52,6 +52,7 @@ internal static class JsonValueConverter
     {
         var values = new object?[element.GetArrayLength()];
         var index = 0;
+
         foreach (var item in element.EnumerateArray())
         {
             values[index] = ConvertToValue(item);

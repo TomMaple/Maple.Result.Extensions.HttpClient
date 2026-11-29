@@ -36,6 +36,8 @@ internal static class TemplatedMessageReader
 
         JsonElement? templateIdElement = null;
         JsonElement? parametersElement = null;
+        List<KeyValuePair<string, object?>>? parameters = null;
+
         foreach (var property in element.EnumerateObject())
         {
             switch (property.Name)
@@ -54,7 +56,7 @@ internal static class TemplatedMessageReader
             return null;
 
         var templateId = templateIdValue.GetString()!;
-        List<KeyValuePair<string, object?>>? parameters = null;
+
         if (parametersElement is { ValueKind: JsonValueKind.Object } parametersObject)
             parameters = ReadParameters(parametersObject);
         else if (parametersElement is { ValueKind: not JsonValueKind.Null })

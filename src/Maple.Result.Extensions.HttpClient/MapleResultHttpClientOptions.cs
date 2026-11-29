@@ -70,6 +70,7 @@ public sealed class MapleResultHttpClientOptions
         set
         {
             EnsureMutable();
+
             field = value;
         }
     }
@@ -102,6 +103,7 @@ public sealed class MapleResultHttpClientOptions
         set
         {
             EnsureMutable();
+
             field = value;
         }
     }
@@ -157,6 +159,7 @@ public sealed class MapleResultHttpClientOptions
         set
         {
             EnsureMutable();
+
             field = value;
         }
     }
@@ -201,6 +204,7 @@ public sealed class MapleResultHttpClientOptions
         set
         {
             EnsureMutable();
+
             field = value;
         }
     }

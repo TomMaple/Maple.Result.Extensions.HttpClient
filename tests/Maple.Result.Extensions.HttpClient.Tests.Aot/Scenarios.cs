@@ -9,6 +9,7 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Tests.Aot.TestingInfrastructure;
+using Maple.Results.Extensions.Resilience.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Text.Json;
@@ -17,8 +18,8 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Aot;
 
 /// <summary>
 /// The uses of the public API that must work in a Native AOT application: every overload of <c>ToResultAsync</c>, the problem details
-/// reader, the options (also those of a client of IHttpClientFactory) and the errors of this package. The rules themselves are tested by
-/// the unit tests.
+/// reader, the options (also those of a client of IHttpClientFactory), the retry hint of Retry-After and the errors of this package. The
+/// rules themselves are tested by the unit tests.
 /// </summary>
 internal static class Scenarios
 {
@@ -44,6 +45,8 @@ internal static class Scenarios
             new Scenario("Maps an error body with a function that changes the builder", MapErrorBodyWithBuilderAsync),
             new Scenario("Reads the options stored on the request", ReadRequestOptionsAsync),
             new Scenario("Reads the options of a client of IHttpClientFactory (AddMapleResult)", ReadClientOptionsAsync),
+            new Scenario("Stores a Retry-After delay as the retry hint that TryGetRetryAfter reads", ReadRetryAfterDelayAsync),
+            new Scenario("Stores a Retry-After date as the retry hint that TryGetRetryAfter reads", ReadRetryAfterDateAsync),
             new Scenario("Returns InvalidSuccessContent for a body that is not a T", ReadInvalidSuccessValueAsync),
             new Scenario("Returns UnreadableContent when the content cannot be read", ReadUnreadableContentAsync),
             new Scenario("Throws NotSupportedException for a T without metadata", ReadValueWithoutMetadataAsync),
@@ -122,6 +125,39 @@ internal static class Scenarios
         // Assert
         Expect.True(result.TryGetError(out var error));
         Expect.Equal(ErrorCategory.Failure, error.Category);
+    }
+
+    private static async Task ReadRetryAfterDateAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.ServiceUnavailable);
+        response.Headers.TryAddWithoutValidation("Retry-After", "Wed, 21 Oct 2026 07:28:00 GMT");
+
+        // Act
+        var result = await response.ToResultAsync();
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
+        Expect.Equal(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero), retryAfter.RetryAt);
+    }
+
+    private static async Task ReadRetryAfterDelayAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.TooManyRequests);
+        response.Headers.TryAddWithoutValidation("Retry-After", "120");
+        var before = DateTimeOffset.UtcNow;
+
+        // Act
+        var result = await response.ToResultAsync();
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.Equal(TimeSpan.FromSeconds(120), retryAfter.Delay);
+        Expect.True(retryAfter.RetryAt >= before.AddSeconds(120));
     }
 
     private static async Task ReadInvalidSuccessValueAsync()

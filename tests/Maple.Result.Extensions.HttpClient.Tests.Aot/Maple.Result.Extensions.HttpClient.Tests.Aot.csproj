@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A console application that runs the public API of the library in a Native AOT application (#17). CI publishes it for
+       linux-x64 and runs it; it is not a test project of `dotnet test`, and it is not packed. -->
+  <PropertyGroup>
+    <RootNamespace>Maple.Results.Extensions.HttpClient.Tests.Aot</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <IsPackable>false</IsPackable>
+
+    <PublishAot>true</PublishAot>
+
+    <!-- Reports each trim and AOT warning of the library on its own, instead of one IL2104 per assembly. -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+
+    <!-- The publish fails on a trim or AOT warning, also outside CI. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- Turns off reflection-based System.Text.Json also when the application runs without Native AOT (dotnet run), as a
+         published application does, so the scenarios give the same results in both. -->
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Maple.Result.Extensions.HttpClient\Maple.Result.Extensions.HttpClient.csproj" />
+  </ItemGroup>
+
+</Project>

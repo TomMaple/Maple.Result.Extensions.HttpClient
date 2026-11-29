@@ -39,6 +39,7 @@
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/CodeCoverage.config" />
+    <Project Path="tests/Maple.Result.Extensions.HttpClient.Tests.Aot/Maple.Result.Extensions.HttpClient.Tests.Aot.csproj" />
     <Project Path="tests/Maple.Result.Extensions.HttpClient.Tests.Unit/Maple.Result.Extensions.HttpClient.Tests.Unit.csproj" />
   </Folder>
 </Solution>

@@ -398,7 +398,8 @@ public static class HttpResponseMessageExtensions
     {
         var statusCode = (int)context.StatusCode;
         builder.WithMetadata(HttpErrorMetadataKeys.HttpStatusCode, statusCode);
-        retryAfter?.AddTo(builder);
+        if (retryAfter is { } header)
+            builder.WithRetryAfter(header);
 
         options.ConfigureError?.Invoke(context, builder);
 

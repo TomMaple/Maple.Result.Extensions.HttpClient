@@ -9,7 +9,6 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Handlers;
-using Maple.Results.Extensions.Resilience.Abstractions;
 using System;
 using System.Net;
 using System.Net.Http;
@@ -18,20 +17,26 @@ namespace Maple.Results.Extensions.HttpClient.Helpers;
 
 /// <summary>
 ///     The <c>Retry-After</c> header of an error response, read before its content: a delay with the time the response was received,
-///     or a date. It becomes the retry hint of the error, after the mapper, so it wins over a hint of the body.
+///     or a date. It becomes the retry hint of the error (<see cref="ErrorBuilderRetryAfterExtensions" />), after the mapper, so it wins
+///     over a hint of the body.
 /// </summary>
 internal readonly struct RetryAfterHeader
 {
-    private readonly TimeSpan? _delay;
-
-    // When the response was received for a delay; when the wait ends for a date.
-    private readonly DateTimeOffset _time;
-
     private RetryAfterHeader(TimeSpan? delay, DateTimeOffset time)
     {
-        _delay = delay;
-        _time = time;
+        Delay = delay;
+        Time = time;
     }
+
+    /// <summary>
+    ///     Gets the delay as it was received (e.g., <c>Retry-After: 120</c>), or <see langword="null" /> for a date.
+    /// </summary>
+    internal TimeSpan? Delay { get; }
+
+    /// <summary>
+    ///     Gets when the response was received for a delay, or when the wait ends for a date.
+    /// </summary>
+    internal DateTimeOffset Time { get; }
 
     /// <summary>
     ///     Reads the header of the response.
@@ -61,18 +66,6 @@ internal readonly struct RetryAfterHeader
             return new RetryAfterHeader(null, retryAt);
 
         return null;
-    }
-
-    /// <summary>
-    ///     Stores the hint on the error; it replaces a hint of the body under the keys of
-    ///     <see cref="ResilienceMetadataKeys" /> in any case.
-    /// </summary>
-    internal void AddTo(ErrorBuilder builder)
-    {
-        if (_delay is { } delay)
-            builder.WithRetryAfter(delay, _time);
-        else
-            builder.WithRetryAfter(_time);
     }
 
     #region helper methods

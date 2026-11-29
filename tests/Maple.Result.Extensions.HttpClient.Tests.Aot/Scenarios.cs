@@ -9,6 +9,7 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Tests.Aot.TestingInfrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Text.Json;
 
@@ -16,7 +17,8 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Aot;
 
 /// <summary>
 /// The uses of the public API that must work in a Native AOT application: every overload of <c>ToResultAsync</c>, the problem details
-/// reader, the options and the errors of this package. The rules themselves are tested by the unit tests.
+/// reader, the options (also those of a client of IHttpClientFactory) and the errors of this package. The rules themselves are tested by
+/// the unit tests.
 /// </summary>
 internal static class Scenarios
 {
@@ -41,6 +43,7 @@ internal static class Scenarios
             new Scenario("Maps an error body with a function that returns the error", MapErrorBodyToErrorAsync),
             new Scenario("Maps an error body with a function that changes the builder", MapErrorBodyWithBuilderAsync),
             new Scenario("Reads the options stored on the request", ReadRequestOptionsAsync),
+            new Scenario("Reads the options of a client of IHttpClientFactory (AddMapleResult)", ReadClientOptionsAsync),
             new Scenario("Returns InvalidSuccessContent for a body that is not a T", ReadInvalidSuccessValueAsync),
             new Scenario("Returns UnreadableContent when the content cannot be read", ReadUnreadableContentAsync),
             new Scenario("Throws NotSupportedException for a T without metadata", ReadValueWithoutMetadataAsync),
@@ -95,6 +98,30 @@ internal static class Scenarios
         Expect.Equal(ErrorCategory.Conflict, error.Category);
         Expect.Equal("Conflict", error.Title);
         Expect.Equal("The order is locked.", error.Detail);
+    }
+
+    private static async Task ReadClientOptionsAsync()
+    {
+        // Arrange
+        const string ClientName = "orders";
+
+        var services = new ServiceCollection();
+        services
+            .AddHttpClient(ClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new StaticResponseHandler(HttpStatusCode.NotFound))
+            .AddMapleResult(options => options.MapStatus = MapNotFoundToFailure);
+
+        await using var serviceProvider = services.BuildServiceProvider();
+        var httpClientFactory = serviceProvider.GetRequiredService<IHttpClientFactory>();
+        using var httpClient = httpClientFactory.CreateClient(ClientName);
+        using var response = await httpClient.GetAsync(ResponseFactory.RequestUri);
+
+        // Act
+        var result = await response.ToResultAsync();
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.Equal(ErrorCategory.Failure, error.Category);
     }
 
     private static async Task ReadInvalidSuccessValueAsync()
@@ -171,9 +198,7 @@ internal static class Scenarios
 
         var options = new HttpResultOptions
         {
-            MapStatus = statusCode => statusCode == HttpStatusCode.NotFound
-                ? ErrorCategory.Failure
-                : null,
+            MapStatus = MapNotFoundToFailure,
             ConfigureError = (_, builder) => builder.WithMetadata("client", "aot")
         };
 
@@ -312,6 +337,13 @@ internal static class Scenarios
         {
             JsonSerializerOptions = AppJsonContext.Default.Options
         };
+    }
+
+    private static ErrorCategory? MapNotFoundToFailure(HttpStatusCode statusCode)
+    {
+        return statusCode == HttpStatusCode.NotFound
+            ? ErrorCategory.Failure
+            : null;
     }
 
     #endregion

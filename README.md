@@ -25,7 +25,7 @@ The steps of the 3.0 rewrite:
 ✅ Reading RFC 9457 problem details ([#29](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/29))  
 ✅ Native AOT ([#17](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/17))  
 ✅ `IHttpClientBuilder.AddMapleResult` for clients of `IHttpClientFactory` ([#30](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/30))  
-🔲 The `Retry-After` header as a retry hint ([#31](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/31))  
+✅ The `Retry-After` header as a retry hint ([#31](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/31))  
 🔲 Documentation ([#32](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/32))  
 
 ## See also

@@ -137,12 +137,13 @@ public static class HttpResponseMessageExtensions
         ///     </para>
         ///     <para>
         ///         Every error has the status code of the response in its metadata (<see cref="HttpErrorMetadataKeys.HttpStatusCode" />, read with
-        ///         <see cref="ErrorHttpExtensions.TryGetHttpStatusCode" />). On 413, 429 and 503, a <c>Retry-After</c> header becomes the
-        ///         retry hint of the error, in the format of <i>Maple.Result.Extensions.Resilience.Abstractions</i> (read with
+        ///         <see cref="ErrorHttpExtensions.TryGetHttpStatusCode" />). On 408, 413, 429, 502, 503 and 504, a <c>Retry-After</c> header
+        ///         becomes the retry hint of the error, in the format of <i>Maple.Result.Extensions.Resilience.Abstractions</i> (read with
         ///         <c>TryGetRetryAfter</c>): a delay (e.g., <c>120</c>) is stored with when the wait ends, counted from when the response was
         ///         received (see <see cref="MapleResultHttpClientOptions.TimeProvider" />), and a date as it is. It replaces a hint of the body
-        ///         in any case of its keys; on any other status code, and when it cannot be parsed, the header adds nothing.
-        ///         <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs last.
+        ///         in any case of its keys. On any other status code the header adds nothing, as a hint makes an error retryable: e.g., on
+        ///         409 or 412 the same request fails again, and on 3xx the header times a redirect. A header that cannot be parsed adds
+        ///         nothing either. <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs last.
         ///     </para>
         ///     <para>
         ///         When the content of an error response cannot be read (e.g., the connection drops after the headers), the result is the
@@ -230,8 +231,8 @@ public static class HttpResponseMessageExtensions
         ///     </para>
         ///     <para>
         ///         After the function, the status code of the response is stored in the metadata
-        ///         (<see cref="HttpErrorMetadataKeys.HttpStatusCode" />), and the retry hint of a <c>Retry-After</c> header on 413, 429 and
-        ///         503 (as for the overload without a function); they replace what the function stored under those keys. Then
+        ///         (<see cref="HttpErrorMetadataKeys.HttpStatusCode" />), and the retry hint of a <c>Retry-After</c> header on 408, 413, 429,
+        ///         502, 503 and 504 (as for the overload without a function); they replace what the function stored under those keys. Then
         ///         <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs.
         ///     </para>
         ///     <para>
@@ -323,8 +324,8 @@ public static class HttpResponseMessageExtensions
         ///     </para>
         ///     <para>
         ///         The result has a copy of the returned error with the status code of the response in its metadata
-        ///         (<see cref="HttpErrorMetadataKeys.HttpStatusCode" />) and the retry hint of a <c>Retry-After</c> header on 413, 429 and 503
-        ///         (as for the overload without a function), which replace entries of those keys, changed by
+        ///         (<see cref="HttpErrorMetadataKeys.HttpStatusCode" />) and the retry hint of a <c>Retry-After</c> header on 408, 413, 429,
+        ///         502, 503 and 504 (as for the overload without a function), which replace entries of those keys, changed by
         ///         <see cref="MapleResultHttpClientOptions.ConfigureError" />. The category is the one of the returned error.
         ///     </para>
         ///     <para>
@@ -507,7 +508,7 @@ public static class HttpResponseMessageExtensions
             errorBuilder = HttpClientErrors.UnreadableContent.Create(exception);
         }
 
-        // A success status code has no retry hint: Retry-After times a retry only on 413, 429 and 503.
+        // A success status code has no retry hint: Retry-After times a retry only on error status codes.
         var context = CreateContext(response, options, string.Empty);
         var error = BuildError(errorBuilder, context, options, null);
 

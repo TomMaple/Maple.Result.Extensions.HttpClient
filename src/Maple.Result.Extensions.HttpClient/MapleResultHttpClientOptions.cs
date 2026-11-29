@@ -183,7 +183,7 @@ public sealed class MapleResultHttpClientOptions
     /// </value>
     /// <remarks>
     ///     <para>
-    ///         On 413, 429 and 503, a <c>Retry-After</c> header becomes the retry hint of the error, in the format of
+    ///         On 408, 413, 429, 502, 503 and 504, a <c>Retry-After</c> header becomes the retry hint of the error, in the format of
     ///         <i>Maple.Result.Extensions.Resilience.Abstractions</i> (<c>TryGetRetryAfter</c>). A delay (e.g., <c>Retry-After: 120</c>) counts
     ///         from the moment the response was received (<i>RFC 9110</i>, section 10.2.3), so the hint stores that moment plus the delay
     ///         too; a date needs no clock.

@@ -32,11 +32,15 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
     #region a delay
 
-    // 413: RFC 9110, section 15.5.14; 429: RFC 6585, section 4; 503: RFC 9110, section 15.6.4.
+    // 413: RFC 9110, section 15.5.14; 429: RFC 6585, section 4; 503: RFC 9110, section 15.6.4; 408, 502 and 504 are retryable by their
+    // category anyway, and the hint adds when.
     [Theory]
-    [InlineData(HttpStatusCode.TooManyRequests)]
-    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.RequestTimeout)]
     [InlineData(HttpStatusCode.RequestEntityTooLarge)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.GatewayTimeout)]
     public async Task ToResultAsync_DelayOnARetryStatus_StoresTheDelayAndWhenTheWaitEnds(HttpStatusCode statusCode)
     {
         // Arrange
@@ -146,9 +150,12 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     #region a date
 
     [Theory]
-    [InlineData(HttpStatusCode.TooManyRequests)]
-    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.RequestTimeout)]
     [InlineData(HttpStatusCode.RequestEntityTooLarge)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.GatewayTimeout)]
     public async Task ToResultAsync_DateOnARetryStatus_StoresTheDateOnly(HttpStatusCode statusCode)
     {
         // Arrange
@@ -169,14 +176,19 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
     #region no hint
 
-    // On 3xx the header times a redirect (RFC 9110, section 10.2.3); on other errors it is not a retry hint of this package.
+    // On 3xx the header times a redirect (RFC 9110, section 10.2.3). On the others the same request fails again or has to change first
+    // (409 Conflict, 412 Precondition Failed, 417 Expectation Failed, 424 Failed Dependency, 425 Too Early), and a hint would make the error
+    // retryable.
     [Theory]
     [InlineData(HttpStatusCode.MovedPermanently)]
     [InlineData(HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.PreconditionFailed)]
+    [InlineData(HttpStatusCode.ExpectationFailed)]
+    [InlineData(HttpStatusCode.FailedDependency)]
+    [InlineData((HttpStatusCode)425)]
     [InlineData(HttpStatusCode.InternalServerError)]
-    [InlineData(HttpStatusCode.BadGateway)]
-    [InlineData(HttpStatusCode.GatewayTimeout)]
     public async Task ToResultAsync_DelayOnAnotherStatus_AddsNothing(HttpStatusCode statusCode)
     {
         // Arrange

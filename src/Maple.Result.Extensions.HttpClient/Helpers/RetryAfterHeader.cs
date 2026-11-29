@@ -37,7 +37,8 @@ internal readonly struct RetryAfterHeader
     ///     Reads the header of the response.
     /// </summary>
     /// <returns>
-    ///     The header, or <see langword="null" /> if the status code is not 413, 429 or 503, or the header is missing or cannot be parsed.
+    ///     The header, or <see langword="null" /> if the status code is not 408, 413, 429, 502, 503 or 504, or the header is missing or
+    ///     cannot be parsed.
     /// </returns>
     /// <remarks>
     ///     For a delay, the time of receipt is the one that the handler of <c>AddMapleResult</c> noted on the request; without it, the
@@ -89,11 +90,22 @@ internal readonly struct RetryAfterHeader
 
     /// <summary>
     ///     Whether <c>Retry-After</c> times a retry on the status code: 413 (<i>RFC 9110</i>, section 15.5.14), 429 (<i>RFC 6585</i>,
-    ///     section 4) and 503 (<i>RFC 9110</i>, section 15.6.4). On a 3xx code it times a redirect.
+    ///     section 4) and 503 (<i>RFC 9110</i>, section 15.6.4), and 408, 502 and 504, whose errors are retryable by their category anyway
+    ///     (the hint adds only when).
     /// </summary>
+    /// <remarks>
+    ///     A hint makes any error retryable (<c>IsRetryable</c> of the Resilience abstractions), so it is not read where the same request
+    ///     fails again or has to change first (e.g., 400, 409, 412, 417, 424, 425 or 500), and not on 3xx, where it times a redirect.
+    /// </remarks>
     private static bool IsRetryStatus(HttpStatusCode statusCode)
     {
-        return statusCode is HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable;
+        return statusCode
+            is HttpStatusCode.RequestTimeout
+            or HttpStatusCode.RequestEntityTooLarge
+            or HttpStatusCode.TooManyRequests
+            or HttpStatusCode.BadGateway
+            or HttpStatusCode.ServiceUnavailable
+            or HttpStatusCode.GatewayTimeout;
     }
 
     #endregion

@@ -40,7 +40,6 @@ internal sealed class SlowHttpContent : HttpContent
     protected override bool TryComputeLength(out long length)
     {
         length = _body.Length;
-
         return true;
     }
 }

@@ -609,7 +609,6 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
     private static System.Net.Http.HttpClient CreateClient(IServiceProvider serviceProvider, string name = ClientName)
     {
         var httpClientFactory = serviceProvider.GetRequiredService<IHttpClientFactory>();
-
         return httpClientFactory.CreateClient(name);
     }
 
@@ -660,7 +659,6 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         public async Task<Result> GetOrderAsync(CancellationToken cancellationToken)
         {
             using var response = await httpClient.GetAsync("/orders/42", cancellationToken);
-
             return await response.ToResultAsync(cancellationToken: cancellationToken);
         }
     }

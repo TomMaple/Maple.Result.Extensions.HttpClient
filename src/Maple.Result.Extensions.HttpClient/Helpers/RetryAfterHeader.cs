@@ -53,7 +53,6 @@ internal readonly struct RetryAfterHeader
         if (header?.Delta is { } delay)
         {
             var receivedAt = GetReceivedAt(response, options);
-
             return new RetryAfterHeader(delay, receivedAt);
         }
 

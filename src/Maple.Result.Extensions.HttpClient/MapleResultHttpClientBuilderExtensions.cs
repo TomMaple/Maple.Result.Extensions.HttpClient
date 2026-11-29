@@ -68,7 +68,6 @@ public static class MapleResultHttpClientBuilderExtensions
             return builder.AddHttpMessageHandler(serviceProvider =>
             {
                 var timeProvider = GetTimeProvider(serviceProvider);
-
                 return new MapleResultHttpHandler(MapleResultHttpClientOptions.Default, timeProvider);
             });
         }

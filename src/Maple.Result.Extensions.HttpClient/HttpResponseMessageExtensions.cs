@@ -157,7 +157,6 @@ public static class HttpResponseMessageExtensions
         public Task<Result> ToResultAsync(MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(response);
-
             return ToResultCoreAsync(response, options, ProblemDetailsErrorMapper.Instance, cancellationToken);
         }
 
@@ -196,7 +195,6 @@ public static class HttpResponseMessageExtensions
         public Task<Result<T>> ToResultAsync<T>(MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(response);
-
             return ToResultCoreAsync<T>(response, options, ProblemDetailsErrorMapper.Instance, cancellationToken);
         }
 

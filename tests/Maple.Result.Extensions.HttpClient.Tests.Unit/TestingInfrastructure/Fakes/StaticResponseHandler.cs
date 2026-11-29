@@ -27,7 +27,6 @@ internal sealed class StaticResponseHandler(Func<HttpResponseMessage> createResp
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var response = Send(request, cancellationToken);
-
         return Task.FromResult(response);
     }
 }

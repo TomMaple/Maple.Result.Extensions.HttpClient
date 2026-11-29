@@ -59,7 +59,6 @@ internal static class Scenarios
     private static Task CheckReflectionIsOffAsync()
     {
         Expect.True(!JsonSerializer.IsReflectionEnabledByDefault);
-
         return Task.CompletedTask;
     }
 

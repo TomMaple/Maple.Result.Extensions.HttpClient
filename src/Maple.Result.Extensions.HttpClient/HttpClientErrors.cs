@@ -68,7 +68,6 @@ public static class HttpClientErrors
         internal static ErrorBuilder Create(string detail)
         {
             var builder = ErrorBuilder.Failure(Uri, Title);
-
             return builder.WithDetail(detail);
         }
 
@@ -78,7 +77,6 @@ public static class HttpClientErrors
         internal static ErrorBuilder Create(Exception exception)
         {
             var builder = ErrorBuilder.Failure(Uri, Title);
-
             return WithException(builder, exception);
         }
     }

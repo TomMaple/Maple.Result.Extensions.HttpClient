@@ -39,7 +39,6 @@ static async Task<string?> RunAsync(Scenario scenario)
     try
     {
         await scenario.RunAsync();
-
         return null;
     }
     catch (ExpectationException exception)

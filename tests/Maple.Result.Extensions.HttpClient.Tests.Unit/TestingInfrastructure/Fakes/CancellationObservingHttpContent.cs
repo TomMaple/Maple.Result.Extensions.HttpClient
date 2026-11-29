@@ -50,7 +50,6 @@ internal sealed class CancellationObservingHttpContent : HttpContent
     protected override bool TryComputeLength(out long length)
     {
         length = _body.Length;
-
         return true;
     }
 }

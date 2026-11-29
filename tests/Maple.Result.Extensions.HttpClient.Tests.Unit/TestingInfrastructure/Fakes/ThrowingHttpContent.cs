@@ -35,7 +35,6 @@ internal sealed class ThrowingHttpContent : HttpContent
     protected override Task<Stream> CreateContentReadStreamAsync()
     {
         Stream stream = new ThrowingStream(_exception);
-
         return Task.FromResult(stream);
     }
 
@@ -47,7 +46,6 @@ internal sealed class ThrowingHttpContent : HttpContent
     protected override bool TryComputeLength(out long length)
     {
         length = 0;
-
         return false;
     }
 

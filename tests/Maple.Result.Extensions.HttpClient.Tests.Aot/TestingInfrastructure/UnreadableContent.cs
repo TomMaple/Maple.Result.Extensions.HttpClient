@@ -25,7 +25,6 @@ internal sealed class UnreadableContent : HttpContent
     protected override bool TryComputeLength(out long length)
     {
         length = 0;
-
         return false;
     }
 }

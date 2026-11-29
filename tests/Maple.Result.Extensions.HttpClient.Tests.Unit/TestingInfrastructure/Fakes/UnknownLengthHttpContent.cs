@@ -36,7 +36,6 @@ internal sealed class UnknownLengthHttpContent : HttpContent
     protected override bool TryComputeLength(out long length)
     {
         length = 0;
-
         return false;
     }
 }

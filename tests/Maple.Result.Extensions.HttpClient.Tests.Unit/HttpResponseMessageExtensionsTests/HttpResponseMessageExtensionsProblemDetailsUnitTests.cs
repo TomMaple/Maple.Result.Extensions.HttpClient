@@ -1114,7 +1114,6 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
     private static System.Net.Http.HttpClient CreateHttpClient(HttpStatusCode statusCode, string body, string contentType = "application/problem+json; charset=utf-8")
     {
         var handler = new StaticResponseHandler(() => ResponseFactory.Create(statusCode, body, contentType));
-
         return new System.Net.Http.HttpClient(handler);
     }
 

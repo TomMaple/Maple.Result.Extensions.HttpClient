@@ -160,6 +160,7 @@ The status codes are mapped as the [problem details format](https://github.com/T
 | 429 | `Failure` | `LimitExceeded` (new in the core) |
 | 502 | `Failure` | `Unavailable` |
 | 505–599 (e.g., 507) | `Failure` | `Critical` |
+| 0–99, 600–999 (invalid codes) | `Failure` | `Critical` |
 
 **Why:** a category follows the meaning of the status code, and a server error is never `Failure`, which is an expected error of the caller.
 

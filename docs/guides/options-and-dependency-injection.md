@@ -1,0 +1,104 @@
+# Options and Dependency Injection
+
+How to set the options of the mapping, `MapleResultHttpClientOptions`: for one call, for one request, or for every request of a client of `IHttpClientFactory` with `AddMapleResult`.
+
+## Contents
+* [The options](#the-options)
+* [Read-only once used](#read-only-once-used)
+* [Which options are used](#which-options-are-used)
+* [For one call](#for-one-call)
+* [For one request](#for-one-request)
+* [For a client: AddMapleResult](#for-a-client-addmapleresult)
+* [The clock](#the-clock)
+
+## The options
+| Property | Default | What it does |
+| --- | --- | --- |
+| `JsonSerializerOptions` | `JsonSerializerOptions.Web` | Reads the value of a successful response and the body of an error as a type of the caller. A Native AOT application sets options with a source-generated resolver (see [Native AOT](../../README.md#native-aot)). |
+| `MapStatus` | `null` | Chooses the category of a status code; `null` from the function leaves the code to the default mapping. See [The category of a status code](mapping-responses.md#the-category-of-a-status-code). |
+| `ErrorKeyNamingPolicy` | `null` (keeps the case) | Changes the names in the keys of the `errors` object of ASP.NET Core when they become *JSON Pointers*, e.g., `JsonNamingPolicy.CamelCase`. See [The errors of ASP.NET Core](mapping-responses.md#the-errors-of-aspnet-core). |
+| `ConfigureError` | `null` | Changes every error last, e.g., to add a correlation identifier from a header. See [What every error gets](mapping-responses.md#what-every-error-gets). |
+| `TimeProvider` | `null` | The clock that gives the time when a response was received, from which a `Retry-After` delay counts. See [The clock](#the-clock). |
+
+`MapleResultHttpClientOptions.Default` is the read-only instance with these defaults, and `GetDefaultCategory(statusCode)` returns the default mapping of a status code.
+
+There is no global setting that changes every call in the process: create an instance once (e.g., in a static field or with `AddMapleResult`) and reuse it.
+
+## Read-only once used
+An instance can be changed until it is first used or `MakeReadOnly()` is called; after that, its setters throw an `InvalidOperationException`, as those of `JsonSerializerOptions` do. Its `JsonSerializerOptions` become read-only with it. A read-only instance is safe to share between threads, requests and clients.
+
+```csharp
+private static readonly MapleResultHttpClientOptions Options = new()
+{
+    ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase
+};
+```
+
+## Which options are used
+A `ToResultAsync` method uses, in this order:
+
+1. its `options` argument;
+1. else the instance stored on the request of the response under `MapleResultHttpClientOptions.RequestOptionsKey`;
+1. else `MapleResultHttpClientOptions.Default`.
+
+## For one call
+Pass the options to `ToResultAsync`:
+
+```csharp
+var result = await response.ToResultAsync<Order>(Options, cancellationToken);
+```
+
+## For one request
+Store the options on the request; every response of that request uses them, also when the code that calls `ToResultAsync` does not know them:
+
+```csharp
+using var request = new HttpRequestMessage(HttpMethod.Get, $"orders/{id}");
+request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, Options);
+
+using var response = await httpClient.SendAsync(request, cancellationToken);
+var result = await response.ToResultAsync<Order>(cancellationToken: cancellationToken);
+```
+
+## For a client: AddMapleResult
+A client registered with `IHttpClientFactory` gets its options with `AddMapleResult`, an extension method of `IHttpClientBuilder` in the namespace `Microsoft.Extensions.DependencyInjection` (no extra `using` where clients are registered). A message handler of the client stores the options on each of its requests, so `ToResultAsync()` needs no argument for its responses:
+
+```csharp
+services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
+    .AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase);
+
+public sealed class OrdersClient(HttpClient httpClient)
+{
+    public async Task<Result<Order>> GetOrderAsync(int id, CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.GetAsync($"orders/{id}", cancellationToken);
+
+        return await response.ToResultAsync<Order>(cancellationToken: cancellationToken);
+    }
+}
+```
+
+| Overload | Options |
+| --- | --- |
+| `AddMapleResult()` | `MapleResultHttpClientOptions.Default` |
+| `AddMapleResult(Action<MapleResultHttpClientOptions> configure)` | New options that the function sets. |
+| `AddMapleResult(Func<IServiceProvider, MapleResultHttpClientOptions> createOptions)` | The options that the function returns, e.g., built from other services; an instance can be shared with other clients. `null` throws an `InvalidOperationException` when a client is created. |
+
+The options of a registration are created once for each service provider, when the first client is created, and are made read-only. `IHttpClientFactory` creates the handlers of a client again when their lifetime ends; each of them gets the same options.
+
+A request that already has options under `RequestOptionsKey` keeps them, so a caller can still change the options of one request, and an `options` argument of `ToResultAsync` wins over both. Call `AddMapleResult` once for a client: with more calls, the options of the first one are used, as its handler runs first.
+
+## The clock
+A `Retry-After` delay (e.g., `Retry-After: 120`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the retry hint stores that moment plus the delay; see [Retry Hint](retry-hint.md). The clock that gives the moment is:
+
+1. `MapleResultHttpClientOptions.TimeProvider` of the options (for the handler of `AddMapleResult`, those of the request);
+1. else, for a client with `AddMapleResult`, the `TimeProvider` registered in the service provider;
+1. else `TimeProvider.System`.
+
+The handler of `AddMapleResult` reads the clock when the response arrives, which is earlier than the call of `ToResultAsync`. Without the handler, `ToResultAsync` reads the clock once, before it reads the content, so the time of reading the body is not added to the wait. The clock is read only for a delay: a date needs none.
+
+In tests, register a fake clock (e.g., `FakeTimeProvider` of *Microsoft.Extensions.TimeProvider.Testing*) or set it on the options:
+
+```csharp
+services.AddSingleton<TimeProvider>(fakeTimeProvider);
+services.AddHttpClient("orders").AddMapleResult();
+```

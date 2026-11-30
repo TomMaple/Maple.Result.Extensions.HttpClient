@@ -23,6 +23,18 @@
   <Folder Name="/.resources/">
     <File Path=".resources/icon.png" />
   </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/conventions.md" />
+    <File Path="docs/goals.md" />
+    <File Path="docs/migration-v0.12-to-v3.md" />
+    <File Path="docs/releasing.md" />
+  </Folder>
+  <Folder Name="/docs/guides/">
+    <File Path="docs/guides/custom-error-bodies.md" />
+    <File Path="docs/guides/mapping-responses.md" />
+    <File Path="docs/guides/options-and-dependency-injection.md" />
+    <File Path="docs/guides/retry-hint.md" />
+  </Folder>
   <Folder Name="/root/">
     <File Path=".editorconfig" />
     <File Path=".git-blame-ignore-revs" />

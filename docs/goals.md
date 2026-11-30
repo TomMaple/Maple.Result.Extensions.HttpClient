@@ -1,0 +1,21 @@
+# Goals
+1. Follow standards where possible:
+	1. Problem details ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) as the error body, read as *Reading problem details* of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of the core describes it, so an error written by `Maple.Result.Extensions.AspNetCore` comes back equal.
+	1. The meaning of the HTTP status codes ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110)): the status code of the response decides the category of the error, as the table of the core maps it, and the `status` member of a body is advisory; the title of an error is the phrase of its status code, not the reason phrase of the response.
+	1. The values build on their standards: *URI* references resolved as [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986#section-5) resolves them, *JSON Pointers* ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901)) for the error details, and the `Retry-After` header ([RFC 9110, section 10.2.3](https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3)) as the retry hint of the Resilience abstractions.
+1. Tolerant reader, strict result:
+	1. A body of another service is untrusted: a member that is missing, invalid or of the wrong type leaves that part of the error as the status code gives it, and reading a body never throws.
+	1. The error that comes out is always valid: it is built with the `ErrorBuilder` of the core, and what the core rejects is dropped.
+	1. The common other shapes are read too: the `errors` object of ASP.NET Core, with its keys converted to *JSON Pointers*.
+1. No silent mistakes:
+	1. Only a failure while the content is read becomes an error; a bug in a function of the caller, a cancellation and a type without JSON metadata stay exceptions.
+	1. The entries about the response (the status code, the retry hint) are set after the body, so a body cannot change them, and the function of the caller (`ConfigureError`) runs last.
+	1. A retry hint is read only where waiting and repeating the request is what the header means, as a hint makes any error retryable.
+1. Easy to use:
+	1. One call maps a response: `ToResultAsync()` for problem details, `ToResultAsync<T>()` for a value.
+	1. A custom error body needs one function, in one of two styles, with one context of the response.
+	1. The options are set once, per call, per request or per client of `IHttpClientFactory`, and are read-only once used; there is no global setting.
+1. Runs on modern .NET:
+	1. Supports *Native AOT* and trimming: the package has no reflection of its own, reads problem details with `JsonDocument`, and reads the types of the caller through the `JsonTypeInfo` of the options.
+	1. The members are declared in C# 14 extension blocks, and they compile to static extension methods that every C# version and other .NET languages can call.
+1. Few dependencies: `Maple.Result`, `Maple.Result.Extensions.Resilience.Abstractions` (no *Polly*) and `Microsoft.Extensions.Http`, all AOT-compatible.

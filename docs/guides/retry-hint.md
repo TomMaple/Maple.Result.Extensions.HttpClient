@@ -1,0 +1,74 @@
+# Retry Hint
+
+How the `Retry-After` header of a response becomes the retry hint of the error, so that a retry pipeline, or a service that passes the error on, knows how long to wait. The hint is stored in the [metadata format](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/metadata-format.md) of `Maple.Result.Extensions.Resilience.Abstractions`, and read with its `TryGetRetryAfter` and `IsRetryable`.
+
+## Contents
+* [Which responses](#which-responses)
+* [A delay and a date](#a-delay-and-a-date)
+* [When the delay starts](#when-the-delay-starts)
+* [The header wins over the body](#the-header-wins-over-the-body)
+* [Reading the hint](#reading-the-hint)
+* [Why not on every status code?](#why-not-on-every-status-code)
+
+## Which responses
+The header is read on these status codes, for every error of the response, also the error `HttpClientErrors.UnreadableContent` when the body cannot be read (the headers have arrived):
+
+| Status code | Why |
+| --- | --- |
+| `413` Content Too Large | *RFC 9110*, section 15.5.14: the condition is temporary, and the header says when to retry. |
+| `429` Too Many Requests | *RFC 6585*, section 4: how long to wait before making a new request. |
+| `503` Service Unavailable | *RFC 9110*, section 15.6.4: how long the service is expected to be unavailable. |
+| `408` Request Timeout, `502` Bad Gateway, `504` Gateway Timeout | Their errors are retryable by their category anyway (`Timeout`, `Unavailable`), so the hint adds only *when*. *Microsoft.Extensions.Http.Resilience* honours the header on these codes too. |
+
+On any other status code, and when the header cannot be parsed, it adds nothing.
+
+## A delay and a date
+`Retry-After` is a delay in whole seconds or an HTTP-date (*RFC 9110*, section 10.2.3):
+
+| Header | Metadata |
+| --- | --- |
+| `Retry-After: 120`, received at 07:26:00 UTC | `retryAfterSeconds`: `120`, `retryAfterDate`: `"2026-10-21T07:28:00+00:00"` |
+| `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT` | `retryAfterDate`: `"2026-10-21T07:28:00+00:00"` |
+
+A delay is stored with when the wait ends, so a reader that comes later (an orchestrator, a second retry pipeline, a service that passes the error on) waits the time that is really left, not the full delay again.
+
+## When the delay starts
+A delay counts from the moment the response was received. The clock that gives that moment is `MapleResultHttpClientOptions.TimeProvider`, else the `TimeProvider` of the service provider for a client with `AddMapleResult`, else `TimeProvider.System`; see [The clock](options-and-dependency-injection.md#the-clock).
+
+* With `AddMapleResult`, the handler of the client reads the clock when the response arrives.
+* Without it, `ToResultAsync` reads the clock once, before it reads the content, so the time of reading a large or slow body is not added to the wait.
+
+A date needs no clock. It is the clock of the server, compared with the clock of this machine by the readers.
+
+## The header wins over the body
+The hint is set after the body was mapped (by the problem details reader or by a `mapError` function). The writers of the Resilience abstractions remove both keys first, in any case of their spelling, so the header replaces a hint of the body (e.g., a member `RetryAfterSeconds`). A date replaces a delay and the other way round. A `detailTemplated` of the body is not touched.
+
+`MapleResultHttpClientOptions.ConfigureError` runs after the hint, so it can still change it. Without the header, a hint in the body stays as the body sent it.
+
+## Reading the hint
+```csharp
+using Maple.Results.Extensions.Resilience.Abstractions;
+
+if (error.TryGetRetryAfter(out var retryAfter))
+{
+    var wait = retryAfter.GetRemaining();         // the time that is left now
+    var header = retryAfter.GetRemainingSeconds(); // e.g., for a Retry-After header of your own response
+}
+
+if (error.IsRetryable())
+{
+    // a retry pipeline may repeat the operation
+}
+```
+
+A readable hint makes any error retryable (`IsRetryable`), whatever its category: this is why the header is read only on the status codes above. Whether the operation is safe to repeat (e.g., a `POST` that may have been processed) is for the caller to know. See the [guides of the Resilience abstractions](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions#documentation) for the readers, and `Maple.Result.Extensions.AspNetCore` for writing the hint back as a header of a response.
+
+## Why not on every status code?
+On the other status codes, waiting and repeating the same request is not what the header means:
+
+* **3xx:** the header times the redirect, not a retry (*RFC 9110*, section 10.2.3).
+* **409 Conflict, 412 Precondition Failed:** the same request fails again until the client changes it or re-reads the resource. Some services answer 409 for “another operation is in progress”, but only their own error code says so.
+* **417 Expectation Failed, 425 Too Early, 424 Failed Dependency:** the request has to change first, or is retried at once after the TLS handshake, or after a failed dependency was fixed.
+* **400, 401, 403, 404, 422, 500:** errors that a wait does not fix.
+
+A service whose 409 does mean “retry later” can add the hint in `MapleResultHttpClientOptions.ConfigureError`, from `context.Response.Headers.RetryAfter`, with the Resilience abstractions.

@@ -12,7 +12,7 @@
 
     <PackageId>Maple.Result.Extensions.HttpClient</PackageId>
     <Title>The extension methods that map HttpClient’s HttpResponseMessage to Maple.Result.</Title>
-    <Description>Extension methods that map HttpClient's HttpResponseMessage (including RFC 9457 problem details) to Maple.Result.</Description>
+    <Description>Extension methods that map HttpClient’s HttpResponseMessage (including RFC 9457 problem details) to Maple.Result.</Description>
     <Authors>Tom Maple</Authors>
     <PackageIcon>icon.png</PackageIcon>
     <PackageTags>Result;Error;RFC-9457;RFC-7807;HttpClient;HttpResponse;HttpResponseMessage;mapper</PackageTags>
@@ -45,7 +45,8 @@
   <ItemGroup>
     <None Include="..\..\.resources\icon.png" Pack="true" PackagePath="" />
     <None Include="..\..\LICENSE" Pack="true" PackagePath="" />
-    <None Include="..\..\README.md" Pack="true" PackagePath="" />
+    <!-- The package README for nuget.org (absolute links, no GitHub alerts); the README.md of the repository is for GitHub. -->
+    <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>
 
   <ItemGroup>

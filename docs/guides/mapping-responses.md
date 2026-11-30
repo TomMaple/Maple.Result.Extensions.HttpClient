@@ -70,10 +70,10 @@ The status code of the response decides the category; the `status` member of a p
 | 429 | `LimitExceeded` |
 | 501 | `NotImplemented` |
 | 502, 503 | `Unavailable` |
-| 500 and any other 5xx | `Critical` |
-| 422 and any other code | `Failure` |
+| 500, any other 5xx, and an invalid code (0–99, 600–999) | `Critical` |
+| 422 and any other 1xx, 2xx, 3xx or 4xx | `Failure` |
 
-This is the mapping of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#category-and-status) of the core, and `MapleResultHttpClientOptions.GetDefaultCategory(statusCode)` returns it. A server error is never `Failure`, which is an expected error.
+This is the mapping of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#category-and-status) of the core, and `MapleResultHttpClientOptions.GetDefaultCategory(statusCode)` returns it. A server error is never `Failure`, which is an expected error. A code outside 100–599 is invalid, and a client processes it as a 5xx (*RFC 9110*, section 15): implementations use 600–999 for statuses that are not HTTP ones, e.g., the errors of a library.
 
 To read some status codes differently, set `MapStatus`. It names only the codes that it changes; for the others it returns `null`, and the default mapping decides:
 

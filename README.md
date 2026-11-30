@@ -1,41 +1,217 @@
+[![NuGet Version](https://img.shields.io/nuget/vpre/Maple.Result.Extensions.HttpClient?label=Maple.Result.Extensions.HttpClient%20%E2%80%94%20nuget)](https://www.nuget.org/packages/Maple.Result.Extensions.HttpClient/)
+[![NuGet Downloads](https://img.shields.io/nuget/dt/Maple.Result.Extensions.HttpClient)](https://www.nuget.org/packages/Maple.Result.Extensions.HttpClient/)
+[![CI](https://img.shields.io/github/actions/workflow/status/TomMaple/Maple.Result.Extensions.HttpClient/ci.yml?branch=main&label=CI)](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/actions/workflows/ci.yml?query=branch%3Amain)
+[![GitHub last commit](https://img.shields.io/github/last-commit/TomMaple/Maple.Result.Extensions.HttpClient/main)](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/commits/main/)
+[![License: MIT](https://img.shields.io/github/license/TomMaple/Maple.Result.Extensions.HttpClient)](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/TomMaple/Maple.Result.Extensions.HttpClient/badge)](https://scorecard.dev/viewer/?uri=github.com/TomMaple/Maple.Result.Extensions.HttpClient)
+
 # Maple.Result.Extensions.HttpClient
-The extension methods that map [HttpClient](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient) result to [Maple.Result](https://github.com/TomMaple/Result).
+Maps an `HttpResponseMessage` of `HttpClient` to a `Result` or a `Result<T>` of [Maple.Result](https://github.com/TomMaple/Maple.Result): the value of a successful response, and an `Error` read from an **RFC 9457 problem details** body (or your own error body) for any other status code, with the category of its status code, the metadata of the response and the **retry hint** of its `Retry-After` header.
 
+Check also:
+* [![Maple.Result](https://img.shields.io/nuget/vpre/Maple.Result?label=Maple.Result%20%E2%80%94%20nuget)](https://www.nuget.org/packages/Maple.Result/)
+* [![Maple.Result.Extensions.AspNetCore](https://img.shields.io/nuget/v/Maple.Result.Extensions.AspNetCore?label=Maple.Result.Extensions.AspNetCore%20%E2%80%94%20nuget)](https://www.nuget.org/packages/Maple.Result.Extensions.AspNetCore/)
+* [![Maple.Result.Extensions.MinimalApi](https://img.shields.io/nuget/v/Maple.Result.Extensions.MinimalApi?label=Maple.Result.Extensions.MinimalApi%20%E2%80%94%20nuget)](https://www.nuget.org/packages/Maple.Result.Extensions.MinimalApi/)
+* [![Maple.Result.Extensions.Functions.Worker](https://img.shields.io/nuget/v/Maple.Result.Extensions.Functions.Worker?label=Maple.Result.Extensions.Functions.Worker%20%E2%80%94%20nuget)](https://www.nuget.org/packages/Maple.Result.Extensions.Functions.Worker/)
+* [![Maple.Result.Extensions.Resilience.Abstractions](https://img.shields.io/nuget/vpre/Maple.Result.Extensions.Resilience.Abstractions?label=Maple.Result.Extensions.Resilience.Abstractions%20%E2%80%94%20nuget)](https://www.nuget.org/packages/Maple.Result.Extensions.Resilience.Abstractions/)
 
-# Requirements
-.NET 10 or later. Version 3.0 dropped .NET 8.
+> [!IMPORTANT]
+> Version 3.0, for `Maple.Result` 3.0, is a rewrite and **not on NuGet yet**: this README describes the `main` branch. The latest package on NuGet is [0.12.11](https://www.nuget.org/packages/Maple.Result.Extensions.HttpClient/0.12.11), for `Maple.Result` 1.x and 2.x; see [Upgrading from 0.12](#upgrading-from-012) for what changed.
 
-# Project status: EARLY STAGE
+## Contents
+* [Why this package?](#why-this-package)
+* [Installation](#installation)
+* [Quick start](#quick-start)
+* [Features](#features)
+* [How a response is mapped](#how-a-response-is-mapped)
+* [Options and dependency injection](#options-and-dependency-injection)
+* [Threads and the synchronization context](#threads-and-the-synchronization-context)
+* [Native AOT](#native-aot)
+* [Upgrading from 0.12](#upgrading-from-012)
+* [Related packages](#related-packages)
+* [FAQ](#faq)
+* [Documentation](#documentation)
+* [Give it a star ⭐](#give-it-a-star-)
+* [Contributing](#contributing)
+* [License](#license)
 
-Version 3.0 is a rewrite for [Maple.Result](https://github.com/TomMaple/Maple.Result) 3.0, and it is in progress. The `main` branch has the new `ToResultAsync` API, which reads RFC 9457 problem details and is not released yet (see *Status* below); the latest package on NuGet is [0.12.11](https://www.nuget.org/packages/Maple.Result.Extensions.HttpClient/0.12.11), from before the rewrite.
+## Why this package?
+A call to another service ends with an `HttpResponseMessage`, and the code that made it wants a `Result`: the value, or an `Error` that says what went wrong. This package does that mapping in one call:
+* **problem details** (*RFC 9457*) read into an `Error`, as the packages of the family write them, so an error passed on by another service comes back equal; the `errors` object of ASP.NET Core is read too,
+* **the category from the status code**, by the table of the core (e.g., 404 → `NotFound`, 429 → `LimitExceeded`), and a title that is the phrase of the status code, never the HTML page of a proxy,
+* **the retry hint** of a `Retry-After` header, in the format that the resilience packages read,
+* **your own error bodies** with one function and one context of the response,
+* **options per call, per request or per client** of `IHttpClientFactory`, read-only once used, with no global state,
+* **no reflection of its own**: Native AOT and trimming compatibility.
 
-Check also my other libraries:
-* [Maple.Result](https://github.com/TomMaple/Result),
-* [Maple.Result.Extensions.AspNetCore](https://github.com/TomMaple/Maple.Result.Extensions.AspNetCore),
-* *Maple.Result.Extensions.Functions.Worker* (coming soon).
+## Installation
+Add the `Maple.Result.Extensions.HttpClient` package to your project using the Package Manager in your IDE or the *dotnet* tool in the console:
 
-# Give it a star ⭐
+```shellscript
+dotnet add package Maple.Result.Extensions.HttpClient --prerelease
+```
+
+It needs .NET 10 or later and `Maple.Result` 3.0. The extension methods of `HttpResponseMessage` are in one namespace, and `AddMapleResult` is in the namespace of the other extension methods of `IHttpClientBuilder` (`Microsoft.Extensions.DependencyInjection`):
+
+```csharp
+using Maple.Results;
+using Maple.Results.Extensions.HttpClient;
+```
+
+## Quick start
+Map a response to a `Result<T>`:
+```csharp
+using var response = await httpClient.GetAsync($"orders/{id}", cancellationToken);
+var result = await response.ToResultAsync<Order>(cancellationToken: cancellationToken);
+
+if (result.TryGetValue(out var order, out var error))
+    Console.WriteLine($"Order {order.Id}");
+else
+    Console.WriteLine($"{error.Category}: {error.Title}"); // e.g., NotFound: The order was not found.
+```
+
+A response without a value maps to a `Result`:
+```csharp
+using var response = await httpClient.DeleteAsync($"orders/{id}", cancellationToken);
+var result = await response.ToResultAsync(cancellationToken: cancellationToken);
+```
+
+An API whose errors are not problem details needs a function that reads them:
+```csharp
+public sealed record ApiError(string Code, string Message);
+
+var result = await response.ToResultAsync<Order, ApiError>(
+    (body, context, builder) =>
+    {
+        if (body is not null)
+            builder.WithDetail(body.Message);
+    },
+    cancellationToken: cancellationToken);
+```
+
+Set the options once for a client of `IHttpClientFactory`:
+```csharp
+services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
+    .AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase);
+```
+
+## Features
+* **[Mapping responses](docs/guides/mapping-responses.md)** — `ToResultAsync()` and `ToResultAsync<T>()`: the value of a successful response, the error of any other status code, and the problem details body that it reads; the errors of this package for content that is not a value or cannot be read.
+* **[Custom error bodies](docs/guides/custom-error-bodies.md)** — `ToResultAsync<TError>(…)` and `ToResultAsync<T, TError>(…)` with a function that changes the error of the status code or returns its own, and `HttpErrorContext`.
+* **[Options and dependency injection](docs/guides/options-and-dependency-injection.md)** — `MapleResultHttpClientOptions` (the JSON options, `MapStatus`, `ErrorKeyNamingPolicy`, `ConfigureError`, `TimeProvider`) per call, per request or per client with `AddMapleResult`.
+* **[Retry hint](docs/guides/retry-hint.md)** — the `Retry-After` header of 408, 413, 429, 502, 503 and 504, stored in the format of the Resilience abstractions.
+* **Native AOT and trimming** — no reflection of its own; see [Native AOT](#native-aot).
+
+## How a response is mapped
+A status code from 200 to 299 is a success: `ToResultAsync<T>()` reads the content as *JSON* (or a `text/*` body as a `string`). Any other status code is an error, with the category of its status code, the type `about:blank` and the phrase of the status code as its title, changed by a problem details body:
+
+| Status code | `ErrorCategory` |
+| --- | --- |
+| 400, 413, 414, 431 | `Validation` |
+| 401 | `Unauthenticated` |
+| 403 | `PermissionDenied` |
+| 404, 410 | `NotFound` |
+| 408, 504 | `Timeout` |
+| 409, 412, 423 | `Conflict` |
+| 429 | `LimitExceeded` |
+| 501 | `NotImplemented` |
+| 502, 503 | `Unavailable` |
+| 500 and any other 5xx | `Critical` |
+| 422 and any other code | `Failure` |
+
+The status code of the response decides the category; the `status` member of a body is advisory and not read. `MapleResultHttpClientOptions.MapStatus` changes the category of the codes that it names.
+
+Every error gets these metadata entries, which a body cannot change:
+
+| Key | Value | Read with |
+| --- | --- | --- |
+| `httpStatusCode` | the status code, an `int` (e.g., `404`) | `error.TryGetHttpStatusCode(out var statusCode)` |
+| `retryAfterSeconds`, `retryAfterDate` | the retry hint of a `Retry-After` header on 408, 413, 429, 502, 503 and 504 | `error.TryGetRetryAfter(out var retryAfter)` (Resilience abstractions) |
+
+The other members of a problem details body become metadata too (e.g., `traceId`). See [Mapping Responses](docs/guides/mapping-responses.md) for every rule, and the errors of this package (`HttpClientErrors.InvalidSuccessContent`, `HttpClientErrors.UnreadableContent`).
+
+## Options and dependency injection
+`MapleResultHttpClientOptions` holds the settings of the mapping. A `ToResultAsync` method uses its `options` argument, else the options stored on the request (`MapleResultHttpClientOptions.RequestOptionsKey`), else `MapleResultHttpClientOptions.Default`. The options become read-only once used, so an instance is safe to share; there is no global setting.
+
+`AddMapleResult` stores the options of a client of `IHttpClientFactory` on each of its requests, so `ToResultAsync()` needs no argument for its responses. It has three overloads: the default options, a function that sets new options, and a function that returns them from the service provider. See [Options and Dependency Injection](docs/guides/options-and-dependency-injection.md).
+
+## Threads and the synchronization context
+`ToResultAsync` reads the content with `ConfigureAwait(false)`, so a `mapError` function, `MapleResultHttpClientOptions.MapStatus` and `MapleResultHttpClientOptions.ConfigureError` may run on a thread-pool thread, without the `SynchronizationContext` of the caller, also in WPF, Windows Forms, .NET MAUI or Blazor Server. They only build the error: do not access the elements of a user interface or other state bound to the context in them.
+
+`ResultConfiguration.ContinueOnCapturedContext` of the core does not apply to them: it is the default of the delegates of `ThenAsync`, `MatchAsync` and the other asynchronous extension methods of `Maple.Result`. The code after `await response.ToResultAsync(…)` continues on the context of the caller. See [Custom Error Bodies](docs/guides/custom-error-bodies.md#threads-and-the-synchronization-context).
+
+## Native AOT
+The package has no reflection of its own: it reads problem details with `JsonDocument`, and the value of a response and the body of an error through the `JsonTypeInfo` of `MapleResultHttpClientOptions.JsonSerializerOptions`. In a trimmed or Native AOT application, reflection-based serialization is off, so set options with a source-generated context that names the types you read:
+
+```csharp
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(Order))]
+[JsonSerializable(typeof(ApiError))]
+internal sealed partial class AppJsonContext : JsonSerializerContext;
+
+services.AddHttpClient<OrdersClient>()
+    .AddMapleResult(options => options.JsonSerializerOptions = AppJsonContext.Default.Options);
+```
+
+`ToResultAsync()` without a type reads problem details and needs no context. A type that the context does not name throws a `NotSupportedException`, and options without a resolver throw an `InvalidOperationException` when they are used. CI publishes and runs a Native AOT test application on every change.
+
+## Upgrading from 0.12
+3.0 is a rewrite for `Maple.Result` 3.0: a new namespace (`Maple.Results.Extensions.HttpClient`), options instead of `ResultSettingsForHttpClient`, two styles of a function for custom error bodies instead of eight overloads, the `ErrorBuilder` of the core, and a status mapping that follows the meaning of the codes (e.g., 429 → `LimitExceeded`, 502 → `Unavailable`). Upgrade all `Maple.Result.*` packages together. See [Migrating from 0.12 to 3.0](docs/migration-v0.12-to-v3.md).
+
+## Related packages
+| Package | Purpose |
+| ------- | ------- |
+| [Maple.Result](https://github.com/TomMaple/Maple.Result) | The *Result* pattern for .NET: `Result`, `Result<T>` and `Error`, which this package returns, and the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md) that it reads. |
+| [Maple.Result.Extensions.Resilience.Abstractions](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions) | The format of the retry hint, which this package writes from the `Retry-After` header, and `TryGetRetryAfter` and `IsRetryable`, which read it. |
+| [Maple.Result.Extensions.Resilience](https://github.com/TomMaple/Maple.Result.Extensions.Resilience) | Helpers for the retry pipeline of an application, with *Polly* behind them, which honour the hint. **Coming soon** (not on NuGet yet). |
+| [Maple.Result.Extensions.AspNetCore](https://github.com/TomMaple/Maple.Result.Extensions.AspNetCore), [MinimalApi](https://github.com/TomMaple/Maple.Result.Extensions.MinimalApi), [Functions.Worker](https://github.com/TomMaple/Maple.Result.Extensions.Functions.Worker) | Map a *Result* to an HTTP response with a problem details body, which this package reads back; their versions for 3.0 are in progress. |
+
+## FAQ
+### Why does the status code decide the category, and not the body?
+The status code is what the response is: a gateway or a proxy can answer 502 or 503 with any body, and the `status` member of problem details is advisory (*RFC 9457*, section 3.1.2). A body that says more changes the type, title, detail and the rest of the error; to read some codes differently, set `MapStatus`.
+
+### Why is the title never the body or the reason phrase?
+A body that is not problem details can be a whole HTML page of a proxy, and the reason phrase is any text that the server sends; HTTP/2 and HTTP/3 have none. The title is a short summary that is the same for every occurrence of a type (*RFC 9457*, section 3.1.4), so an error without a title of its own gets the phrase of its status code (e.g., “Not Found”). The text of the body is in `HttpErrorContext.Content` for a `mapError` function.
+
+### Why is the retry hint read only on some status codes?
+A retry hint makes any error retryable for the resilience packages, so it is read only where waiting and repeating the request is what `Retry-After` means: 413, 429 and 503 by the RFCs, and 408, 502 and 504, whose errors are retryable anyway. On a 3xx code the header times a redirect, and on 409 or 412 the same request fails again. See [Retry Hint](docs/guides/retry-hint.md#why-not-on-every-status-code).
+
+### Why does an exception of my function propagate instead of becoming an error?
+An exception of a `mapError` function, of `MapStatus` or of `ConfigureError` is a bug in the code of the caller, not a failure of the service: turned into an error, it would look like an error of the server and hide the bug. Only a failure while the content is read becomes an error (`HttpClientErrors.UnreadableContent`), as the connection can drop after the headers.
+
+### Does the package send requests or dispose the response?
+No. It maps a response that you already have: send the request with `HttpClient` as usual, and dispose the response yourself (e.g., `using var response = …`). A failure before there is a response (e.g., no connection) stays the exception of `HttpClient`.
+
+## Documentation
+### Guides
+* [Mapping Responses](docs/guides/mapping-responses.md) — the value of a successful response, the error of an error response, and the problem details that it reads
+* [Custom Error Bodies](docs/guides/custom-error-bodies.md) — the two styles of a `mapError` function, `HttpErrorContext`, and the thread that the functions run on
+* [Options and Dependency Injection](docs/guides/options-and-dependency-injection.md) — `MapleResultHttpClientOptions` per call, per request or per client with `AddMapleResult`
+* [Retry Hint](docs/guides/retry-hint.md) — the `Retry-After` header as the retry hint of the error
+* [Migrating from 0.12 to 3.0](docs/migration-v0.12-to-v3.md) — every breaking change, why it was made, and how to update your code
+* [Goals](docs/goals.md) — what this package aims for
+
+### Standards
+| Standard | What it defines here |
+| --- | --- |
+| [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) | Problem Details for HTTP APIs: the error body that is read, and its extension members, which become metadata. |
+| [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110) | The meaning and the phrases of the status codes, and the `Retry-After` header ([section 10.2.3](https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3)). |
+| [RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585#section-4) | `429 Too Many Requests`, read as `LimitExceeded`, with its `Retry-After` header. |
+| [RFC 3986, section 5](https://www.rfc-editor.org/rfc/rfc3986#section-5) | How a relative `type` or `instance` is resolved against the *URI* of the request. |
+| [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) | The *JSON Pointers* of the error details, also those converted from the keys of ASP.NET Core. |
+| [RFC 4151](https://www.rfc-editor.org/rfc/rfc4151) | The *tag* URIs of the errors of this package. |
+
+## Give it a star ⭐
 Do you like it? Show your support by giving this project a star!
 
-# Status
-The steps of the 3.0 rewrite:
+## Contributing
+Questions, ideas and contributions are welcome:
+* [Discussions](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/discussions) — questions and ideas,
+* [Issues](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/new/choose) — bug reports and feature requests,
+* [Contributing guide](https://github.com/TomMaple/.github/blob/main/CONTRIBUTING.md) — how to propose a change, and the [conventions](docs/conventions.md) of this repository, which win over it,
+* [Releasing](docs/releasing.md) — how a version is drafted and published,
+* [Code of Conduct](https://github.com/TomMaple/.github/blob/main/CODE_OF_CONDUCT.md),
+* [Security policy](https://github.com/TomMaple/.github/blob/main/SECURITY.md) — report vulnerabilities privately, never in a public issue.
 
-✅ Maple.Result 3.0 and the removal of the old implementation ([#27](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/27))  
-✅ `ToResultAsync` with options, an error context and custom mappers ([#28](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/28))  
-✅ Reading RFC 9457 problem details ([#29](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/29))  
-✅ Native AOT ([#17](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/17))  
-✅ `IHttpClientBuilder.AddMapleResult` for clients of `IHttpClientFactory` ([#30](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/30))  
-✅ The `Retry-After` header as a retry hint ([#31](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/31))  
-🔲 Documentation ([#32](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/32))  
-
-## See also
-* [Problem Details for HTTP APIs - RFC 7807 is dead, long live RFC 9457](https://blog.frankel.ch/problem-details-http-apis/)
-* [tag URI scheme](https://en.wikipedia.org/wiki/Tag_URI_scheme)
-* [RFC 1738: Uniform Resource Locators (URL)](https://datatracker.ietf.org/doc/html/rfc1738)
-* [RFC 3986: Uniform Resource Identifier (URI): Generic Syntax](https://datatracker.ietf.org/doc/html/rfc3986)
-* [RFC 4151: The 'tag' URI Scheme](https://datatracker.ietf.org/doc/html/rfc4151)
-* [RFC 6901: JavaScript Object Notation (JSON) Pointer](https://datatracker.ietf.org/doc/html/rfc6901)
-* [RFC 9457: Problem Details for HTTP APIs](https://datatracker.ietf.org/doc/html/rfc9457)
-
-# Contribution
-Please contact author: engineer(at sign)blumail(dot)me
+## License
+Maple.Result.Extensions.HttpClient is licensed under the [MIT License](LICENSE).

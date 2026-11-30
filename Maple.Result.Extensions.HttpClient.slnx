@@ -5,8 +5,10 @@
   </Folder>
   <Folder Name="/.github/scripts/">
     <File Path=".github/scripts/changes.py" />
+    <File Path=".github/scripts/check_reference_docs.py" />
     <File Path=".github/scripts/conventional_commit.py" />
     <File Path=".github/scripts/filter_sarif.py" />
+    <File Path=".github/scripts/pin_reference_links.py" />
     <File Path=".github/scripts/release_state.py" />
     <File Path=".github/scripts/version.py" />
   </Folder>
@@ -34,6 +36,48 @@
     <File Path="docs/guides/mapping-responses.md" />
     <File Path="docs/guides/options-and-dependency-injection.md" />
     <File Path="docs/guides/retry-hint.md" />
+  </Folder>
+  <Folder Name="/docs/Reference/">
+    <File Path="docs/Reference/HttpErrorMetadataKeys.md" />
+    <File Path="docs/Reference/namespace.md" />
+  </Folder>
+  <Folder Name="/docs/Reference/ErrorHttpExtensions/">
+    <File Path="docs/Reference/ErrorHttpExtensions/ErrorHttpExtensions.md" />
+    <File Path="docs/Reference/ErrorHttpExtensions/ErrorHttpExtensions_TryGetHttpStatusCode.md" />
+  </Folder>
+  <Folder Name="/docs/Reference/HttpClientErrors/">
+    <File Path="docs/Reference/HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md" />
+    <File Path="docs/Reference/HttpClientErrors/HttpClientErrors.UnreadableContent.md" />
+    <File Path="docs/Reference/HttpClientErrors/HttpClientErrors.md" />
+  </Folder>
+  <Folder Name="/docs/Reference/HttpErrorContext/">
+    <File Path="docs/Reference/HttpErrorContext/HttpErrorContext.md" />
+    <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_Content.md" />
+    <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_DefaultCategory.md" />
+    <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_DefaultTitle.md" />
+    <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_RequestUri.md" />
+    <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_Response.md" />
+    <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_StatusCode.md" />
+  </Folder>
+  <Folder Name="/docs/Reference/HttpResponseMessageExtensions/">
+    <File Path="docs/Reference/HttpResponseMessageExtensions/HttpResponseMessageExtensions.md" />
+    <File Path="docs/Reference/HttpResponseMessageExtensions/HttpResponseMessageExtensions_ToResultAsync.md" />
+  </Folder>
+  <Folder Name="/docs/Reference/MapleResultHttpClientBuilderExtensions/">
+    <File Path="docs/Reference/MapleResultHttpClientBuilderExtensions/MapleResultHttpClientBuilderExtensions.md" />
+    <File Path="docs/Reference/MapleResultHttpClientBuilderExtensions/MapleResultHttpClientBuilderExtensions_AddMapleResult.md" />
+  </Folder>
+  <Folder Name="/docs/Reference/MapleResultHttpClientOptions/">
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_ErrorKeyNamingPolicy.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_GetDefaultCategory.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_JsonSerializerOptions.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MakeReadOnly.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_RequestOptionsKey.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_TimeProvider.md" />
   </Folder>
   <Folder Name="/root/">
     <File Path=".editorconfig" />

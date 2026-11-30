@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L232" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L234" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Returns the category that a status code of an error response is read as by default.
 
@@ -30,10 +30,10 @@ The category.
 | 429 | `LimitExceeded` |
 | 501 | `NotImplemented` |
 | 502, 503 | `Unavailable` |
-| 500 and any other 5xx | `Critical` |
-| 422 and any other code | `Failure` |
+| 500, any other 5xx, and an invalid code (0–99, 600–999) | `Critical` |
+| 422 and any other 1xx, 2xx, 3xx or 4xx | `Failure` |
 
-This is the mapping of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#category-and-status) of *Maple.Result*. A server error is never read as `Failure`, which is an expected error. [MapStatus](MapleResultHttpClientOptions_MapStatus.md) can read some codes differently; this method does not call it.
+This is the mapping of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#category-and-status) of *Maple.Result*. A server error is never read as `Failure`, which is an expected error. A code outside 100–599 is invalid, and a client processes it as a 5xx (*RFC 9110*, section 15): implementations use 600–999 for statuses that are not HTTP ones, e.g., the errors of a library. [MapStatus](MapleResultHttpClientOptions_MapStatus.md) can read some codes differently; this method does not call it.
 
 ## See Also
 * [MapleResultHttpClientOptions](MapleResultHttpClientOptions.md)

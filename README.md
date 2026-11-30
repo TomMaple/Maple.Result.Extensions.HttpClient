@@ -191,6 +191,9 @@ No. It maps a response that you already have: send the request with `HttpClient`
 * [Migrating from 0.12 to 3.0](docs/migration-v0.12-to-v3.md) — every breaking change, why it was made, and how to update your code
 * [Goals](docs/goals.md) — what this package aims for
 
+### Reference
+* [Maple.Results.Extensions.HttpClient](docs/Reference/namespace.md) — `ToResultAsync`, `MapleResultHttpClientOptions`, `AddMapleResult`, `HttpErrorContext`, the error types and the metadata keys
+
 ### Standards
 | Standard | What it defines here |
 | --- | --- |

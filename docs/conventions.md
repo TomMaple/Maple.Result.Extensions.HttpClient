@@ -31,10 +31,13 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	* `dotnet build -c Release`: no warnings (CI treats them as errors; this includes the code style, naming, trim and AOT
 	  rules),
 	* `dotnet test`,
-	* `dotnet format --verify-no-changes`.
+	* `dotnet format --verify-no-changes`,
+	* `python .github/scripts/check_reference_docs.py`: the reference pages agree with the code (see *Documentation*).
 
-	The required checks are `build`, `pr-title`, `Analyze (csharp)` and `Analyze (actions)`. On a pull request without
-	code changes (e.g., only `docs/`), `build` and `Analyze (csharp)` are skipped, which counts as passed.
+	The required checks are `build`, `reference`, `pr-title`, `Analyze (csharp)` and `Analyze (actions)`. On a pull
+	request without code changes (e.g., only `docs/`), `build` and `Analyze (csharp)` are skipped, which counts as
+	passed. `reference` checks the reference pages on every pull request, also on one that changes only the
+	documentation.
 
 	`build` also restores in locked mode (`packages.lock.json`), checks the formatting and the coverage, packs the
 	library, and publishes the Native AOT test application (`tests/Maple.Result.Extensions.HttpClient.Tests.Aot`) and
@@ -79,7 +82,8 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	  `extension(HttpResponseMessage response)`), with a `<summary>` and a `<param>` for the receiver. They compile to
 	  static extension methods, which every C# version and other .NET languages can call. `AddMapleResult` is in the
 	  namespace `Microsoft.Extensions.DependencyInjection`, the namespace of the other extension methods of
-	  `IHttpClientBuilder`; every other public type is in `Maple.Results.Extensions.HttpClient`.
+	  `IHttpClientBuilder`; every other public type is in `Maple.Results.Extensions.HttpClient`. The reference pages
+	  show the members of extension blocks as those static extension methods (see *Documentation*).
 	* Chained calls go one per line, unless the whole statement fits on one line.
 	* An expression-bodied method or local function is never written on one line: the `=>` starts the next line, indented
 	  once. Any other `=>` that is followed by a line break (a lambda, a property, a switch expression arm) starts the next
@@ -180,5 +184,40 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
    `docs/guides`. The package README, `src/Maple.Result.Extensions.HttpClient/README.md`, is shown on nuget.org, which
    renders CommonMark: it uses absolute links only, no GitHub alerts, and images only from the hosts that nuget.org
    allows. Keep the quick start of both in sync.
+1. The reference pages in `docs/Reference` are written by hand, in the layout of the
+   [.NET API reference](https://learn.microsoft.com/dotnet/api/) of Microsoft:
+	* Every public member has a page, or a section of the page of its overloads; a constant or a property of a class of
+	  constants (e.g., `HttpErrorMetadataKeys`, `HttpClientErrors.UnreadableContent`) is a row of the table of its type,
+	  with a source link.
+	* A type page links to the file of its type, without a line. Its declaration is the one of the code; a nested type
+	  is named with the type that contains it, in its title and its declaration
+	  (`public static class HttpClientErrors.UnreadableContent`). Its member tables (*Constructors*, *Fields*,
+	  *Properties*, *Methods*, *Operators*) are in alphabetical order, static and instance members together.
+	* Every member has a `Source:` link that opens the line of its declaration (`…/blob/main/src/….cs#L<line>`) and is
+	  labelled with the file name. A source link opens `main` or the tag of a release (`…/blob/v3.0.0/src/…`): the
+	  pull request that prepares a release pins every link to its tag (see [Releasing](releasing.md)), and between
+	  releases a link keeps that tag while the declaration that it opens stays the same.
+	* The `csharp` block under the link is that declaration, with neither `async` nor `partial`. A member of an extension
+	  block is shown as the static extension method that consumers see, with `static` and the receiver as the first
+	  parameter: `public static bool TryGetHttpStatusCode(this Error error, out HttpStatusCode statusCode);` for
+	  `TryGetHttpStatusCode(out HttpStatusCode statusCode)` in `extension(Error error)`. The block shows the attributes
+	  of the code, except those that the .NET API reference leaves out: the attributes of the nullable analysis (e.g.,
+	  `[NotNullWhen]`) and those for the debugger. The prose of the page says when a value is `null`.
+	* A heading names a member with its type parameters and the types of its parameters, the receiver included, e.g.,
+	  `ToResultAsync<T>(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)`. Types are written with
+	  their .NET names (`String`, `Boolean`), a nullable value type as `Nullable<T>` (e.g., `Nullable<ErrorCategory>`
+	  for `ErrorCategory?`), and a nullable reference type without the `?`. The *Type Parameters*, *Parameters*,
+	  *Returns* and *Property Value* sections follow the same rules, and a link that names a member with its parameters
+	  is written as the heading that it opens.
+	* A type of the core (e.g., `Error`, `ErrorBuilder`) links to its page in the core’s reference, and a type of
+	  `Maple.Result.Extensions.Resilience.Abstractions` to its page in that reference, on GitHub.
+	* A link to learn.microsoft.com has no locale (`/dotnet/api/…`, not `/en-us/dotnet/api/…`).
+1. After a code change, update the pages of the changed members, and link each of them to `main` with the line of its
+   declaration. A link to `main` below the change gets its new line; a link to a release keeps its tag and line, as
+   it opens the code of that release. `python .github/scripts/check_reference_docs.py` checks the rules above: a
+   link to a release against the code at its tag (a declaration that changed since is reported, so that the member is
+   linked to `main`), and that every relative link and anchor of `README.md` and `docs/` resolves. It needs the tags
+   of the repository (`git fetch --tags`). The script is a port of the one of the Resilience abstractions, itself a
+   port of the core’s; a fix of a shared rule is made in all three.
 1. Every breaking change is documented in the migration guide of the major version it is released in, with what
    changed, why, and how to update the calling code ([Migrating from 0.12 to 3.0](migration-v0.12-to-v3.md)).

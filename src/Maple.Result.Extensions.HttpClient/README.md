@@ -65,6 +65,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 * [Options and dependency injection](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/options-and-dependency-injection.md) — `MapleResultHttpClientOptions` per call, per request or per client with `AddMapleResult`
 * [Retry hint](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/retry-hint.md) — the `Retry-After` header as the retry hint of the error
 * [Migrating from 0.12 to 3.0](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/migration-v0.12-to-v3.md) — every breaking change, and how to update your code
+* [API reference](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/Reference/namespace.md)
 * [Release notes](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/releases)
 
 ## Related packages

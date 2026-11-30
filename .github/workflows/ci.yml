@@ -1,10 +1,12 @@
 # Builds, tests and packs the library on pushes to main and on pull requests. Nothing is published from here:
 # releases go through the "Draft release" and "Publish" workflows.
-# The job id "build" is a required status check: keep the name, and never add a "paths" filter. On pull requests that
-# change no code (e.g. only docs/), it is skipped, which counts as passed.
+# The job ids "build" and "reference" are required status checks: keep the names, and never add a "paths" filter. On
+# pull requests that change no code (e.g. only docs/), "build" is skipped, which counts as passed. "reference" always
+# runs, because a change of the documentation alone can break the reference pages.
 #
 # Jobs:
 #   - "changes": classifies the changed files (.github/scripts/changes.py); never a required check.
+#   - "reference": checks docs/Reference against the sources, and the links of README.md and docs/.
 #   - "build": restore (locked), format check, build (warnings are errors), test with coverage, the Native AOT test
 #     application, pack.
 #
@@ -64,6 +66,26 @@ jobs:
         EVENT_NAME: ${{ github.event_name }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         GH_TOKEN: ${{ github.token }}
+
+  # Checks docs/Reference against the sources, and the relative links of README.md and docs/
+  # (.github/scripts/check_reference_docs.py; the rules are in docs/conventions.md, "Documentation"). It is not gated
+  # on the "changes" job: it reads only the repository, takes seconds, and has to run for a pull request that changes
+  # only the documentation, where "build" is skipped.
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        # The tags: a source link that opens a release is checked against the code of that release.
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Check the reference pages
+      run: python3 -I .github/scripts/check_reference_docs.py
 
   build:
     needs: changes

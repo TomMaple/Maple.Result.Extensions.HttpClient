@@ -1,0 +1,31 @@
+# HttpClientErrors.InvalidSuccessContent Class
+## Definition
+Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
+Assembly: Maple.Result.Extensions.HttpClient.dll<br>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs" target="_blank">HttpClientErrors.cs</a>
+
+The response has a success status code, but its content is not a value of the expected type (it is empty, the *JSON* value `null`, or cannot be deserialized).
+
+```csharp
+public static class HttpClientErrors.InvalidSuccessContent
+```
+
+Inheritance [Object](https://learn.microsoft.com/dotnet/api/system.object) → HttpClientErrors.InvalidSuccessContent
+
+## Remarks
+The error has the category `Failure`. A `ToResultAsync<T>` method returns it, as a successful result always has a value. Its detail says what was wrong: the message of the exception of the deserializer, or that the response has no content or the *JSON* value `null`. When the content could not be deserialized, the full name of the type of the exception is in the metadata, under [HttpErrorMetadataKeys.ExceptionType](../HttpErrorMetadataKeys.md).
+
+## Properties
+| Name | Value | Description |
+| ---- | ----- | ----------- |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L48" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:result.httpClient.invalidSuccessContent` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
+
+## Fields
+| Name | Value | Description |
+| ---- | ----- | ----------- |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L53" target="_blank">Title</a> | `"The HTTP response content could not be deserialized."` | The title of the error, a `String` constant. |
+
+## See Also
+* [HttpClientErrors](HttpClientErrors.md)
+* [HttpClientErrors.UnreadableContent](HttpClientErrors.UnreadableContent.md)
+* [A successful response](../../guides/mapping-responses.md#a-successful-response)

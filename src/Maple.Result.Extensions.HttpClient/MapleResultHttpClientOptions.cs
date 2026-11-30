@@ -220,13 +220,15 @@ public sealed class MapleResultHttpClientOptions
     ///         <see cref="ErrorCategory.PermissionDenied" />; 404 and 410 are <see cref="ErrorCategory.NotFound" />; 408 and 504 are
     ///         <see cref="ErrorCategory.Timeout" />; 409, 412 and 423 are <see cref="ErrorCategory.Conflict" />; 429 is
     ///         <see cref="ErrorCategory.LimitExceeded" />; 501 is <see cref="ErrorCategory.NotImplemented" />; 502 and 503 are
-    ///         <see cref="ErrorCategory.Unavailable" />; 500 and any other 5xx code are <see cref="ErrorCategory.Critical" />; 422 and any
-    ///         other code are <see cref="ErrorCategory.Failure" />.
+    ///         <see cref="ErrorCategory.Unavailable" />; 500, any other 5xx code and any code outside 100–599 are
+    ///         <see cref="ErrorCategory.Critical" />; 422 and any other 1xx, 2xx, 3xx or 4xx code are <see cref="ErrorCategory.Failure" />.
     ///     </para>
     ///     <para>
     ///         This is the mapping of the problem details format of Maple.Result (see
     ///         <see href="https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#category-and-status" />). A server
-    ///         error is never read as <see cref="ErrorCategory.Failure" />, which is an expected error.
+    ///         error is never read as <see cref="ErrorCategory.Failure" />, which is an expected error. A code outside 100–599 is invalid,
+    ///         and a client processes it as a 5xx (<i>RFC 9110</i>, section 15): implementations use 600–999 for statuses that are not
+    ///         HTTP ones, e.g., the errors of a library.
     ///     </para>
     /// </remarks>
     public static ErrorCategory GetDefaultCategory(HttpStatusCode statusCode)
@@ -244,7 +246,8 @@ public sealed class MapleResultHttpClientOptions
             429 => ErrorCategory.LimitExceeded,
             501 => ErrorCategory.NotImplemented,
             502 or 503 => ErrorCategory.Unavailable,
-            >= 500 and <= 599 => ErrorCategory.Critical,
+            // Any other 5xx code, and an invalid code (outside 100–599), which a client processes as a 5xx (RFC 9110, section 15).
+            < 100 or >= 500 => ErrorCategory.Critical,
             _ => ErrorCategory.Failure
         };
     }

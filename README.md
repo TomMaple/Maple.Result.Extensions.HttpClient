@@ -116,8 +116,8 @@ A status code from 200 to 299 is a success: `ToResultAsync<T>()` reads the conte
 | 429 | `LimitExceeded` |
 | 501 | `NotImplemented` |
 | 502, 503 | `Unavailable` |
-| 500 and any other 5xx | `Critical` |
-| 422 and any other code | `Failure` |
+| 500, any other 5xx, and an invalid code (0–99, 600–999) | `Critical` |
+| 422 and any other 1xx, 2xx, 3xx or 4xx | `Failure` |
 
 The status code of the response decides the category; the `status` member of a body is advisory and not read. `MapleResultHttpClientOptions.MapStatus` changes the category of the codes that it names.
 

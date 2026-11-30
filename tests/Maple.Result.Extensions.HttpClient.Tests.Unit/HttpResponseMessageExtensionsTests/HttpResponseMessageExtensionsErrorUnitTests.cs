@@ -62,11 +62,13 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     }
 
     // A redirect that was not followed and a code that is not registered are errors too: every status code that is not a success one is.
+    // An invalid code (outside 100–599) is read as a 5xx (RFC 9110, section 15).
     [Theory]
+    [InlineData(0, ErrorCategory.Critical, "Unknown Error")]
     [InlineData(304, ErrorCategory.Failure, "Not Modified")]
     [InlineData(418, ErrorCategory.Failure, "Unknown Error")]
     [InlineData(599, ErrorCategory.Critical, "Unknown Error")]
-    [InlineData(999, ErrorCategory.Failure, "Unknown Error")]
+    [InlineData(999, ErrorCategory.Critical, "Unknown Error")]
     public async Task ToResultAsync_OtherStatusCodeThatIsNotASuccess_ReturnsAnError(int statusCode, ErrorCategory category, string title)
     {
         // Arrange

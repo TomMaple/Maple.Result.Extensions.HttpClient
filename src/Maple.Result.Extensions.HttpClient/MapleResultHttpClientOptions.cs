@@ -89,7 +89,8 @@ public sealed class MapleResultHttpClientOptions
     ///     <para>
     ///         ASP.NET Core writes the errors of a model as an object whose keys are the names of the .NET properties (e.g.,
     ///         <c>Items[0].Name</c>), not the names of the JSON input. Each key becomes a pointer segment by segment
-    ///         (<c>/Items/0/Name</c>); the policy is applied to each name, never to an index, so camel case gives <c>/items/0/name</c>.
+    ///         (<c>/Items/0/Name</c>); the policy is applied to each name, never to an index, so camel case gives <c>/items/0/name</c>. The
+    ///         keys of the binding errors of <i>System.Text.Json</i> (e.g., <c>$.items[0].name</c>) are read the same way.
     ///     </para>
     ///     <para>
     ///         The pointers of the <c>errors</c> array of <i>RFC 9457</i> are pointers already: they are never changed. An exception that
@@ -146,11 +147,18 @@ public sealed class MapleResultHttpClientOptions
     /// </summary>
     /// <value>The function, or <see langword="null" /> (the default) to use <see cref="GetDefaultCategory" /> for every status code.</value>
     /// <remarks>
-    ///     When the function returns <see langword="null" />, <see cref="GetDefaultCategory" /> decides, so it has to name only the status
-    ///     codes that it reads differently. It is not called for a success status code. The status code of the response decides the
-    ///     category; the <c>status</c> member of a problem details body is not read (it is advisory, <i>RFC 9457</i>, section 3.1.2). It
-    ///     may run on a thread-pool thread, without the <see cref="System.Threading.SynchronizationContext" /> of the caller (see
-    ///     <see cref="HttpResponseMessageExtensions" />).
+    ///     <para>
+    ///         When the function returns <see langword="null" />, <see cref="GetDefaultCategory" /> decides, so it has to name only the
+    ///         status codes that it reads differently. It is not called for a success status code. The status code of the response decides
+    ///         the category; the <c>status</c> member of a problem details body is not read (it is advisory, <i>RFC 9457</i>, section
+    ///         3.1.2).
+    ///     </para>
+    ///     <para>
+    ///         A value that is not a defined <see cref="ErrorCategory" /> makes the <c>ToResultAsync</c> method throw an
+    ///         <see cref="InvalidOperationException" />, and an exception that the function throws is not caught. It may run on a
+    ///         thread-pool thread, without the <see cref="System.Threading.SynchronizationContext" /> of the caller (see
+    ///         <see cref="HttpResponseMessageExtensions" />).
+    ///     </para>
     /// </remarks>
     /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
     public Func<HttpStatusCode, ErrorCategory?>? MapStatus

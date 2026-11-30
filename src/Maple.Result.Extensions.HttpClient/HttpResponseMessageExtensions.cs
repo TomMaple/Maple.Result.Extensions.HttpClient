@@ -36,8 +36,9 @@ namespace Maple.Results.Extensions.HttpClient;
 ///         cancellation always stays an <see cref="OperationCanceledException" />.
 ///     </para>
 ///     <para>
-///         The content is read to its end, and its stream is disposed. A response whose content was buffered (the default of
-///         <see cref="System.Net.Http.HttpClient" />) can still be read by the caller afterwards; one that was sent with
+///         The content is read to its end. The body of an error response and a value read as text are buffered, so the caller can read
+///         them again afterwards. A value read as <i>JSON</i> is read from the stream of the content, which is disposed: content that was
+///         buffered (the default of <see cref="System.Net.Http.HttpClient" />) can still be read, and content of a request sent with
 ///         <see cref="HttpCompletionOption.ResponseHeadersRead" /> cannot.
 ///     </para>
 ///     <para>
@@ -151,6 +152,10 @@ public static class HttpResponseMessageExtensions
         ///     </para>
         /// </remarks>
         /// <exception cref="ArgumentNullException">If the <paramref name="response" /> is <see langword="null" />.</exception>
+        /// <exception cref="InvalidOperationException">
+        ///     If <see cref="MapleResultHttpClientOptions.MapStatus" /> returns a value that is not a defined <see cref="ErrorCategory" />, or
+        ///     the options cannot be made read-only (see <see cref="MapleResultHttpClientOptions.MakeReadOnly" />).
+        /// </exception>
         /// <exception cref="OperationCanceledException">
         ///     If the <paramref name="cancellationToken" /> is canceled; a cancellation is never turned into an error.
         /// </exception>
@@ -180,9 +185,10 @@ public static class HttpResponseMessageExtensions
         ///     <para>
         ///         A successful result always has a value. When the response has no content, or its content is the <i>JSON</i> value
         ///         <c>null</c> or cannot be read as a <typeparamref name="T" />, the result is the error
-        ///         <see cref="HttpClientErrors.InvalidSuccessContent" /> of the category <see cref="ErrorCategory.Failure" />, with the
-        ///         type of the exception in its metadata (<see cref="HttpErrorMetadataKeys.ExceptionType" />). When the content cannot be
-        ///         read at all, it is the error <see cref="HttpClientErrors.UnreadableContent" />.
+        ///         <see cref="HttpClientErrors.InvalidSuccessContent" /> of the category <see cref="ErrorCategory.Failure" />; when the
+        ///         content could not be deserialized, the type of the exception is in its metadata
+        ///         (<see cref="HttpErrorMetadataKeys.ExceptionType" />). When the content cannot be read at all, it is the error
+        ///         <see cref="HttpClientErrors.UnreadableContent" />.
         ///     </para>
         ///     <para>
         ///         Any other status code gives the error that
@@ -244,6 +250,10 @@ public static class HttpResponseMessageExtensions
         /// </remarks>
         /// <exception cref="ArgumentNullException">
         ///     If the <paramref name="response" /> or the <paramref name="mapError" /> is <see langword="null" />.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     If <see cref="MapleResultHttpClientOptions.MapStatus" /> returns a value that is not a defined <see cref="ErrorCategory" />, or
+        ///     the options cannot be made read-only (see <see cref="MapleResultHttpClientOptions.MakeReadOnly" />).
         /// </exception>
         /// <exception cref="NotSupportedException">
         ///     If the <see cref="MapleResultHttpClientOptions.JsonSerializerOptions" /> have no metadata of a type that has to be read (e.g., a
@@ -338,7 +348,11 @@ public static class HttpResponseMessageExtensions
         /// <exception cref="ArgumentNullException">
         ///     If the <paramref name="response" /> or the <paramref name="mapError" /> is <see langword="null" />.
         /// </exception>
-        /// <exception cref="InvalidOperationException">If the <paramref name="mapError" /> function returns <see langword="null" />.</exception>
+        /// <exception cref="InvalidOperationException">
+        ///     If the <paramref name="mapError" /> function returns <see langword="null" />, if
+        ///     <see cref="MapleResultHttpClientOptions.MapStatus" /> returns a value that is not a defined <see cref="ErrorCategory" />, or if
+        ///     the options cannot be made read-only (see <see cref="MapleResultHttpClientOptions.MakeReadOnly" />).
+        /// </exception>
         /// <exception cref="NotSupportedException">
         ///     If the <see cref="MapleResultHttpClientOptions.JsonSerializerOptions" /> have no metadata of a type that has to be read (e.g., a
         ///     source-generated context that does not name the type); this is not turned into an error.

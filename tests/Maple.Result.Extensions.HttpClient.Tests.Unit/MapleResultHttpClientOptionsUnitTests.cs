@@ -209,20 +209,32 @@ public class MapleResultHttpClientOptionsUnitTests
     }
 
     [Theory]
-    [InlineData(0)]
     [InlineData(100)]
     [InlineData(200)]
     [InlineData(304)]
     [InlineData(399)]
-    [InlineData(600)]
-    [InlineData(999)]
-    public void GetDefaultCategory_CodeOutsideTheErrorClasses_ReturnsFailure(int statusCode)
+    public void GetDefaultCategory_ValidCodeOutsideTheErrorClasses_ReturnsFailure(int statusCode)
     {
         // Act
         var result = MapleResultHttpClientOptions.GetDefaultCategory((HttpStatusCode)statusCode);
 
         // Assert
         result.ShouldBe(ErrorCategory.Failure);
+    }
+
+    // A code outside 100–599 is invalid, and a client processes it as a 5xx (RFC 9110, section 15).
+    [Theory]
+    [InlineData(0)]
+    [InlineData(99)]
+    [InlineData(600)]
+    [InlineData(999)]
+    public void GetDefaultCategory_InvalidStatusCode_ReturnsCritical(int statusCode)
+    {
+        // Act
+        var result = MapleResultHttpClientOptions.GetDefaultCategory((HttpStatusCode)statusCode);
+
+        // Assert
+        result.ShouldBe(ErrorCategory.Critical);
     }
 
     #endregion

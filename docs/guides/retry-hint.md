@@ -15,10 +15,10 @@ The header is read on these status codes, for every error of the response, also 
 
 | Status code | Why |
 | --- | --- |
-| 413 Content Too Large | *RFC 9110*, section 15.5.14: the condition is temporary, and the header says when to retry. |
-| 429 Too Many Requests | *RFC 6585*, section 4: how long to wait before making a new request. |
-| 503 Service Unavailable | *RFC 9110*, section 15.6.4: how long the service is expected to be unavailable. |
-| 408 Request Timeout, 502 Bad Gateway, 504 Gateway Timeout | Their errors are retryable by their category anyway (`Timeout`, `Unavailable`), so the hint adds only *when*. *Microsoft.Extensions.Http.Resilience* honours the header on these codes too. |
+| `413` Content Too Large | *RFC 9110*, section 15.5.14: the condition is temporary, and the header says when to retry. |
+| `429` Too Many Requests | *RFC 6585*, section 4: how long to wait before making a new request. |
+| `503` Service Unavailable | *RFC 9110*, section 15.6.4: how long the service is expected to be unavailable. |
+| `408` Request Timeout, `502` Bad Gateway, `504` Gateway Timeout | Their errors are retryable by their category anyway (`Timeout`, `Unavailable`), so the hint adds only *when*. *Microsoft.Extensions.Http.Resilience* honours the header on these codes too. |
 
 On any other status code, and when the header cannot be parsed, it adds nothing.
 

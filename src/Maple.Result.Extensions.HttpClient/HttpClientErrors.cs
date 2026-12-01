@@ -25,7 +25,7 @@ namespace Maple.Results.Extensions.HttpClient;
 ///     </para>
 ///     <para>
 ///         The types are <i>URI Tags</i> (<i>RFC 4151</i>) and a contract, so they never change. The title of a type is the same for
-///         every occurrence (<i>RFC 9457</i>, section 3.1.4); what differs is in <see cref="Error.Detail" /> and
+///         every occurrence (<i>RFC 9457</i>, section 3.1.3); what differs is in <see cref="Error.Detail" /> and
 ///         <see cref="Error.Metadata" />.
 ///     </para>
 ///     <para>

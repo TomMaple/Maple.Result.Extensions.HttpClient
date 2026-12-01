@@ -9,6 +9,7 @@ How to set the options of the mapping, `MapleResultHttpClientOptions`: for one c
 * [For one call](#for-one-call)
 * [For one request](#for-one-request)
 * [For a client: AddMapleResult](#for-a-client-addmapleresult)
+* [Forwarding headers](#forwarding-headers)
 * [The clock](#the-clock)
 
 ## The options
@@ -86,6 +87,34 @@ public sealed class OrdersClient(HttpClient httpClient)
 The options of a registration are created once for each service provider, when the first client is created, and are made read-only. `IHttpClientFactory` creates the handlers of a client again when their lifetime ends; each of them gets the same options.
 
 A request that already has options under `RequestOptionsKey` keeps them, so a caller can still change the options of one request, and an `options` argument of `ToResultAsync` wins over both. Call `AddMapleResult` once for a client: with more calls, the options of the first one are used, as its handler runs first.
+
+## Forwarding headers
+The handler of `AddMapleResult` adds no header to a request: it stores the options on the request and notes when the response arrives. To copy headers from the request that a service received to the requests that it sends (e.g., a correlation identifier), use [Microsoft.AspNetCore.HeaderPropagation](https://www.nuget.org/packages/Microsoft.AspNetCore.HeaderPropagation), a package of ASP.NET Core, on the same client:
+
+```csharp
+services.AddHeaderPropagation(options => options.Headers.Add("X-Correlation-ID"));
+
+services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
+    .AddHeaderPropagation()
+    .AddMapleResult();
+
+// in the request pipeline of the application:
+app.UseHeaderPropagation();
+```
+
+Its middleware (`UseHeaderPropagation`) keeps the named headers of the incoming request, and its handler adds them to an outgoing request that does not have them. It works only inside an ASP.NET Core request: where the middleware has not run (e.g., a hosted service, a background job or a console application), the handler throws an `InvalidOperationException`. The isolated worker of Azure Functions has no place for this middleware.
+
+| Header | Forward it? |
+| --- | --- |
+| `X-Correlation-ID`, `X-Request-ID`, headers of the application (e.g., a tenant) | Yes: nothing else forwards them. |
+| `Accept-Language` | Yes, when the texts of an error of the next service are shown to the user. |
+| `Authorization` | Only when the next service accepts the same token. |
+| `Forwarded`, `X-Forwarded-…` | Only when the next service trusts this one as a proxy. |
+| `Idempotency-Key` | Only when one incoming request makes one outgoing request. |
+| `traceparent`, `tracestate`, `baggage` | No: `HttpClient` writes them for the current `Activity`, and it keeps a header that the request already has. A copied `traceparent` wins, so the next service hangs under the caller of this service, and the trace loses a level. |
+| `Cookie`, `Host`, `Content-…`, `Accept`, `If-…` | No: they describe one request, not the chain of the calls. |
+
+To store the correlation identifier of a *response* with the error, see `ConfigureError` in [What every error gets](mapping-responses.md#what-every-error-gets).
 
 ## The clock
 A `Retry-After` delay (e.g., `Retry-After: 120`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the retry hint stores that moment plus the delay; see [Retry Hint](retry-hint.md). The clock that gives the moment is:

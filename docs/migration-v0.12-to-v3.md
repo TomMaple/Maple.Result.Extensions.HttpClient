@@ -178,7 +178,7 @@ var options = new MapleResultHttpClientOptions
 ### The title is the phrase of the status code
 In 0.12, the title of an error without a problem details title was the body itself when it was not *JSON*, else the reason phrase of the response, else the name of the status code. In 3.0 it is the phrase of the status code (e.g., “Not Found”), from *RFC 9110* and the HTTP status code registry; a `title` of problem details still wins.
 
-**Why:** a body can be a whole HTML page of a proxy, and the reason phrase can be any text of the server; HTTP/2 and HTTP/3 have none. A title is a short summary that is the same for every occurrence (*RFC 9457*, section 3.1.4).
+**Why:** a body can be a whole HTML page of a proxy, and the reason phrase can be any text of the server; HTTP/2 and HTTP/3 have none. A title is a short summary that is the same for every occurrence (*RFC 9457*, section 3.1.3).
 
 **How to update:** read the body of a response that is not problem details in a `mapError` function, from `context.Content`.
 

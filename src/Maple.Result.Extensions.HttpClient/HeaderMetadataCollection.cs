@@ -180,22 +180,7 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
         var names = new List<string>();
         foreach (var name in headerNames)
         {
-            if (!IsFieldName(name))
-            {
-                throw new ArgumentException(
-                    $"‘{name}’ is not the name of a header. A name is a token (RFC 9110, section 5.1), e.g., ‘X-Request-ID’: "
-                    + "letters, digits and some punctuation, without white space or a colon.",
-                    nameof(headerNames));
-            }
-
-            if (CredentialHeaderNames.Contains(name))
-            {
-                throw new ArgumentException(
-                    $"The header ‘{name}’ carries credentials and is never stored: the metadata of an error is logged, and it is "
-                    + "written into problem details that other services read.",
-                    nameof(headerNames));
-            }
-
+            ValidateHeaderName(name, nameof(headerNames));
             names.Add(name);
         }
 
@@ -215,6 +200,25 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     {
         return !string.IsNullOrEmpty(name)
                && !name.AsSpan().ContainsAnyExcept(FieldNameCharacters);
+    }
+
+    private static void ValidateHeaderName(string? headerName, string parameterName)
+    {
+        if (!IsFieldName(headerName))
+        {
+            throw new ArgumentException(
+                $"‘{headerName}’ is not the name of a header. A name is a token (RFC 9110, section 5.1), e.g., ‘X-Request-ID’: "
+                + "letters, digits and some punctuation, without white space or a colon.",
+                parameterName);
+        }
+
+        if (CredentialHeaderNames.Contains(headerName))
+        {
+            throw new ArgumentException(
+                $"The header ‘{headerName}’ carries credentials and is never stored: the metadata of an error is logged, and it is "
+                + "written into problem details that other services read.",
+                parameterName);
+        }
     }
 
     private void ValidateKey(string key)

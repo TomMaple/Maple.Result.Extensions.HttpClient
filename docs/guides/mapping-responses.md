@@ -198,7 +198,14 @@ options.MetadataFromHeaders.Add("requestId", "X-Request-ID", "Request-Id");
 options.MetadataFromHeaders.Add("correlationId", "X-Correlation-ID", "Correlation-ID");
 ```
 
-The first entry stores the identifier that the server gave this one request, and the second one the identifier of the whole chain of calls. Add the names that your services or a vendor use (e.g., `x-ms-request-id`, `x-amzn-RequestId`, `CF-Ray`). An identifier that your service sent or [forwarded](options-and-dependency-injection.md#forwarding-headers) is on the error only when the server returns it in a header of its response: the headers of the request are not read.
+Each entry names a metadata key and the headers to read its value from, in this order:
+
+* **`requestId`:** the value of the `X-Request-ID` header or, when that one is missing or empty, of the `Request-Id` header. It is the identifier that the server gave this single request.
+* **`correlationId`:** the value of the `X-Correlation-ID` header or, when that one is missing or empty, of the `Correlation-ID` header. It is the identifier that all the calls of one operation share, passed on from service to service.
+
+When the response has none of the headers of an entry, the error gets no metadata under that key.
+
+Add the names that your services or a vendor use (e.g., `x-ms-request-id`, `x-amzn-RequestId`, `CF-Ray`). An identifier that your service sent or [forwarded](options-and-dependency-injection.md#forwarding-headers) is on the error only when the server returns it in a header of its response: the headers of the request are not read.
 
 The error then has the value, e.g., for a log:
 

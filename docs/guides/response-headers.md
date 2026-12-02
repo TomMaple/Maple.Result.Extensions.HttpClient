@@ -12,8 +12,8 @@ These entries are added by default. A header that a later version reads on its o
 
 | Metadata key | Header | When it is added | Notes |
 | --- | --- | --- | --- |
-| `retryAfterSeconds` | `Retry-After` | The status code is 408, 413, 429, 502, 503 or 504, and the header is a delay in whole seconds (e.g., `Retry-After: 120`). | The delay, e.g., `120`. It is always stored together with `retryAfterDate`. |
-| `retryAfterDate` | `Retry-After` | The status code is 408, 413, 429, 502, 503 or 504, and the header is a delay or an HTTP-date (e.g., `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`). | When the wait ends, e.g., `"2026-10-21T07:28:00+00:00"`. For a delay, it is the moment the response was received plus the delay. |
+| `retryAfterSeconds` | `Retry-After` | The status code is 408, 413, 429, 502, 503 or 504, and the header is a delay in whole seconds (e.g., `Retry-After: 120`). | The delay, e.g., `120`. It is always stored together with `retryAfterDate`. Details: [Retry Hint](retry-hint.md#a-delay-and-a-date). |
+| `retryAfterDate` | `Retry-After` | The status code is 408, 413, 429, 502, 503 or 504, and the header is a delay or an HTTP-date (e.g., `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`). | When the wait ends, e.g., `"2026-10-21T07:28:00+00:00"`. For a delay, it is the moment the response was received plus the delay. Details: [Retry Hint](retry-hint.md#when-the-delay-starts). |
 
 What holds for every row:
 

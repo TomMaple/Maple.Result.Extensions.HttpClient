@@ -1,13 +1,13 @@
-# MapleResultHttpClientOptions.HeaderMetadata Property
+# MapleResultHttpClientOptions.MetadataFromHeaders Property
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L128" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L217" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Gets the headers of a response that are stored in the metadata of its error, e.g., the identifier that the server gave the request.
 
 ```csharp
-public HeaderMetadataCollection HeaderMetadata { get; }
+public HeaderMetadataCollection MetadataFromHeaders { get; }
 ```
 
 ### Property Value
@@ -23,8 +23,8 @@ The entries become read-only together with this instance: [Add(String, String[])
 ## Examples
 ```csharp
 var options = new MapleResultHttpClientOptions();
-options.HeaderMetadata.Add("requestId", "X-Request-ID", "Request-Id");
-options.HeaderMetadata.Add("correlationId", "X-Correlation-ID", "Correlation-ID");
+options.MetadataFromHeaders.Add("requestId", "X-Request-ID", "Request-Id");
+options.MetadataFromHeaders.Add("correlationId", "X-Correlation-ID", "Correlation-ID");
 
 var result = await response.ToResultAsync(options, cancellationToken);
 if (result.TryGetError(out var error) && error.TryGetMetadata<string>("requestId", out var requestId))

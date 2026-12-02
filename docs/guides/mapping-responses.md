@@ -156,7 +156,7 @@ After the body was mapped (by the problem details reader or by a `mapError` func
 | --- | --- | --- |
 | `httpStatusCode` (`HttpErrorMetadataKeys.HttpStatusCode`) | The status code of the response, an `int` (e.g., `404`). | `error.TryGetHttpStatusCode(out var statusCode)` |
 | `retryAfterSeconds`, `retryAfterDate` | The retry hint of a `Retry-After` header on 408, 413, 429, 502, 503 and 504. | `error.TryGetRetryAfter(out var retryAfter)` |
-| The keys of `HeaderMetadata` | The headers of the response that the options name, each a `string`; none by default. | `error.TryGetMetadata<string>(key, out var value)` |
+| The keys of `MetadataFromHeaders` | The headers of the response that the options name, each a `string`; none by default. | `error.TryGetMetadata<string>(key, out var value)` |
 
 The retry hint is described in [Retry Hint](retry-hint.md), and the headers in [Headers of the response](#headers-of-the-response). Then `MapleResultHttpClientOptions.ConfigureError` runs, last, so what it sets is kept. It runs for every error that `ToResultAsync` returns, also for the errors of this package.
 
@@ -190,12 +190,12 @@ if (error.IsRetryable() && isIdempotent)
 The request of a response is the last one that was sent: after a redirect of 301, 302 or 303, `HttpClient` has changed a `POST` to a `GET`.
 
 ## Headers of the response
-No header of the response is stored unless the options name it. An entry of `MapleResultHttpClientOptions.HeaderMetadata` has the key of the metadata and the names of one or more headers:
+No header of the response is stored unless the options name it. An entry of `MapleResultHttpClientOptions.MetadataFromHeaders` has the key of the metadata and the names of one or more headers:
 
 ```csharp
 var options = new MapleResultHttpClientOptions();
-options.HeaderMetadata.Add("requestId", "X-Request-ID", "Request-Id");
-options.HeaderMetadata.Add("correlationId", "X-Correlation-ID", "Correlation-ID");
+options.MetadataFromHeaders.Add("requestId", "X-Request-ID", "Request-Id");
+options.MetadataFromHeaders.Add("correlationId", "X-Correlation-ID", "Correlation-ID");
 ```
 
 The first entry stores the identifier that the server gave this one request, and the second one the identifier of the whole chain of calls. Add the names that your services or a vendor use (e.g., `x-ms-request-id`, `x-amzn-RequestId`, `CF-Ray`). An identifier that your service sent or [forwarded](options-and-dependency-injection.md#forwarding-headers) is on the error only when the server returns it in a header of its response: the headers of the request are not read.
@@ -211,7 +211,7 @@ For a client of `IHttpClientFactory`, add the entries in `AddMapleResult`:
 
 ```csharp
 services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
-    .AddMapleResult(options => options.HeaderMetadata.Add("requestId", "X-Request-ID", "Request-Id"));
+    .AddMapleResult(options => options.MetadataFromHeaders.Add("requestId", "X-Request-ID", "Request-Id"));
 ```
 
 | Rule | What it means |

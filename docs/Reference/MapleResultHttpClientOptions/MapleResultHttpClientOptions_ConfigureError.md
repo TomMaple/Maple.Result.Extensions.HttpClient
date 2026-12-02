@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L69" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L70" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Gets or sets a function that changes every error before it is returned, e.g., to add the method of the request or a value that is parsed from a header of the response.
 
@@ -20,7 +20,7 @@ The function, or `null` (the default) for none.
 The value is set on a read-only instance.
 
 ## Remarks
-It runs last: after the body was mapped and after the entries of [HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md), of the retry hint and of [HeaderMetadata](MapleResultHttpClientOptions_HeaderMetadata.md) were added, so what it sets is kept. It runs for every error that a `ToResultAsync` method returns, also for the errors of [HttpClientErrors](../HttpClientErrors/HttpClientErrors.md). An exception that it throws is not caught. It may run on a thread-pool thread, without the [SynchronizationContext](https://learn.microsoft.com/dotnet/api/system.threading.synchronizationcontext) of the caller (see [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md#remarks)).
+It runs last: after the body was mapped and after the entries of [HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md), of the retry hint and of [MetadataFromHeaders](MapleResultHttpClientOptions_MetadataFromHeaders.md) were added, so what it sets is kept. It runs for every error that a `ToResultAsync` method returns, also for the errors of [HttpClientErrors](../HttpClientErrors/HttpClientErrors.md). An exception that it throws is not caught. It may run on a thread-pool thread, without the [SynchronizationContext](https://learn.microsoft.com/dotnet/api/system.threading.synchronizationcontext) of the caller (see [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md#remarks)).
 
 ## Examples
 ```csharp

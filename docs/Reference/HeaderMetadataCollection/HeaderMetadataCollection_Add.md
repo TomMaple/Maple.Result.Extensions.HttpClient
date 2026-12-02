@@ -39,7 +39,7 @@ The names are copied: a change of the array afterwards does not change the entry
 ## Examples
 ```csharp
 services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
-    .AddMapleResult(options => options.HeaderMetadata.Add("requestId", "X-Request-ID", "Request-Id"));
+    .AddMapleResult(options => options.MetadataFromHeaders.Add("requestId", "X-Request-ID", "Request-Id"));
 ```
 
 ## See Also

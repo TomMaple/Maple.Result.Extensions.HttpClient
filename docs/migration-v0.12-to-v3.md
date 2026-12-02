@@ -229,7 +229,7 @@ In 0.12, any exception while an error was mapped, including one of your mapper, 
 ## New features
 * **Error metadata:** every error has the status code of the response (`httpStatusCode`, read with `error.TryGetHttpStatusCode(out var statusCode)`), and the extension members of problem details become metadata.
 * **Options per request and per client:** `MapleResultHttpClientOptions` on a request (`RequestOptionsKey`) or for a client of `IHttpClientFactory` (`AddMapleResult`); `MapStatus`, `ErrorKeyNamingPolicy` and `ConfigureError`.
-* **Headers of the response:** `MapleResultHttpClientOptions.HeaderMetadata` stores the headers that you name (e.g., `X-Request-ID`) in the metadata of the error; see [Headers of the response](guides/mapping-responses.md#headers-of-the-response).
+* **Headers of the response:** `MapleResultHttpClientOptions.MetadataFromHeaders` stores the headers that you name (e.g., `X-Request-ID`) in the metadata of the error; see [Headers of the response](guides/mapping-responses.md#headers-of-the-response).
 * **Retry hint:** the `Retry-After` header of 408, 413, 429, 502, 503 and 504 in the format of `Maple.Result.Extensions.Resilience.Abstractions`; see [Retry Hint](guides/retry-hint.md).
 * **Native AOT and trimming:** no reflection of its own; with a source-generated `JsonSerializerContext` for your types; see [Native AOT](../README.md#native-aot).
 * **Cancellation:** a `CancellationToken` on every overload.

@@ -15,7 +15,7 @@ Inheritance [Object](https://learn.microsoft.com/dotnet/api/system.object) → H
 ## Remarks
 An error mapped from an error response has the type that its body names, or `about:blank`; these errors are the failures on the side of the client. Compare [Error.TypeUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_TypeUri.md) with the type of an error to recognise it, e.g., `error.TypeUri == HttpClientErrors.UnreadableContent.Uri`.
 
-The types are *URI Tags* (*RFC 4151*) and a contract, so they never change. The title of a type is the same for every occurrence (*RFC 9457*, section 3.1.4); what differs is in [Detail](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Detail.md) and [Metadata](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Metadata.md).
+The types are *URI Tags* (*RFC 4151*) and a contract, so they never change. The title of a type is the same for every occurrence (*RFC 9457*, section 3.1.3); what differs is in [Detail](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Detail.md) and [Metadata](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Metadata.md).
 
 Like every error of a `ToResultAsync` method, these errors get the entries about the response ([HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md)) and the changes of [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md).
 

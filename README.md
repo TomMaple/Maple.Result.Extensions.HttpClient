@@ -171,7 +171,7 @@ services.AddHttpClient<OrdersClient>()
 The status code is what the response is: a gateway or a proxy can answer 502 or 503 with any body, and the `status` member of problem details is advisory (*RFC 9457*, section 3.1.2). A body that says more changes the type, title, detail and the rest of the error; to read some codes differently, set `MapStatus`.
 
 ### Why is the title never the body or the reason phrase?
-A body that is not problem details can be a whole HTML page of a proxy, and the reason phrase is any text that the server sends; HTTP/2 and HTTP/3 have none. The title is a short summary that is the same for every occurrence of a type (*RFC 9457*, section 3.1.4), so an error without a title of its own gets the phrase of its status code (e.g., “Not Found”). The text of the body is in `HttpErrorContext.Content` for a `mapError` function.
+A body that is not problem details can be a whole HTML page of a proxy, and the reason phrase is any text that the server sends; HTTP/2 and HTTP/3 have none. The title is a short summary that is the same for every occurrence of a type (*RFC 9457*, section 3.1.3), so an error without a title of its own gets the phrase of its status code (e.g., “Not Found”). The text of the body is in `HttpErrorContext.Content` for a `mapError` function.
 
 ### Why is the retry hint read only on some status codes?
 A retry hint makes any error retryable for the resilience packages, so it is read only where waiting and repeating the request is what `Retry-After` means: 413, 429 and 503 by the RFCs, and 408, 502 and 504, whose errors are retryable anyway. On a 3xx code the header times a redirect, and on 409 or 412 the same request fails again. See [Retry Hint](docs/guides/retry-hint.md#why-not-on-every-status-code).

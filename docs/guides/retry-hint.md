@@ -4,6 +4,7 @@ How the `Retry-After` header of a response becomes the retry hint of the error, 
 
 ## Contents
 * [Which responses](#which-responses)
+* [In a browser](#in-a-browser)
 * [A delay and a date](#a-delay-and-a-date)
 * [When the delay starts](#when-the-delay-starts)
 * [The header wins over the body](#the-header-wins-over-the-body)
@@ -21,6 +22,9 @@ The header is read on these status codes, for every error of the response, also 
 | `408` Request Timeout, `502` Bad Gateway, `504` Gateway Timeout | Their errors are retryable by their category anyway (`Timeout`, `Unavailable`), so the hint adds only *when*. *Microsoft.Extensions.Http.Resilience* honours the header on these codes too. |
 
 On any other status code, and when the header cannot be parsed, it adds nothing.
+
+## In a browser
+In Blazor WebAssembly, `HttpClient` runs on the Fetch API of the browser. For a response of another origin, the browser shows only the [CORS-safelisted headers](https://fetch.spec.whatwg.org/#cors-safelisted-response-header-name) and those that the server names in `Access-Control-Expose-Headers`. `Retry-After` is not safelisted: unless the server sends `Access-Control-Expose-Headers: Retry-After`, the header is not there for the package, and the error gets no hint from it (a hint in the body stays). An ASP.NET Core API names the header with `WithExposedHeaders("Retry-After")` in its CORS policy.
 
 ## A delay and a date
 `Retry-After` is a delay in whole seconds or an HTTP-date (*RFC 9110*, section 10.2.3):

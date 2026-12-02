@@ -9,6 +9,7 @@ How to set the options of the mapping, `MapleResultHttpClientOptions`: for one c
 * [For one call](#for-one-call)
 * [For one request](#for-one-request)
 * [For a client: AddMapleResult](#for-a-client-addmapleresult)
+* [Forwarding headers](#forwarding-headers)
 * [The clock](#the-clock)
 
 ## The options
@@ -86,6 +87,24 @@ public sealed class OrdersClient(HttpClient httpClient)
 The options of a registration are created once for each service provider, when the first client is created, and are made read-only. `IHttpClientFactory` creates the handlers of a client again when their lifetime ends; each of them gets the same options.
 
 A request that already has options under `RequestOptionsKey` keeps them, so a caller can still change the options of one request, and an `options` argument of `ToResultAsync` wins over both. Call `AddMapleResult` once for a client: with more calls, the options of the first one are used, as its handler runs first.
+
+## Forwarding headers
+The handler of `AddMapleResult` adds no header to a request. To copy headers from the request that a service received to the requests that it sends (e.g., a correlation identifier), use [Microsoft.AspNetCore.HeaderPropagation](https://www.nuget.org/packages/Microsoft.AspNetCore.HeaderPropagation) on the same client:
+
+```csharp
+services.AddHeaderPropagation(options => options.Headers.Add("X-Correlation-ID"));
+
+services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
+    .AddHeaderPropagation()
+    .AddMapleResult();
+
+// in the request pipeline of the application:
+app.UseHeaderPropagation();
+```
+
+It works only inside an ASP.NET Core request. Do not forward `traceparent`, `tracestate` or `baggage` with it: `HttpClient` sends them itself.
+
+To store a header of a *response* with the error, see `ConfigureError` in [What every error gets](mapping-responses.md#what-every-error-gets).
 
 ## The clock
 A `Retry-After` delay (e.g., `Retry-After: 120`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the retry hint stores that moment plus the delay; see [Retry Hint](retry-hint.md). The clock that gives the moment is:

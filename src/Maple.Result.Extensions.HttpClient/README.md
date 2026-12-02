@@ -6,6 +6,7 @@ Maps an `HttpResponseMessage` of `HttpClient` to a `Result` or a `Result<T>` of 
 * Problem details (RFC 9457) read into an `Error`, as the packages of the family write them; the `errors` object of ASP.NET Core is read too.
 * The category from the status code (e.g., 404 → `NotFound`, 429 → `LimitExceeded`), and the phrase of the status code as the title.
 * The retry hint of a `Retry-After` header, in the format of Maple.Result.Extensions.Resilience.Abstractions.
+* The headers of the response that you name (e.g., a request identifier) as metadata of the error.
 * Your own error bodies with one function and one context of the response.
 * Options per call, per request or per client of `IHttpClientFactory` (`AddMapleResult`), read-only once used.
 * Native AOT and trimming compatible.
@@ -63,6 +64,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 * [Mapping responses](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/mapping-responses.md) — the value of a successful response, the error of an error response, and the problem details that it reads
 * [Custom error bodies](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/custom-error-bodies.md) — the two styles of a `mapError` function, `HttpErrorContext`, and the thread that the functions run on
 * [Options and dependency injection](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/options-and-dependency-injection.md) — `MapleResultHttpClientOptions` per call, per request or per client with `AddMapleResult`
+* [Response headers](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/response-headers.md) — the headers that are read by default, with their metadata keys and when they are added
 * [Retry hint](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/retry-hint.md) — the `Retry-After` header as the retry hint of the error
 * [Migrating from 0.12 to 3.0](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/migration-v0.12-to-v3.md) — every breaking change, and how to update your code
 * [API reference](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/Reference/namespace.md)

@@ -10,6 +10,7 @@ How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<
 * [Problem details](#problem-details)
 * [The errors of ASP.NET Core](#the-errors-of-aspnet-core)
 * [What every error gets](#what-every-error-gets)
+* [Headers of the response](#headers-of-the-response)
 * [The errors of this package](#the-errors-of-this-package)
 * [Exceptions](#exceptions)
 * [The response and its content](#the-response-and-its-content)
@@ -155,21 +156,87 @@ After the body was mapped (by the problem details reader or by a `mapError` func
 | --- | --- | --- |
 | `httpStatusCode` (`HttpErrorMetadataKeys.HttpStatusCode`) | The status code of the response, an `int` (e.g., `404`). | `error.TryGetHttpStatusCode(out var statusCode)` |
 | `retryAfterSeconds`, `retryAfterDate` | The retry hint of a `Retry-After` header on 408, 413, 429, 502, 503 and 504. | `error.TryGetRetryAfter(out var retryAfter)` |
+| The keys of `MetadataFromHeaders` | The headers of the response that the options name, each a `string`; none by default. | `error.TryGetMetadata<string>(key, out var value)` |
 
-The retry hint is described in [Retry Hint](retry-hint.md). Then `MapleResultHttpClientOptions.ConfigureError` runs, last, so what it sets is kept:
+The retry hint is described in [Retry Hint](retry-hint.md), and the headers that the options name in [Headers of the response](#headers-of-the-response); [Response Headers](response-headers.md) lists the headers that are read by default. Then `MapleResultHttpClientOptions.ConfigureError` runs, last, so what it sets is kept. It runs for every error that `ToResultAsync` returns, also for the errors of this package.
+
+Nothing about the request is stored: not its method, not its *URI* and none of its headers. An application that wants the method next to the error adds it in `ConfigureError`:
 
 ```csharp
 var options = new MapleResultHttpClientOptions
 {
     ConfigureError = (context, builder) =>
     {
-        if (context.Response.Headers.TryGetValues("X-Correlation-Id", out var values))
-            builder.WithMetadata("correlationId", values.First());
+        var method = context.Response.RequestMessage?.Method;
+        if (method is not null)
+            builder.WithMetadata("httpMethod", method.Method);
     }
 };
 ```
 
-`ConfigureError` runs for every error that `ToResultAsync` returns, also for the errors of this package.
+`IsRetryable` describes the error, not the operation: whether a request is safe to repeat is for the caller to know. With the method in the metadata, a caller can check both:
+
+```csharp
+// The idempotent methods of RFC 9110, section 9.2.2; a POST is repeated only when the service says that it can be.
+var isIdempotent = error.TryGetMetadata<string>("httpMethod", out var method)
+                   && method is "GET" or "HEAD" or "OPTIONS" or "TRACE" or "PUT" or "DELETE";
+
+if (error.IsRetryable() && isIdempotent)
+{
+    // repeat the request
+}
+```
+
+The request of a response is the last one that was sent: after a redirect of 301, 302 or 303, `HttpClient` has changed a `POST` to a `GET`.
+
+## Headers of the response
+The package reads a few headers on its own, e.g., `Retry-After` for the retry hint; [Response Headers](response-headers.md) lists them, with their metadata keys and when they are added. Any other header of the response is stored only when the options name it. An entry of `MapleResultHttpClientOptions.MetadataFromHeaders` has the key of the metadata and the names of one or more headers:
+
+```csharp
+var options = new MapleResultHttpClientOptions();
+options.MetadataFromHeaders.Add("requestId", "X-Request-ID", "Request-Id");
+options.MetadataFromHeaders.Add("correlationId", "X-Correlation-ID", "Correlation-ID");
+```
+
+Each entry names a metadata key and the headers to read its value from, in this order:
+
+* **`requestId`:** the value of the `X-Request-ID` header or, when that one is missing or empty, of the `Request-Id` header. It is the identifier that the server gave this single request.
+* **`correlationId`:** the value of the `X-Correlation-ID` header or, when that one is missing or empty, of the `Correlation-ID` header. It is the identifier that all the calls of one operation share, passed on from service to service.
+
+When the response has none of the headers of an entry, the error gets no metadata under that key.
+
+Add the names that your services or a vendor use (e.g., `x-ms-request-id`, `x-amzn-RequestId`, `CF-Ray`). An identifier that your service sent or [forwarded](options-and-dependency-injection.md#forwarding-headers) is on the error only when the server returns it in a header of its response: the headers of the request are not read.
+
+The error then has the value, e.g., for a log:
+
+```csharp
+if (error.TryGetMetadata<string>("requestId", out var requestId))
+    logger.LogWarning("The order service failed (request {RequestId}).", requestId);
+```
+
+For a client of `IHttpClientFactory`, add the entries in `AddMapleResult`:
+
+```csharp
+services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
+    .AddMapleResult(options => options.MetadataFromHeaders.Add("requestId", "X-Request-ID", "Request-Id"));
+```
+
+| Rule | What it means |
+| --- | --- |
+| Which header | The first name of the entry, in its order, that has a value. A name ignores the case. It is looked up in the headers of the response and then in the headers of its content (where .NET keeps, e.g., `Allow` and `Content-Language`). Trailers and the headers of the request are not read. |
+| The value is text | A `string`, never a number or a `bool`. The lines of a header that was sent several times are joined with a comma and a space (*RFC 9110*, section 5.3). |
+| The value is not trusted | Control characters are removed, white space at both ends is trimmed, and the text is cut to `MaxHeaderMetadataLength` characters (1024 by default). A header without a value after that counts as missing. |
+| The header wins over the body | An entry replaces a member of the body with the same key, in any case. A header that is missing leaves the member of the body as it is. `ConfigureError` runs afterwards. |
+| On every error | Also on the errors of this package, as `httpStatusCode`. |
+
+`Add` checks an entry when the application starts, not when a response is mapped. It throws an `ArgumentException` for:
+
+* **A header with credentials:** `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `Authentication-Info` and `Proxy-Authentication-Info`, in any case. The metadata of an error is logged, and it is written into problem details that other services read.
+* **A name that is not a field name,** e.g., one with a space or a colon.
+* **A key that is reserved:** a member of problem details (e.g., `title`), `httpStatusCode`, `exceptionType`, `httpRequestError`, and the keys of the retry hint.
+* **A key that another entry has,** in any case: name all its headers in one entry.
+
+A header whose value has to be parsed, or that matters only for some status codes, is read in `ConfigureError`, with `context.Response.Headers`.
 
 ## The errors of this package
 Two failures on the side of the client have errors of their own, in `HttpClientErrors`. Their types are *tag* URIs (*RFC 4151*) and a contract: they never change. Compare the type to recognise them:

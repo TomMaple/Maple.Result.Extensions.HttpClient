@@ -1,0 +1,42 @@
+# Response Headers
+
+Which headers of a response the package reads on its own, without any configuration: the headers that it stores in the metadata of the error, with the metadata key and when it is added, and the headers that it only uses to read the content. Any other header is stored only when the options name it; see [Headers of the response](mapping-responses.md#headers-of-the-response).
+
+## Contents
+* [Stored in the metadata](#stored-in-the-metadata)
+* [Read, but not stored](#read-but-not-stored)
+* [Not read](#not-read)
+
+## Stored in the metadata
+These entries are added by default. A header that a later version reads on its own is added to this table.
+
+| Metadata key | Header | When it is added | Notes |
+| --- | --- | --- | --- |
+| `retryAfterSeconds` | `Retry-After` | The status code is 408, 413, 429, 502, 503 or 504, and the header is a delay in whole seconds (e.g., `Retry-After: 120`). | The delay, e.g., `120`. It is always stored together with `retryAfterDate`. Details: [Retry Hint](retry-hint.md#a-delay-and-a-date). |
+| `retryAfterDate` | `Retry-After` | The status code is 408, 413, 429, 502, 503 or 504, and the header is a delay or an HTTP-date (e.g., `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`). | When the wait ends, e.g., `"2026-10-21T07:28:00+00:00"`. For a delay, it is the moment the response was received plus the delay. Details: [Retry Hint](retry-hint.md#when-the-delay-starts). |
+
+What holds for every row:
+
+* **On every error of the response,** also on the error `HttpClientErrors.UnreadableContent`, when the body cannot be read: the headers have arrived.
+* **After the body, before `ConfigureError`.** An entry is added after the body was mapped (by the problem details reader or by a `mapError` function), so it replaces an entry of the body with the same key, in any case. `MapleResultHttpClientOptions.ConfigureError` runs afterwards and can still change it.
+* **A header that is missing or cannot be parsed adds nothing,** and an entry of the body stays as the body sent it.
+* **On any other status code, the header is not read.** A retry hint makes an error retryable, so it is read only where waiting and repeating the request is what the header means; see [Why not on every status code?](retry-hint.md#why-not-on-every-status-code)
+* **In a browser** (Blazor WebAssembly), a header of a response of another origin is there only when the server names it in `Access-Control-Expose-Headers`; see [In a browser](retry-hint.md#in-a-browser).
+
+The two keys of `Retry-After` are the retry hint of the error, in the metadata format of `Maple.Result.Extensions.Resilience.Abstractions`. Read it with `error.TryGetRetryAfter(out var retryAfter)`, not key by key; [Retry Hint](retry-hint.md) describes it.
+
+The metadata `httpStatusCode` is on every error too, but it is the status code of the response, not a header; see [What every error gets](mapping-responses.md#what-every-error-gets).
+
+## Read, but not stored
+These headers decide how the content is read. They add nothing to the metadata.
+
+| Header | What it decides |
+| --- | --- |
+| `Content-Type`, the media type | Whether the body of an error is read as problem details: `application/json` or a type with the `+json` suffix (e.g., `application/problem+json`); see [Problem details](mapping-responses.md#problem-details). Whether a value of the type `string` is the content as it is: a text type (`text/*`); see [A successful response](mapping-responses.md#a-successful-response). |
+| `Content-Type`, the `charset` parameter | The character set that the content is read in; *UTF-8* when there is none, or one that the runtime does not know. See [The response and its content](mapping-responses.md#the-response-and-its-content). |
+| `Content-Length` | A length of zero on a successful response of `ToResultAsync<T>()`: there is no value, and the result is the error `InvalidSuccessContent` without reading the content. |
+
+## Not read
+* **Any other header of the response,** unless an entry of `MapleResultHttpClientOptions.MetadataFromHeaders` names it (e.g., a request identifier in `X-Request-ID`), or the application reads it in `ConfigureError`, with `context.Response.Headers`.
+* **The trailers of the response.**
+* **The headers of the request.** Nothing about the request is stored, and the package adds no header to a request; see [Forwarding headers](options-and-dependency-injection.md#forwarding-headers).

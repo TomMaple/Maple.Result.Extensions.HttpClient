@@ -418,6 +418,7 @@ public static class HttpResponseMessageExtensions
         if (retryAfter is { } header)
             builder.WithRetryAfter(header);
 
+        builder.WithHeaderMetadata(context.Response, options);
         options.ConfigureError?.Invoke(context, builder);
 
         return builder.Build();

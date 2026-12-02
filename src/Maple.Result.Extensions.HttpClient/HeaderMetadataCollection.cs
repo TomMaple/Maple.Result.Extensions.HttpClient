@@ -15,6 +15,7 @@ using System.Collections;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Net.Http;
 
 namespace Maple.Results.Extensions.HttpClient;
@@ -177,17 +178,14 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
 
     private static string[] CopyHeaderNames(IEnumerable<string> headerNames)
     {
-        var names = new List<string>();
-        foreach (var name in headerNames)
-        {
-            ValidateHeaderName(name, nameof(headerNames));
-            names.Add(name);
-        }
-
-        if (names.Count == 0)
+        var names = headerNames.ToArray();
+        if (names.Length == 0)
             throw new ArgumentException("An entry needs the name of at least one header.", nameof(headerNames));
 
-        return names.ToArray();
+        foreach (var name in names)
+            ValidateHeaderName(name, nameof(headerNames));
+
+        return names;
     }
 
     private void EnsureMutable()

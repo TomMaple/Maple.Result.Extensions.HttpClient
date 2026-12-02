@@ -9,6 +9,7 @@ using Maple.Results.Extensions.HttpClient;
 | Name | Description |
 | ---- | ----------- |
 | [ErrorHttpExtensions](ErrorHttpExtensions/ErrorHttpExtensions.md) | Extension methods of [Error](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error.md) that read what this package stores about the HTTP response of an error. |
+| [HeaderMetadataCollection](HeaderMetadataCollection/HeaderMetadataCollection.md) | The headers of a response that are stored in the metadata of its error: each entry has the key of the metadata and the names of one or more headers. |
 | [HttpClientErrors](HttpClientErrors/HttpClientErrors.md) | The errors that this package creates itself, when the content of a response cannot be turned into a result. |
 | [HttpClientErrors.InvalidSuccessContent](HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md) | The error of a response with a success status code whose content is not a value of the expected type. |
 | [HttpClientErrors.UnreadableContent](HttpClientErrors/HttpClientErrors.UnreadableContent.md) | The error of a response whose content could not be read. |

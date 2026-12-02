@@ -98,7 +98,8 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 ## Features
 * **[Mapping responses](docs/guides/mapping-responses.md)** — `ToResultAsync()` and `ToResultAsync<T>()`: the value of a successful response, the error of any other status code, and the problem details body that it reads; the errors of this package for content that is not a value or cannot be read.
 * **[Custom error bodies](docs/guides/custom-error-bodies.md)** — `ToResultAsync<TError>(…)` and `ToResultAsync<T, TError>(…)` with a function that changes the error of the status code or returns its own, and `HttpErrorContext`.
-* **[Options and dependency injection](docs/guides/options-and-dependency-injection.md)** — `MapleResultHttpClientOptions` (the JSON options, `MapStatus`, `ErrorKeyNamingPolicy`, `ConfigureError`, `TimeProvider`) per call, per request or per client with `AddMapleResult`.
+* **[Options and dependency injection](docs/guides/options-and-dependency-injection.md)** — `MapleResultHttpClientOptions` (the JSON options, `MapStatus`, `ErrorKeyNamingPolicy`, `HeaderMetadata`, `ConfigureError`, `TimeProvider`) per call, per request or per client with `AddMapleResult`.
+* **[Headers of the response](docs/guides/mapping-responses.md#headers-of-the-response)** — `HeaderMetadata`: the headers that you name (e.g., a request identifier) as metadata of the error; none by default, and never one with credentials.
 * **[Retry hint](docs/guides/retry-hint.md)** — the `Retry-After` header of 408, 413, 429, 502, 503 and 504, stored in the format of the Resilience abstractions.
 * **Native AOT and trimming** — no reflection of its own; see [Native AOT](#native-aot).
 

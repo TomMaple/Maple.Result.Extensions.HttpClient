@@ -6,6 +6,7 @@ Maps an `HttpResponseMessage` of `HttpClient` to a `Result` or a `Result<T>` of 
 * Problem details (RFC 9457) read into an `Error`, as the packages of the family write them; the `errors` object of ASP.NET Core is read too.
 * The category from the status code (e.g., 404 → `NotFound`, 429 → `LimitExceeded`), and the phrase of the status code as the title.
 * The retry hint of a `Retry-After` header, in the format of Maple.Result.Extensions.Resilience.Abstractions.
+* The headers of the response that you name (e.g., a request identifier) as metadata of the error.
 * Your own error bodies with one function and one context of the response.
 * Options per call, per request or per client of `IHttpClientFactory` (`AddMapleResult`), read-only once used.
 * Native AOT and trimming compatible.

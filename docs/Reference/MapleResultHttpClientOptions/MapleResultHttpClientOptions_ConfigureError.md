@@ -2,9 +2,9 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L67" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L69" target="_blank">MapleResultHttpClientOptions.cs</a>
 
-Gets or sets a function that changes every error before it is returned, e.g., to add a correlation identifier from a header of the response.
+Gets or sets a function that changes every error before it is returned, e.g., to add the method of the request or a value that is parsed from a header of the response.
 
 ```csharp
 public Action<HttpErrorContext, ErrorBuilder>? ConfigureError { get; set; }
@@ -20,7 +20,7 @@ The function, or `null` (the default) for none.
 The value is set on a read-only instance.
 
 ## Remarks
-It runs last: after the body was mapped and after the entries of [HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md) were added, so what it sets is kept. It runs for every error that a `ToResultAsync` method returns, also for the errors of [HttpClientErrors](../HttpClientErrors/HttpClientErrors.md). An exception that it throws is not caught. It may run on a thread-pool thread, without the [SynchronizationContext](https://learn.microsoft.com/dotnet/api/system.threading.synchronizationcontext) of the caller (see [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md#remarks)).
+It runs last: after the body was mapped and after the entries of [HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md), of the retry hint and of [HeaderMetadata](MapleResultHttpClientOptions_HeaderMetadata.md) were added, so what it sets is kept. It runs for every error that a `ToResultAsync` method returns, also for the errors of [HttpClientErrors](../HttpClientErrors/HttpClientErrors.md). An exception that it throws is not caught. It may run on a thread-pool thread, without the [SynchronizationContext](https://learn.microsoft.com/dotnet/api/system.threading.synchronizationcontext) of the caller (see [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md#remarks)).
 
 ## Examples
 ```csharp
@@ -28,8 +28,10 @@ var options = new MapleResultHttpClientOptions
 {
     ConfigureError = (context, builder) =>
     {
-        if (context.Response.Headers.TryGetValues("X-Correlation-Id", out var values))
-            builder.WithMetadata("correlationId", values.First());
+        // The package stores nothing about the request; an application that wants its method adds it.
+        var method = context.Response.RequestMessage?.Method;
+        if (method is not null)
+            builder.WithMetadata("httpMethod", method.Method);
     }
 };
 ```
@@ -37,3 +39,4 @@ var options = new MapleResultHttpClientOptions
 ## See Also
 * [MapleResultHttpClientOptions](MapleResultHttpClientOptions.md)
 * [HttpErrorContext](../HttpErrorContext/HttpErrorContext.md)
+* [What every error gets](../../guides/mapping-responses.md#what-every-error-gets)

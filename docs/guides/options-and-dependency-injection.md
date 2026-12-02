@@ -18,7 +18,9 @@ How to set the options of the mapping, `MapleResultHttpClientOptions`: for one c
 | `JsonSerializerOptions` | `JsonSerializerOptions.Web` | Reads the value of a successful response and the body of an error as a type of the caller. A Native AOT application sets options with a source-generated resolver (see [Native AOT](../../README.md#native-aot)). |
 | `MapStatus` | `null` | Chooses the category of a status code; `null` from the function leaves the code to the default mapping. See [The category of a status code](mapping-responses.md#the-category-of-a-status-code). |
 | `ErrorKeyNamingPolicy` | `null` (keeps the case) | Changes the names in the keys of the `errors` object of ASP.NET Core when they become *JSON Pointers*, e.g., `JsonNamingPolicy.CamelCase`. See [The errors of ASP.NET Core](mapping-responses.md#the-errors-of-aspnet-core). |
-| `ConfigureError` | `null` | Changes every error last, e.g., to add a correlation identifier from a header. See [What every error gets](mapping-responses.md#what-every-error-gets). |
+| `HeaderMetadata` | empty | The headers of a response that are stored in the metadata of its error, e.g., a request identifier: each entry has a key and the names of one or more headers. See [Headers of the response](mapping-responses.md#headers-of-the-response). |
+| `MaxHeaderMetadataLength` | 256 | The greatest length of a value that an entry of `HeaderMetadata` stores, in characters; a longer value is cut. |
+| `ConfigureError` | `null` | Changes every error last, e.g., to add the method of the request. See [What every error gets](mapping-responses.md#what-every-error-gets). |
 | `TimeProvider` | `null` | The clock that gives the time when a response was received, from which a `Retry-After` delay counts. See [The clock](#the-clock). |
 
 `MapleResultHttpClientOptions.Default` is the read-only instance with these defaults, and `GetDefaultCategory(statusCode)` returns the default mapping of a status code.
@@ -26,7 +28,7 @@ How to set the options of the mapping, `MapleResultHttpClientOptions`: for one c
 There is no global setting that changes every call in the process: create an instance once (e.g., in a static field or with `AddMapleResult`) and reuse it.
 
 ## Read-only once used
-An instance can be changed until it is first used or `MakeReadOnly()` is called; after that, its setters throw an `InvalidOperationException`, as those of `JsonSerializerOptions` do. Its `JsonSerializerOptions` become read-only with it. A read-only instance is safe to share between threads, requests and clients.
+An instance can be changed until it is first used or `MakeReadOnly()` is called; after that, its setters throw an `InvalidOperationException`, as those of `JsonSerializerOptions` do. Its `JsonSerializerOptions` and its `HeaderMetadata` become read-only with it. A read-only instance is safe to share between threads, requests and clients.
 
 ```csharp
 private static readonly MapleResultHttpClientOptions Options = new()
@@ -104,7 +106,7 @@ app.UseHeaderPropagation();
 
 It works only inside an ASP.NET Core request. Do not forward `traceparent`, `tracestate` or `baggage` with it: `HttpClient` sends them itself.
 
-To store a header of a *response* with the error, see `ConfigureError` in [What every error gets](mapping-responses.md#what-every-error-gets).
+To store a header of a *response* with the error (e.g., the identifier that the server gave the request), see [Headers of the response](mapping-responses.md#headers-of-the-response).
 
 ## The clock
 A `Retry-After` delay (e.g., `Retry-After: 120`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the retry hint stores that moment plus the delay; see [Retry Hint](retry-hint.md). The clock that gives the moment is:

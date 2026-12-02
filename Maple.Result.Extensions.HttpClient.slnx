@@ -35,6 +35,7 @@
     <File Path="docs/guides/custom-error-bodies.md" />
     <File Path="docs/guides/mapping-responses.md" />
     <File Path="docs/guides/options-and-dependency-injection.md" />
+    <File Path="docs/guides/response-headers.md" />
     <File Path="docs/guides/retry-hint.md" />
   </Folder>
   <Folder Name="/docs/Reference/">

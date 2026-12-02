@@ -158,7 +158,7 @@ After the body was mapped (by the problem details reader or by a `mapError` func
 | `retryAfterSeconds`, `retryAfterDate` | The retry hint of a `Retry-After` header on 408, 413, 429, 502, 503 and 504. | `error.TryGetRetryAfter(out var retryAfter)` |
 | The keys of `MetadataFromHeaders` | The headers of the response that the options name, each a `string`; none by default. | `error.TryGetMetadata<string>(key, out var value)` |
 
-The retry hint is described in [Retry Hint](retry-hint.md), and the headers in [Headers of the response](#headers-of-the-response). Then `MapleResultHttpClientOptions.ConfigureError` runs, last, so what it sets is kept. It runs for every error that `ToResultAsync` returns, also for the errors of this package.
+The retry hint is described in [Retry Hint](retry-hint.md), and the headers that the options name in [Headers of the response](#headers-of-the-response); [Response Headers](response-headers.md) lists the headers that are read by default. Then `MapleResultHttpClientOptions.ConfigureError` runs, last, so what it sets is kept. It runs for every error that `ToResultAsync` returns, also for the errors of this package.
 
 Nothing about the request is stored: not its method, not its *URI* and none of its headers. An application that wants the method next to the error adds it in `ConfigureError`:
 
@@ -190,7 +190,7 @@ if (error.IsRetryable() && isIdempotent)
 The request of a response is the last one that was sent: after a redirect of 301, 302 or 303, `HttpClient` has changed a `POST` to a `GET`.
 
 ## Headers of the response
-No header of the response is stored unless the options name it. An entry of `MapleResultHttpClientOptions.MetadataFromHeaders` has the key of the metadata and the names of one or more headers:
+The package reads a few headers on its own, e.g., `Retry-After` for the retry hint; [Response Headers](response-headers.md) lists them, with their metadata keys and when they are added. Any other header of the response is stored only when the options name it. An entry of `MapleResultHttpClientOptions.MetadataFromHeaders` has the key of the metadata and the names of one or more headers:
 
 ```csharp
 var options = new MapleResultHttpClientOptions();

@@ -208,10 +208,11 @@ public sealed class MapleResultHttpClientOptions
     /// <value>The entries: each has the key of the metadata and the names of one or more headers. Empty by default.</value>
     /// <remarks>
     ///     <para>
-    ///         No header is stored unless an entry names it. An entry stores the first of its headers that has a value, as a
-    ///         <see cref="string" /> of at most <see cref="MaxHeaderMetadataLength" /> characters, on every error that is mapped from a
-    ///         response; <see cref="HeaderMetadataCollection" /> has the rules. A header that needs more than its text (e.g., a value
-    ///         that is parsed, or one that depends on the status code) is read in <see cref="ConfigureError" />.
+    ///         Apart from the headers that are read by default (e.g., <c>Retry-After</c> for the retry hint), no header is stored unless
+    ///         an entry names it. An entry stores the first of its headers that has a value, as a <see cref="string" /> of at most
+    ///         <see cref="MaxHeaderMetadataLength" /> characters, on every error that is mapped from a response;
+    ///         <see cref="HeaderMetadataCollection" /> has the rules. A header that needs more than its text (e.g., a value that is
+    ///         parsed, or one that depends on the status code) is read in <see cref="ConfigureError" />.
     ///     </para>
     ///     <para>The entries become read-only together with this instance.</para>
     /// </remarks>

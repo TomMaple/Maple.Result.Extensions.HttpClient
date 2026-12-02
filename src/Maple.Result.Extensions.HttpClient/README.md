@@ -64,6 +64,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 * [Mapping responses](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/mapping-responses.md) — the value of a successful response, the error of an error response, and the problem details that it reads
 * [Custom error bodies](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/custom-error-bodies.md) — the two styles of a `mapError` function, `HttpErrorContext`, and the thread that the functions run on
 * [Options and dependency injection](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/options-and-dependency-injection.md) — `MapleResultHttpClientOptions` per call, per request or per client with `AddMapleResult`
+* [Response headers](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/response-headers.md) — the headers that are read by default, with their metadata keys and when they are added
 * [Retry hint](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/retry-hint.md) — the `Retry-After` header as the retry hint of the error
 * [Migrating from 0.12 to 3.0](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/migration-v0.12-to-v3.md) — every breaking change, and how to update your code
 * [API reference](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/Reference/namespace.md)

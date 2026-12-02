@@ -188,6 +188,7 @@ No. It maps a response that you already have: send the request with `HttpClient`
 * [Mapping Responses](docs/guides/mapping-responses.md) — the value of a successful response, the error of an error response, and the problem details that it reads
 * [Custom Error Bodies](docs/guides/custom-error-bodies.md) — the two styles of a `mapError` function, `HttpErrorContext`, and the thread that the functions run on
 * [Options and Dependency Injection](docs/guides/options-and-dependency-injection.md) — `MapleResultHttpClientOptions` per call, per request or per client with `AddMapleResult`
+* [Response Headers](docs/guides/response-headers.md) — the headers that are read by default, with their metadata keys and when they are added
 * [Retry Hint](docs/guides/retry-hint.md) — the `Retry-After` header as the retry hint of the error
 * [Migrating from 0.12 to 3.0](docs/migration-v0.12-to-v3.md) — every breaking change, why it was made, and how to update your code
 * [Goals](docs/goals.md) — what this package aims for

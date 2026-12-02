@@ -8,7 +8,7 @@
 	1. The error that comes out is always valid: it is built with the `ErrorBuilder` of the core, and what the core rejects is dropped.
 	1. The common other shapes are read too: the `errors` object of ASP.NET Core, with its keys converted to *JSON Pointers*.
 1. No silent mistakes:
-	1. Only a failure while the content is read becomes an error; a bug in a function of the caller, a cancellation and a type without JSON metadata stay exceptions.
+	1. Only a failure of the content becomes an error (content that cannot be read, and content of a successful response that is not a value); a bug in a function of the caller, a cancellation and a type without JSON metadata stay exceptions.
 	1. The entries about the response (the status code, the retry hint) are set after the body, so a body cannot change them, and the function of the caller (`ConfigureError`) runs last.
 	1. A retry hint is read only where waiting and repeating the request is what the header means, as a hint makes any error retryable.
 1. Easy to use:

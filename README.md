@@ -177,7 +177,7 @@ A body that is not problem details can be a whole HTML page of a proxy, and the 
 A retry hint makes any error retryable for the resilience packages, so it is read only where waiting and repeating the request is what `Retry-After` means: 413, 429 and 503 by the RFCs, and 408, 502 and 504, whose errors are retryable anyway. On a 3xx code the header times a redirect, and on 409 or 412 the same request fails again. See [Retry Hint](docs/guides/retry-hint.md#why-not-on-every-status-code).
 
 ### Why does an exception of my function propagate instead of becoming an error?
-An exception of a `mapError` function, of `MapStatus` or of `ConfigureError` is a bug in the code of the caller, not a failure of the service: turned into an error, it would look like an error of the server and hide the bug. Only a failure while the content is read becomes an error (`HttpClientErrors.UnreadableContent`), as the connection can drop after the headers.
+An exception of a `mapError` function, of `MapStatus` or of `ConfigureError` is a bug in the code of the caller, not a failure of the service: turned into an error, it would look like an error of the server and hide the bug. Only a failure of the content becomes an error: content that cannot be read (`HttpClientErrors.UnreadableContent`), as the connection can drop after the headers, and content of a successful response that is not a value (`HttpClientErrors.InvalidSuccessContent`).
 
 ### Does the package send requests or dispose the response?
 No. It maps a response that you already have: send the request with `HttpClient` as usual, and dispose the response yourself (e.g., `using var response = …`). A failure before there is a response (e.g., no connection) stays the exception of `HttpClient`.

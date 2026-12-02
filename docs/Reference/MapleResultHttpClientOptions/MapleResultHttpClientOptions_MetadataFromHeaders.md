@@ -18,7 +18,7 @@ The entries: each has the key of the metadata and the names of one or more heade
 ## Remarks
 No header is stored unless an entry names it. An entry stores the first of its headers that has a value, as a [String](https://learn.microsoft.com/dotnet/api/system.string) of at most [MaxHeaderMetadataLength](MapleResultHttpClientOptions_MaxHeaderMetadataLength.md) characters, on every error that is mapped from a response; [HeaderMetadataCollection](../HeaderMetadataCollection/HeaderMetadataCollection.md#remarks) has the rules. A header that needs more than its text (e.g., a value that is parsed, or one that depends on the status code) is read in [ConfigureError](MapleResultHttpClientOptions_ConfigureError.md).
 
-The entries become read-only together with this instance: [Add(String, String[])](../HeaderMetadataCollection/HeaderMetadataCollection_Add.md) then throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). The entries of [Default](MapleResultHttpClientOptions_Default.md) cannot be changed.
+The entries become read-only together with this instance: [Add(String, IEnumerable&lt;String&gt;)](../HeaderMetadataCollection/HeaderMetadataCollection_Add.md) then throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). The entries of [Default](MapleResultHttpClientOptions_Default.md) cannot be changed.
 
 ## Examples
 ```csharp

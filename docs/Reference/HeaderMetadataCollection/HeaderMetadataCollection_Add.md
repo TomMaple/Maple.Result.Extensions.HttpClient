@@ -1,4 +1,4 @@
-# HeaderMetadataCollection.Add(String, String[]) Method
+# HeaderMetadataCollection.Add(String, IEnumerable&lt;String&gt;) Method
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
@@ -7,15 +7,15 @@ Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/
 Adds an entry: the first of the headers that a response has is stored in the metadata of its error under the key.
 
 ```csharp
-public void Add(string key, params string[] headerNames);
+public void Add(string key, params IEnumerable<string> headerNames);
 ```
 
 ### Parameters
 #### `key` [String](https://learn.microsoft.com/dotnet/api/system.string)
 The key of the metadata, in the style of the other keys (camel case, e.g., `requestId`). The keys ignore the case.
 
-#### `headerNames` [String](https://learn.microsoft.com/dotnet/api/system.string)[]
-The names of the headers, e.g., `X-Request-ID`, in the order in which they are looked up; the names ignore the case. Several entries can name the same header.
+#### `headerNames` [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)&lt;[String](https://learn.microsoft.com/dotnet/api/system.string)&gt;
+The names of the headers, e.g., `X-Request-ID`, in the order in which they are looked up; the names ignore the case. Several entries can name the same header. The names are given one by one or as a collection, which is read once and copied.
 
 ### Exceptions
 #### [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception)
@@ -34,12 +34,18 @@ The options of the collection are read-only.
 ## Remarks
 A mistake in the configuration is reported here, when the application starts, and not when a response is mapped. A header that carries credentials is never stored, as the metadata of an error is logged and written into problem details that other services read.
 
-The names are copied: a change of the array afterwards does not change the entry. See [HeaderMetadataCollection](HeaderMetadataCollection.md#remarks) for how a value is read.
+The names are copied: a change of the collection afterwards does not change the entry. See [HeaderMetadataCollection](HeaderMetadataCollection.md#remarks) for how a value is read.
 
 ## Examples
 ```csharp
 services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
     .AddMapleResult(options => options.MetadataFromHeaders.Add("requestId", "X-Request-ID", "Request-Id"));
+```
+
+```csharp
+// The names can come from a collection, e.g., from the settings of the application.
+IReadOnlyList<string> headerNames = settings.RequestIdHeaders;
+options.MetadataFromHeaders.Add("requestId", headerNames);
 ```
 
 ## See Also

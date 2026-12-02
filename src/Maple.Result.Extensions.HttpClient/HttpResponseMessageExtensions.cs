@@ -31,7 +31,8 @@ namespace Maple.Results.Extensions.HttpClient;
 ///     </para>
 ///     <para>
 ///         The methods map a response that the caller already has: they do not send a request, and they do not dispose the response.
-///         Only a failure while the content is read becomes an error (<see cref="HttpClientErrors.UnreadableContent" />). A failure
+///         Only a failure of the content becomes an error: content that cannot be read (<see cref="HttpClientErrors.UnreadableContent" />),
+///         and content of a successful response that is not a value (<see cref="HttpClientErrors.InvalidSuccessContent" />). A failure
 ///         before there is a response (e.g., no connection) stays the exception of <see cref="System.Net.Http.HttpClient" />, and a
 ///         cancellation always stays an <see cref="OperationCanceledException" />.
 ///     </para>

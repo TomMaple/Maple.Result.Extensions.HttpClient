@@ -48,7 +48,7 @@ A status code from 200 to 299 is a success.
 A successful result always has a value. When the response has no content, or its content is the *JSON* value `null` or cannot be read as a `T`, the result is the error [`InvalidSuccessContent`](#the-errors-of-this-package) of the category `Failure`.
 
 ## An error response
-Any other status code (1xx, 3xx, 4xx, 5xx) is an error. Before its body is read, the error of the status code is:
+Any other status code (1xx, 3xx, 4xx, 5xx, and an invalid code outside 100–599) is an error. Before its body is read, the error of the status code is:
 
 * **Category:** the one of the status code; see [The category of a status code](#the-category-of-a-status-code).
 * **Type:** `about:blank` (`ErrorUri.None`).
@@ -186,10 +186,10 @@ if (error.TypeUri == HttpClientErrors.UnreadableContent.Uri)
 | `InvalidSuccessContent`: “The HTTP response content could not be deserialized.” | A success status code, but the content is empty, the *JSON* value `null`, or not a `T`. | `Failure` | `exceptionType` when deserialization threw |
 | `UnreadableContent`: “The HTTP response content could not be read.” | The status code and the headers arrived, but reading the content failed (e.g., `HttpIOException` with `ResponseEnded` when the connection drops), for any status code. | `Unavailable` (transient) | `exceptionType`, and `httpRequestError` (e.g., `ResponseEnded`) |
 
-The message of the exception is the detail of the error.
+The detail of the error is the message of the exception; for a response without content or with the *JSON* value `null`, it says which.
 
 ## Exceptions
-Only a failure while the content is read becomes an error. These are not caught:
+Only a failure of the content becomes an error (see [The errors of this package](#the-errors-of-this-package)). These are not caught:
 
 * `ArgumentNullException`: the response or a `mapError` function is `null`.
 * `OperationCanceledException`: the `cancellationToken` was canceled; a cancellation is never turned into an error.

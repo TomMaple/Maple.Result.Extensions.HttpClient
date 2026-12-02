@@ -38,7 +38,7 @@ public sealed class MapleResultHttpClientOptions
 {
     #region consts
 
-    private const int DefaultMaxHeaderMetadataLength = 256;
+    private const int DefaultMaxHeaderMetadataLength = 1024;
 
     private const string ReadOnlyMessage =
         "The options are read-only, because they were used or MakeReadOnly was called; create a new instance to change a setting.";
@@ -179,7 +179,7 @@ public sealed class MapleResultHttpClientOptions
     ///     Gets or sets the greatest length of a value that an entry of <see cref="MetadataFromHeaders" /> stores, in characters
     ///     (<see cref="char" /> values); a longer value is cut.
     /// </summary>
-    /// <value>The length; the default is 256.</value>
+    /// <value>The length; the default is 1024.</value>
     /// <remarks>
     ///     A header of a response is not trusted, and the metadata of an error is logged and written into problem details: the limit
     ///     keeps a server from filling them. The headers of one response are limited by the handler too

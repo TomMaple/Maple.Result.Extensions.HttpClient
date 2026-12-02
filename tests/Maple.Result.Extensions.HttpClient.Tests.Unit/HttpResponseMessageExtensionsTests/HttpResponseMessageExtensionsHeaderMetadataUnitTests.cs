@@ -435,7 +435,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
     public async Task ToResultAsync_ValueOfTheDefaultMaximumLength_StoresAllOfIt()
     {
         // Arrange
-        var headerValue = new string('a', 256);
+        var headerValue = new string('a', 1024);
         using var response = CreateResponse(HeaderName, headerValue);
         var options = CreateOptions(Key, HeaderName);
 
@@ -448,10 +448,10 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsync_ValueLongerThanTheDefaultMaximumLength_CutsItTo256Characters()
+    public async Task ToResultAsync_ValueLongerThanTheDefaultMaximumLength_CutsItTo1024Characters()
     {
         // Arrange
-        var headerValue = new string('a', 256) + "bcd";
+        var headerValue = new string('a', 1024) + "bcd";
         using var response = CreateResponse(HeaderName, headerValue);
         var options = CreateOptions(Key, HeaderName);
 
@@ -460,7 +460,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
 
         // Assert
         error.TryGetMetadata<string>(Key, out var value).ShouldBeTrue();
-        value.ShouldBe(new string('a', 256));
+        value.ShouldBe(new string('a', 1024));
     }
 
     [Theory]
@@ -586,7 +586,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         // Assert
         error.TryGetMetadata<string>(Key, out var value).ShouldBeTrue();
         value.ShouldNotBeNull();
-        value.Length.ShouldBe(256);
+        value.Length.ShouldBe(1024);
     }
 
     #endregion

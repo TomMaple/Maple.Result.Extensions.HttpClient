@@ -31,7 +31,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.ConfigureError.ShouldBeNull();
         sut.TimeProvider.ShouldBeNull();
         sut.MetadataFromHeaders.ShouldBeEmpty();
-        sut.MaxHeaderMetadataLength.ShouldBe(256);
+        sut.MaxHeaderMetadataLength.ShouldBe(1024);
     }
 
     #endregion
@@ -95,7 +95,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.ConfigureError.ShouldBeNull();
         sut.TimeProvider.ShouldBeNull();
         sut.MetadataFromHeaders.ShouldBeEmpty();
-        sut.MaxHeaderMetadataLength.ShouldBe(256);
+        sut.MaxHeaderMetadataLength.ShouldBe(1024);
     }
 
     // The default instance is shared by every call without options, so it cannot be changed.
@@ -532,7 +532,7 @@ public class MapleResultHttpClientOptionsUnitTests
 
         // Assert
         exception.ShouldBeOfType<ArgumentOutOfRangeException>();
-        sut.MaxHeaderMetadataLength.ShouldBe(256);
+        sut.MaxHeaderMetadataLength.ShouldBe(1024);
     }
 
     [Fact]
@@ -547,7 +547,7 @@ public class MapleResultHttpClientOptionsUnitTests
 
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();
-        sut.MaxHeaderMetadataLength.ShouldBe(256);
+        sut.MaxHeaderMetadataLength.ShouldBe(1024);
     }
 
     #endregion

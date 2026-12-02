@@ -61,9 +61,10 @@ public sealed class MapleResultHttpClientOptions
     /// <value>The function, or <see langword="null" /> (the default) for none.</value>
     /// <remarks>
     ///     It runs last: after the body was mapped and after the entries of <see cref="HttpErrorMetadataKeys" />, of the retry hint and
-    ///     of <see cref="HeaderMetadata" /> were added, so what it sets is kept. It runs for every error that a <c>ToResultAsync</c> method returns, also for the errors of
-    ///     <see cref="HttpClientErrors" />. An exception that it throws is not caught. It may run on a thread-pool thread, without the
-    ///     <see cref="System.Threading.SynchronizationContext" /> of the caller (see <see cref="HttpResponseMessageExtensions" />).
+    ///     of <see cref="MetadataFromHeaders" /> were added, so what it sets is kept. It runs for every error that a
+    ///     <c>ToResultAsync</c> method returns, also for the errors of <see cref="HttpClientErrors" />. An exception that it throws is
+    ///     not caught. It may run on a thread-pool thread, without the <see cref="System.Threading.SynchronizationContext" /> of the
+    ///     caller (see <see cref="HttpResponseMessageExtensions" />).
     /// </remarks>
     /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
     public Action<HttpErrorContext, ErrorBuilder>? ConfigureError
@@ -110,22 +111,6 @@ public sealed class MapleResultHttpClientOptions
             field = value;
         }
     }
-
-    /// <summary>
-    ///     Gets the headers of a response that are stored in the metadata of its error, e.g., the identifier that the server gave the
-    ///     request.
-    /// </summary>
-    /// <value>The entries: each has the key of the metadata and the names of one or more headers. Empty by default.</value>
-    /// <remarks>
-    ///     <para>
-    ///         No header is stored unless an entry names it. An entry stores the first of its headers that has a value, as a
-    ///         <see cref="string" /> of at most <see cref="MaxHeaderMetadataLength" /> characters, on every error that is mapped from a
-    ///         response; <see cref="HeaderMetadataCollection" /> has the rules. A header that needs more than its text (e.g., a value
-    ///         that is parsed, or one that depends on the status code) is read in <see cref="ConfigureError" />.
-    ///     </para>
-    ///     <para>The entries become read-only together with this instance.</para>
-    /// </remarks>
-    public HeaderMetadataCollection HeaderMetadata { get; } = new();
 
     /// <summary>
     ///     Gets or sets the options that read the content of a response as <i>JSON</i>: the value of a successful result and the body of
@@ -191,7 +176,7 @@ public sealed class MapleResultHttpClientOptions
     }
 
     /// <summary>
-    ///     Gets or sets the greatest length of a value that an entry of <see cref="HeaderMetadata" /> stores, in characters
+    ///     Gets or sets the greatest length of a value that an entry of <see cref="MetadataFromHeaders" /> stores, in characters
     ///     (<see cref="char" /> values); a longer value is cut.
     /// </summary>
     /// <value>The length; the default is 256.</value>
@@ -214,6 +199,22 @@ public sealed class MapleResultHttpClientOptions
             field = value;
         }
     } = DefaultMaxHeaderMetadataLength;
+
+    /// <summary>
+    ///     Gets the headers of a response that are stored in the metadata of its error, e.g., the identifier that the server gave the
+    ///     request.
+    /// </summary>
+    /// <value>The entries: each has the key of the metadata and the names of one or more headers. Empty by default.</value>
+    /// <remarks>
+    ///     <para>
+    ///         No header is stored unless an entry names it. An entry stores the first of its headers that has a value, as a
+    ///         <see cref="string" /> of at most <see cref="MaxHeaderMetadataLength" /> characters, on every error that is mapped from a
+    ///         response; <see cref="HeaderMetadataCollection" /> has the rules. A header that needs more than its text (e.g., a value
+    ///         that is parsed, or one that depends on the status code) is read in <see cref="ConfigureError" />.
+    ///     </para>
+    ///     <para>The entries become read-only together with this instance.</para>
+    /// </remarks>
+    public HeaderMetadataCollection MetadataFromHeaders { get; } = new();
 
     /// <summary>
     ///     Gets the key under which an instance is stored in the options of a request (<see cref="HttpRequestMessage.Options" />), for the
@@ -307,7 +308,7 @@ public sealed class MapleResultHttpClientOptions
     ///     Makes the instance read-only, so that it can be shared safely; calling it again does nothing.
     /// </summary>
     /// <remarks>
-    ///     The <see cref="JsonSerializerOptions" /> and the <see cref="HeaderMetadata" /> become read-only too. A <c>ToResultAsync</c>
+    ///     The <see cref="JsonSerializerOptions" /> and the <see cref="MetadataFromHeaders" /> become read-only too. A <c>ToResultAsync</c>
     ///     method calls this for the options that it uses.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
@@ -320,7 +321,7 @@ public sealed class MapleResultHttpClientOptions
             return;
 
         MakeJsonSerializerOptionsReadOnly(JsonSerializerOptions);
-        HeaderMetadata.MakeReadOnly();
+        MetadataFromHeaders.MakeReadOnly();
         _isReadOnly = true;
     }
 

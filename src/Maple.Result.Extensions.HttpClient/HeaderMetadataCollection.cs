@@ -25,7 +25,7 @@ namespace Maple.Results.Extensions.HttpClient;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         It is the <see cref="MapleResultHttpClientOptions.HeaderMetadata" /> of the options and is empty by default: a header is
+///         It is the <see cref="MapleResultHttpClientOptions.MetadataFromHeaders" /> of the options and is empty by default: a header is
 ///         stored only because an entry names it. There is no setting for all headers, and the headers of the request are never read.
 ///         An entry is read on every error that is mapped from a response, also on the errors of <see cref="HttpClientErrors" />.
 ///     </para>

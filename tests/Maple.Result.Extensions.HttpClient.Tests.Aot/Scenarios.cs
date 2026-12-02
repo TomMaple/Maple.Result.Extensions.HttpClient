@@ -165,7 +165,7 @@ internal static class Scenarios
         // Arrange
         using var response = ResponseFactory.Create(HttpStatusCode.InternalServerError);
         response.Headers.TryAddWithoutValidation("Request-Id", " 8f4a2c1e\t ");
-        var options = new MapleResultHttpClientOptions { HeaderMetadata = { { "requestId", "X-Request-ID", "Request-Id" } } };
+        var options = new MapleResultHttpClientOptions { MetadataFromHeaders = { { "requestId", "X-Request-ID", "Request-Id" } } };
 
         // Act
         var result = await response.ToResultAsync(options);

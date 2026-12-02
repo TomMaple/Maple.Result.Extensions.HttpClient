@@ -147,7 +147,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         response.Headers.TryAddWithoutValidation("x-ms-error-code", "ResourceNotFound");
         var options = new MapleResultHttpClientOptions
         {
-            HeaderMetadata =
+            MetadataFromHeaders =
             {
                 { "requestId", "X-Request-ID", "Request-Id" },
                 { "correlationId", "X-Correlation-ID", "Correlation-ID" },
@@ -792,7 +792,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
     private static MapleResultHttpClientOptions CreateOptions(string key, params string[] headerNames)
     {
         var options = new MapleResultHttpClientOptions();
-        options.HeaderMetadata.Add(key, headerNames);
+        options.MetadataFromHeaders.Add(key, headerNames);
 
         return options;
     }

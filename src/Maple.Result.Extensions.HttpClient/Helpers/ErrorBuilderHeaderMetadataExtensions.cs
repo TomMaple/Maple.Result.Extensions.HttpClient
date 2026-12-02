@@ -24,13 +24,13 @@ internal static class ErrorBuilderHeaderMetadataExtensions
     extension(ErrorBuilder builder)
     {
         /// <summary>
-        ///     Sets an entry for every entry of <see cref="MapleResultHttpClientOptions.HeaderMetadata" /> that the
+        ///     Sets an entry for every entry of <see cref="MapleResultHttpClientOptions.MetadataFromHeaders" /> that the
         ///     <paramref name="response" /> has a header for; an entry with the same key (in any case) is replaced. A header that is
         ///     missing or has no value leaves the metadata as it is.
         /// </summary>
         internal ErrorBuilder WithHeaderMetadata(HttpResponseMessage response, MapleResultHttpClientOptions options)
         {
-            var entries = options.HeaderMetadata;
+            var entries = options.MetadataFromHeaders;
             var maxLength = options.MaxHeaderMetadataLength;
 
             for (var index = 0; index < entries.Count; index++)

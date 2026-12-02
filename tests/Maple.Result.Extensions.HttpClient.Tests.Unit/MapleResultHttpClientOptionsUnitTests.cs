@@ -30,7 +30,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.ErrorKeyNamingPolicy.ShouldBeNull();
         sut.ConfigureError.ShouldBeNull();
         sut.TimeProvider.ShouldBeNull();
-        sut.HeaderMetadata.ShouldBeEmpty();
+        sut.MetadataFromHeaders.ShouldBeEmpty();
         sut.MaxHeaderMetadataLength.ShouldBe(256);
     }
 
@@ -94,7 +94,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.ErrorKeyNamingPolicy.ShouldBeNull();
         sut.ConfigureError.ShouldBeNull();
         sut.TimeProvider.ShouldBeNull();
-        sut.HeaderMetadata.ShouldBeEmpty();
+        sut.MetadataFromHeaders.ShouldBeEmpty();
         sut.MaxHeaderMetadataLength.ShouldBe(256);
     }
 
@@ -323,91 +323,6 @@ public class MapleResultHttpClientOptionsUnitTests
 
     #endregion
 
-    #region HeaderMetadata
-
-    [Fact]
-    public void HeaderMetadata_ReadTwice_IsTheSameInstance()
-    {
-        // Arrange
-        var sut = new MapleResultHttpClientOptions();
-
-        // Act
-        var first = sut.HeaderMetadata;
-        var second = sut.HeaderMetadata;
-
-        // Assert
-        second.ShouldBeSameAs(first);
-    }
-
-    [Fact]
-    public void HeaderMetadata_TwoInstancesOfTheOptions_HaveTheirOwnEntries()
-    {
-        // Arrange
-        var other = new MapleResultHttpClientOptions();
-        var sut = new MapleResultHttpClientOptions();
-
-        // Act
-        sut.HeaderMetadata.Add("requestId", "X-Request-ID");
-
-        // Assert
-        sut.HeaderMetadata.Count.ShouldBe(1);
-        other.HeaderMetadata.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void HeaderMetadata_CollectionInitializer_AddsTheEntries()
-    {
-        // Act
-        var sut = new MapleResultHttpClientOptions
-        {
-            HeaderMetadata =
-            {
-                { "requestId", "X-Request-ID", "Request-Id" },
-                { "correlationId", "X-Correlation-ID" }
-            }
-        };
-
-        // Assert
-        var keys = sut.HeaderMetadata
-            .Select(entry => entry.Key)
-            .ToList();
-
-        keys.ShouldBe(["requestId", "correlationId"]);
-    }
-
-    [Fact]
-    public void HeaderMetadata_AddOnReadOnlyOptions_ThrowsInvalidOperationException()
-    {
-        // Arrange
-        var sut = new MapleResultHttpClientOptions();
-        sut.HeaderMetadata.Add("requestId", "X-Request-ID");
-        sut.MakeReadOnly();
-
-        // Act
-        var exception = Record.Exception(() => sut.HeaderMetadata.Add("correlationId", "X-Correlation-ID"));
-
-        // Assert
-        exception.ShouldBeOfType<InvalidOperationException>();
-        sut.HeaderMetadata.Count.ShouldBe(1);
-    }
-
-    // The default instance is shared by every call without options, so no header can be added to it.
-    [Fact]
-    public void HeaderMetadata_AddOnTheDefault_ThrowsInvalidOperationException()
-    {
-        // Arrange
-        var sut = MapleResultHttpClientOptions.Default;
-
-        // Act
-        var exception = Record.Exception(() => sut.HeaderMetadata.Add("requestId", "X-Request-ID"));
-
-        // Assert
-        exception.ShouldBeOfType<InvalidOperationException>();
-        sut.HeaderMetadata.ShouldBeEmpty();
-    }
-
-    #endregion
-
     #region JsonSerializerOptions
 
     [Fact]
@@ -485,7 +400,7 @@ public class MapleResultHttpClientOptionsUnitTests
             ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase,
             ConfigureError = configureError,
             MaxHeaderMetadataLength = 64,
-            HeaderMetadata = { { "requestId", "X-Request-ID" } }
+            MetadataFromHeaders = { { "requestId", "X-Request-ID" } }
         };
 
         // Act
@@ -497,7 +412,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.ErrorKeyNamingPolicy.ShouldBeSameAs(JsonNamingPolicy.CamelCase);
         sut.ConfigureError.ShouldBeSameAs(configureError);
         sut.MaxHeaderMetadataLength.ShouldBe(64);
-        var entry = sut.HeaderMetadata.ShouldHaveSingleItem();
+        var entry = sut.MetadataFromHeaders.ShouldHaveSingleItem();
         entry.Key.ShouldBe("requestId");
     }
 
@@ -633,6 +548,91 @@ public class MapleResultHttpClientOptionsUnitTests
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();
         sut.MaxHeaderMetadataLength.ShouldBe(256);
+    }
+
+    #endregion
+
+    #region MetadataFromHeaders
+
+    [Fact]
+    public void MetadataFromHeaders_ReadTwice_IsTheSameInstance()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        var first = sut.MetadataFromHeaders;
+        var second = sut.MetadataFromHeaders;
+
+        // Assert
+        second.ShouldBeSameAs(first);
+    }
+
+    [Fact]
+    public void MetadataFromHeaders_TwoInstancesOfTheOptions_HaveTheirOwnEntries()
+    {
+        // Arrange
+        var other = new MapleResultHttpClientOptions();
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.MetadataFromHeaders.Add("requestId", "X-Request-ID");
+
+        // Assert
+        sut.MetadataFromHeaders.Count.ShouldBe(1);
+        other.MetadataFromHeaders.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MetadataFromHeaders_CollectionInitializer_AddsTheEntries()
+    {
+        // Act
+        var sut = new MapleResultHttpClientOptions
+        {
+            MetadataFromHeaders =
+            {
+                { "requestId", "X-Request-ID", "Request-Id" },
+                { "correlationId", "X-Correlation-ID" }
+            }
+        };
+
+        // Assert
+        var keys = sut.MetadataFromHeaders
+            .Select(entry => entry.Key)
+            .ToList();
+
+        keys.ShouldBe(["requestId", "correlationId"]);
+    }
+
+    [Fact]
+    public void MetadataFromHeaders_AddOnReadOnlyOptions_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        sut.MetadataFromHeaders.Add("requestId", "X-Request-ID");
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.MetadataFromHeaders.Add("correlationId", "X-Correlation-ID"));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.MetadataFromHeaders.Count.ShouldBe(1);
+    }
+
+    // The default instance is shared by every call without options, so no header can be added to it.
+    [Fact]
+    public void MetadataFromHeaders_AddOnTheDefault_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = MapleResultHttpClientOptions.Default;
+
+        // Act
+        var exception = Record.Exception(() => sut.MetadataFromHeaders.Add("requestId", "X-Request-ID"));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.MetadataFromHeaders.ShouldBeEmpty();
     }
 
     #endregion

@@ -38,6 +38,8 @@ public sealed class MapleResultHttpClientOptions
 {
     #region consts
 
+    private const int DefaultMaxHeaderMetadataLength = 256;
+
     private const string ReadOnlyMessage =
         "The options are read-only, because they were used or MakeReadOnly was called; create a new instance to change a setting.";
 
@@ -53,13 +55,13 @@ public sealed class MapleResultHttpClientOptions
     private volatile bool _isReadOnly;
 
     /// <summary>
-    ///     Gets or sets a function that changes every error before it is returned, e.g., to add a correlation identifier from a header
-    ///     of the response.
+    ///     Gets or sets a function that changes every error before it is returned, e.g., to add the method of the request or a value
+    ///     that is parsed from a header of the response.
     /// </summary>
     /// <value>The function, or <see langword="null" /> (the default) for none.</value>
     /// <remarks>
-    ///     It runs last: after the body was mapped and after the entries of <see cref="HttpErrorMetadataKeys" /> were added, so what it
-    ///     sets is kept. It runs for every error that a <c>ToResultAsync</c> method returns, also for the errors of
+    ///     It runs last: after the body was mapped and after the entries of <see cref="HttpErrorMetadataKeys" />, of the retry hint and
+    ///     of <see cref="HeaderMetadata" /> were added, so what it sets is kept. It runs for every error that a <c>ToResultAsync</c> method returns, also for the errors of
     ///     <see cref="HttpClientErrors" />. An exception that it throws is not caught. It may run on a thread-pool thread, without the
     ///     <see cref="System.Threading.SynchronizationContext" /> of the caller (see <see cref="HttpResponseMessageExtensions" />).
     /// </remarks>
@@ -108,6 +110,22 @@ public sealed class MapleResultHttpClientOptions
             field = value;
         }
     }
+
+    /// <summary>
+    ///     Gets the headers of a response that are stored in the metadata of its error, e.g., the identifier that the server gave the
+    ///     request.
+    /// </summary>
+    /// <value>The entries: each has the key of the metadata and the names of one or more headers. Empty by default.</value>
+    /// <remarks>
+    ///     <para>
+    ///         No header is stored unless an entry names it. An entry stores the first of its headers that has a value, as a
+    ///         <see cref="string" /> of at most <see cref="MaxHeaderMetadataLength" /> characters, on every error that is mapped from a
+    ///         response; <see cref="HeaderMetadataCollection" /> has the rules. A header that needs more than its text (e.g., a value
+    ///         that is parsed, or one that depends on the status code) is read in <see cref="ConfigureError" />.
+    ///     </para>
+    ///     <para>The entries become read-only together with this instance.</para>
+    /// </remarks>
+    public HeaderMetadataCollection HeaderMetadata { get; } = new();
 
     /// <summary>
     ///     Gets or sets the options that read the content of a response as <i>JSON</i>: the value of a successful result and the body of
@@ -171,6 +189,31 @@ public sealed class MapleResultHttpClientOptions
             field = value;
         }
     }
+
+    /// <summary>
+    ///     Gets or sets the greatest length of a value that an entry of <see cref="HeaderMetadata" /> stores, in characters
+    ///     (<see cref="char" /> values); a longer value is cut.
+    /// </summary>
+    /// <value>The length; the default is 256.</value>
+    /// <remarks>
+    ///     A header of a response is not trusted, and the metadata of an error is logged and written into problem details: the limit
+    ///     keeps a server from filling them. The headers of one response are limited by the handler too
+    ///     (<see cref="System.Net.Http.SocketsHttpHandler.MaxResponseHeadersLength" />, 64 KB by default). A cut does not split a surrogate pair, and
+    ///     white space that it leaves at the end is trimmed.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">If the value is zero or negative.</exception>
+    /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
+    public int MaxHeaderMetadataLength
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
+            EnsureMutable();
+
+            field = value;
+        }
+    } = DefaultMaxHeaderMetadataLength;
 
     /// <summary>
     ///     Gets the key under which an instance is stored in the options of a request (<see cref="HttpRequestMessage.Options" />), for the
@@ -264,8 +307,8 @@ public sealed class MapleResultHttpClientOptions
     ///     Makes the instance read-only, so that it can be shared safely; calling it again does nothing.
     /// </summary>
     /// <remarks>
-    ///     The <see cref="JsonSerializerOptions" /> become read-only too. A <c>ToResultAsync</c> method calls this for the options that
-    ///     it uses.
+    ///     The <see cref="JsonSerializerOptions" /> and the <see cref="HeaderMetadata" /> become read-only too. A <c>ToResultAsync</c>
+    ///     method calls this for the options that it uses.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
     ///     If the <see cref="JsonSerializerOptions" /> have no <see cref="System.Text.Json.JsonSerializerOptions.TypeInfoResolver" /> and
@@ -277,6 +320,7 @@ public sealed class MapleResultHttpClientOptions
             return;
 
         MakeJsonSerializerOptionsReadOnly(JsonSerializerOptions);
+        HeaderMetadata.MakeReadOnly();
         _isReadOnly = true;
     }
 

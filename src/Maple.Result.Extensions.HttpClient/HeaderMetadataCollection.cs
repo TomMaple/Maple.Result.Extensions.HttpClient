@@ -14,7 +14,6 @@ using System.Buffers;
 using System.Collections;
 using System.Collections.Frozen;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Net.Http;
 
@@ -194,15 +193,9 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
             throw new InvalidOperationException(ReadOnlyMessage);
     }
 
-    private static bool IsFieldName([NotNullWhen(true)] string? name)
-    {
-        return !string.IsNullOrEmpty(name)
-               && !name.AsSpan().ContainsAnyExcept(FieldNameCharacters);
-    }
-
     private static void ValidateHeaderName(string? headerName, string parameterName)
     {
-        if (!IsFieldName(headerName))
+        if (string.IsNullOrEmpty(headerName) || headerName.AsSpan().ContainsAnyExcept(FieldNameCharacters))
         {
             throw new ArgumentException(
                 $"‘{headerName}’ is not the name of a header. A name is a token (RFC 9110, section 5.1), e.g., ‘X-Request-ID’: "

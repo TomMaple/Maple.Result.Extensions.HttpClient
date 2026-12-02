@@ -45,6 +45,12 @@
     <File Path="docs/Reference/ErrorHttpExtensions/ErrorHttpExtensions.md" />
     <File Path="docs/Reference/ErrorHttpExtensions/ErrorHttpExtensions_TryGetHttpStatusCode.md" />
   </Folder>
+  <Folder Name="/docs/Reference/HeaderMetadataCollection/">
+    <File Path="docs/Reference/HeaderMetadataCollection/HeaderMetadataCollection.md" />
+    <File Path="docs/Reference/HeaderMetadataCollection/HeaderMetadataCollection_Add.md" />
+    <File Path="docs/Reference/HeaderMetadataCollection/HeaderMetadataCollection_Count.md" />
+    <File Path="docs/Reference/HeaderMetadataCollection/HeaderMetadataCollection_GetEnumerator.md" />
+  </Folder>
   <Folder Name="/docs/Reference/HttpClientErrors/">
     <File Path="docs/Reference/HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md" />
     <File Path="docs/Reference/HttpClientErrors/HttpClientErrors.UnreadableContent.md" />
@@ -73,9 +79,11 @@
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_ErrorKeyNamingPolicy.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_GetDefaultCategory.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_HeaderMetadata.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_JsonSerializerOptions.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MakeReadOnly.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxHeaderMetadataLength.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_RequestOptionsKey.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_TimeProvider.md" />
   </Folder>

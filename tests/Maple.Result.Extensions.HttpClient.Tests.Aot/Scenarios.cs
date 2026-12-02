@@ -47,6 +47,7 @@ internal static class Scenarios
             new Scenario("Reads the options of a client of IHttpClientFactory (AddMapleResult)", ReadClientOptionsAsync),
             new Scenario("Stores a Retry-After delay as the retry hint that TryGetRetryAfter reads", ReadRetryAfterDelayAsync),
             new Scenario("Stores a Retry-After date as the retry hint that TryGetRetryAfter reads", ReadRetryAfterDateAsync),
+            new Scenario("Stores a header that the options name in the metadata of the error", ReadHeaderMetadataAsync),
             new Scenario("Returns InvalidSuccessContent for a body that is not a T", ReadInvalidSuccessValueAsync),
             new Scenario("Returns UnreadableContent when the content cannot be read", ReadUnreadableContentAsync),
             new Scenario("Throws NotSupportedException for a T without metadata", ReadValueWithoutMetadataAsync),
@@ -157,6 +158,22 @@ internal static class Scenarios
         Expect.True(error.TryGetRetryAfter(out var retryAfter));
         Expect.Equal(TimeSpan.FromSeconds(120), retryAfter.Delay);
         Expect.True(retryAfter.RetryAt >= before.AddSeconds(120));
+    }
+
+    private static async Task ReadHeaderMetadataAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.InternalServerError);
+        response.Headers.TryAddWithoutValidation("Request-Id", " 8f4a2c1e\t ");
+        var options = new MapleResultHttpClientOptions { HeaderMetadata = { { "requestId", "X-Request-ID", "Request-Id" } } };
+
+        // Act
+        var result = await response.ToResultAsync(options);
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.True(error.TryGetMetadata<string>("requestId", out var requestId));
+        Expect.Equal("8f4a2c1e", requestId);
     }
 
     private static async Task ReadInvalidSuccessValueAsync()

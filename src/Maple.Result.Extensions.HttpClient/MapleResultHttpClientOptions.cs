@@ -182,9 +182,10 @@ public sealed class MapleResultHttpClientOptions
     /// <value>The length; the default is 1024.</value>
     /// <remarks>
     ///     A header of a response is not trusted, and the metadata of an error is logged and written into problem details: the limit
-    ///     keeps a server from filling them. The headers of one response are limited by the handler too
-    ///     (<see cref="System.Net.Http.SocketsHttpHandler.MaxResponseHeadersLength" />, 64 KB by default). A cut does not split a surrogate pair, and
-    ///     white space that it leaves at the end is trimmed.
+    ///     keeps a server from filling them. The default is 1024 characters, which holds an identifier and also a longer header that an
+    ///     application stores as text, e.g., a challenge of <c>WWW-Authenticate</c> or a <c>Link</c>. The headers of one response are
+    ///     limited by the handler too (<see cref="System.Net.Http.SocketsHttpHandler.MaxResponseHeadersLength" />, 64 KB by default). A
+    ///     cut does not split a surrogate pair, and white space that it leaves at the end is trimmed.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">If the value is zero or negative.</exception>
     /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>

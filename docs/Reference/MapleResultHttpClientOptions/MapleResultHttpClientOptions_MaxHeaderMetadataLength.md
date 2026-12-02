@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L191" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L192" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Gets or sets the greatest length of a value that an entry of [MetadataFromHeaders](MapleResultHttpClientOptions_MetadataFromHeaders.md) stores, in characters (`char` values); a longer value is cut.
 
@@ -23,7 +23,7 @@ The value is zero or negative.
 The value is set on a read-only instance.
 
 ## Remarks
-A header of a response is not trusted, and the metadata of an error is logged and written into problem details: the limit keeps a server from filling them. The headers of one response are limited by the handler too ([SocketsHttpHandler.MaxResponseHeadersLength](https://learn.microsoft.com/dotnet/api/system.net.http.socketshttphandler.maxresponseheaderslength), 64 KB by default). A cut does not split a surrogate pair, and white space that it leaves at the end is trimmed.
+A header of a response is not trusted, and the metadata of an error is logged and written into problem details: the limit keeps a server from filling them. The default is 1024 characters, which holds an identifier and also a longer header that an application stores as text, e.g., a challenge of `WWW-Authenticate` or a `Link`. The headers of one response are limited by the handler too ([SocketsHttpHandler.MaxResponseHeadersLength](https://learn.microsoft.com/dotnet/api/system.net.http.socketshttphandler.maxresponseheaderslength), 64 KB by default). A cut does not split a surrogate pair, and white space that it leaves at the end is trimmed.
 
 ## See Also
 * [MapleResultHttpClientOptions](MapleResultHttpClientOptions.md)

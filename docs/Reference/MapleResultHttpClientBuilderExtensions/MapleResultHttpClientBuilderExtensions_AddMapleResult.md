@@ -17,7 +17,7 @@ Each overload adds a message handler that stores the options on each request und
 
 
 ## AddMapleResult(IHttpClientBuilder, Action&lt;MapleResultHttpClientOptions&gt;)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L85" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L91" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
 
 Maps the responses of the client with new options that the `configure` function sets.
 
@@ -40,6 +40,9 @@ The `builder`, to chain further calls.
 #### [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception)
 The `builder` or the `configure` function is `null`.
 
+### Remarks
+The function runs when a client is created, not here: an exception that it throws is thrown then, and so is an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) if the options cannot be made read-only (see [MakeReadOnly()](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MakeReadOnly.md)).
+
 ### Examples
 ```csharp
 services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
@@ -48,7 +51,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 
 
 ## AddMapleResult(IHttpClientBuilder, Func&lt;IServiceProvider, MapleResultHttpClientOptions&gt;)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L109" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L115" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
 
 Maps the responses of the client with the options that the `createOptions` function returns, e.g., options built from other services.
 
@@ -82,7 +85,7 @@ services.AddHttpClient<OrdersClient>()
 
 
 ## AddMapleResult(IHttpClientBuilder)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L64" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L65" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
 
 Maps the responses of the client with [Default](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md).
 

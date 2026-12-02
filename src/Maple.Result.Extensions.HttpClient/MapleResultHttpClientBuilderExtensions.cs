@@ -58,7 +58,8 @@ public static class MapleResultHttpClientBuilderExtensions
         /// <returns>The <paramref name="builder" />, to chain further calls.</returns>
         /// <remarks>
         ///     Without this method, a response of the client is mapped with the same options; the method states the choice where the
-        ///     client is registered.
+        ///     client is registered. Its handler also notes when the response arrives, with the <see cref="TimeProvider" /> of the service
+        ///     provider, so a delay of <c>Retry-After</c> counts from then rather than from the call of <c>ToResultAsync</c>.
         /// </remarks>
         /// <exception cref="ArgumentNullException">If the <paramref name="builder" /> is <see langword="null" />.</exception>
         public IHttpClientBuilder AddMapleResult()
@@ -82,6 +83,11 @@ public static class MapleResultHttpClientBuilderExtensions
         /// <exception cref="ArgumentNullException">
         ///     If the <paramref name="builder" /> or the <paramref name="configure" /> function is <see langword="null" />.
         /// </exception>
+        /// <remarks>
+        ///     The function runs when a client is created, not here: an exception that it throws is thrown then, and so is an
+        ///     <see cref="InvalidOperationException" /> if the options cannot be made read-only (see
+        ///     <see cref="MapleResultHttpClientOptions.MakeReadOnly" />).
+        /// </remarks>
         public IHttpClientBuilder AddMapleResult(Action<MapleResultHttpClientOptions> configure)
         {
             ArgumentNullException.ThrowIfNull(builder);

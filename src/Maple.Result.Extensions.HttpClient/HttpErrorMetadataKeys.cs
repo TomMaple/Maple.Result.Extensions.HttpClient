@@ -29,7 +29,7 @@ public static class HttpErrorMetadataKeys
     /// <summary>
     ///     <c>httpRequestError</c>: the name of the <see cref="System.Net.Http.HttpRequestError" /> value of the exception (a
     ///     <see cref="string" />, e.g., <c>ResponseEnded</c>), on the error <see cref="HttpClientErrors.UnreadableContent" /> when the
-    ///     exception has one.
+    ///     exception has one other than <see cref="System.Net.Http.HttpRequestError.Unknown" />.
     /// </summary>
     public const string HttpRequestError = "httpRequestError";
 

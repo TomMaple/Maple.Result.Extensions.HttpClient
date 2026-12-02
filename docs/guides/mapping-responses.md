@@ -201,6 +201,6 @@ Only a failure while the content is read becomes an error. These are not caught:
 A failure before there is a response (e.g., no connection, a timeout of `HttpClient`) stays the exception of `HttpClient`: `ToResultAsync` is called only once the response is there.
 
 ## The response and its content
-The content is read to its end once, and its stream is disposed. A response whose content was buffered (the default of `HttpClient`) can still be read by the caller afterwards; one that was sent with `HttpCompletionOption.ResponseHeadersRead` cannot. Inside a `mapError` function or `ConfigureError`, use `HttpErrorContext.Content` instead of reading the content again.
+The content is read to its end once. The body of an error response and a value read as text are buffered, so the caller can read them again afterwards. A value read as *JSON* is read from the stream of the content, which is disposed: content that was buffered (the default of `HttpClient`) can still be read, and content of a request sent with `HttpCompletionOption.ResponseHeadersRead` cannot. Inside a `mapError` function or `ConfigureError`, use `HttpErrorContext.Content` instead of reading the content again.
 
 The content is read in the character set that its `Content-Type` names, and as *UTF-8* when it names none or one that the runtime does not know (e.g., `windows-1252` without its encoding provider): `HttpContent.ReadAsStringAsync` would throw for it, which would turn the error page of a proxy into an exception.

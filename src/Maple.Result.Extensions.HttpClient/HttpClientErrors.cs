@@ -29,8 +29,8 @@ namespace Maple.Results.Extensions.HttpClient;
 ///         <see cref="Error.Metadata" />.
 ///     </para>
 ///     <para>
-///         Each factory method returns a builder: the entries about the response and <see cref="MapleResultHttpClientOptions.ConfigureError" /> are
-///         applied to it before the error is built.
+///         Like every error that a <c>ToResultAsync</c> method returns, these errors get the entries about the response
+///         (<see cref="HttpErrorMetadataKeys" />) and the changes of <see cref="MapleResultHttpClientOptions.ConfigureError" />.
 ///     </para>
 /// </remarks>
 public static class HttpClientErrors

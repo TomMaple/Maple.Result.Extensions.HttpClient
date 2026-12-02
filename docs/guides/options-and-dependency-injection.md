@@ -19,7 +19,7 @@ How to set the options of the mapping, `MapleResultHttpClientOptions`: for one c
 | `MapStatus` | `null` | Chooses the category of a status code; `null` from the function leaves the code to the default mapping. See [The category of a status code](mapping-responses.md#the-category-of-a-status-code). |
 | `ErrorKeyNamingPolicy` | `null` (keeps the case) | Changes the names in the keys of the `errors` object of ASP.NET Core when they become *JSON Pointers*, e.g., `JsonNamingPolicy.CamelCase`. See [The errors of ASP.NET Core](mapping-responses.md#the-errors-of-aspnet-core). |
 | `MetadataFromHeaders` | empty | The headers of a response that are stored in the metadata of its error, e.g., a request identifier: each entry has a key and the names of one or more headers. See [Headers of the response](mapping-responses.md#headers-of-the-response). |
-| `MaxHeaderMetadataLength` | 256 | The greatest length of a value that an entry of `MetadataFromHeaders` stores, in characters; a longer value is cut. |
+| `MaxHeaderMetadataLength` | 1024 | The greatest length of a value that an entry of `MetadataFromHeaders` stores, in characters; a longer value is cut. |
 | `ConfigureError` | `null` | Changes every error last, e.g., to add the method of the request. See [What every error gets](mapping-responses.md#what-every-error-gets). |
 | `TimeProvider` | `null` | The clock that gives the time when a response was received, from which a `Retry-After` delay counts. See [The clock](#the-clock). |
 

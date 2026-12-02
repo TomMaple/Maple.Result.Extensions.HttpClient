@@ -13,7 +13,7 @@ public int MaxHeaderMetadataLength { get; set; }
 ### Property Value
 [Int32](https://learn.microsoft.com/dotnet/api/system.int32)
 
-The length; the default is 256.
+The length; the default is 1024.
 
 ### Exceptions
 #### [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception)

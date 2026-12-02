@@ -225,7 +225,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 | --- | --- |
 | Which header | The first name of the entry, in its order, that has a value. A name ignores the case. It is looked up in the headers of the response and then in the headers of its content (where .NET keeps, e.g., `Allow` and `Content-Language`). Trailers and the headers of the request are not read. |
 | The value is text | A `string`, never a number or a `bool`. The lines of a header that was sent several times are joined with a comma and a space (*RFC 9110*, section 5.3). |
-| The value is not trusted | Control characters are removed, white space at both ends is trimmed, and the text is cut to `MaxHeaderMetadataLength` characters (256 by default). A header without a value after that counts as missing. |
+| The value is not trusted | Control characters are removed, white space at both ends is trimmed, and the text is cut to `MaxHeaderMetadataLength` characters (1024 by default). A header without a value after that counts as missing. |
 | The header wins over the body | An entry replaces a member of the body with the same key, in any case. A header that is missing leaves the member of the body as it is. `ConfigureError` runs afterwards. |
 | On every error | Also on the errors of this package, as `httpStatusCode`. |
 

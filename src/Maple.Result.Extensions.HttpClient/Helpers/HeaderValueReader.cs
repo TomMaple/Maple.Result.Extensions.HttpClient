@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -63,24 +64,17 @@ internal static class HeaderValueReader
     /// </summary>
     private static void AppendLine(StringBuilder text, string line, int maxLength)
     {
-        var start = 0;
-        while (start < line.Length && IsTrimCharacter(line[start]))
-            start++;
-
-        var end = line.Length;
-        while (end > start && IsTrimCharacter(line[end - 1]))
-            end--;
-
-        if (start == end)
+        var trimmed = TrimLine(line);
+        if (trimmed.IsEmpty)
             return;
 
         if (text.Length > 0)
             text.Append(LineSeparator);
 
         // White space between two other characters is kept; a control character is removed wherever it is.
-        for (var index = start; index < end && text.Length < maxLength; index++)
+        for (var index = 0; index < trimmed.Length && text.Length < maxLength; index++)
         {
-            var character = line[index];
+            var character = trimmed[index];
             if (!char.IsControl(character))
                 text.Append(character);
         }
@@ -121,6 +115,25 @@ internal static class HeaderValueReader
         return text.Length > 0
             ? text.ToString()
             : null;
+    }
+
+    /// <summary>
+    ///     Returns the <paramref name="line" /> without the control characters and the white space at its ends, as a part of the same
+    ///     text (nothing is copied); it is empty when nothing is left.
+    /// </summary>
+    private static ReadOnlySpan<char> TrimLine(string line)
+    {
+        var start = 0;
+        while (start < line.Length && IsTrimCharacter(line[start]))
+            start++;
+
+        var end = line.Length;
+        while (end > start && IsTrimCharacter(line[end - 1]))
+            end--;
+
+        var length = end - start;
+
+        return line.AsSpan(start, length);
     }
 
     #endregion

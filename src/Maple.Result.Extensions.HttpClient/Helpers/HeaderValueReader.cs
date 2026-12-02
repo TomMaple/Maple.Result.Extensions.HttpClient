@@ -44,7 +44,9 @@ internal static class HeaderValueReader
         for (var index = 0; index < headerNames.Count; index++)
         {
             var headerName = headerNames[index];
-            var value = ReadValue(responseHeaders, headerName, maxLength) ?? ReadValue(contentHeaders, headerName, maxLength);
+            var value = ReadValue(responseHeaders, headerName, maxLength)
+                        ?? ReadValue(contentHeaders, headerName, maxLength);
+
             if (value is not null)
                 return value;
         }
@@ -62,11 +64,11 @@ internal static class HeaderValueReader
     private static void AppendLine(StringBuilder text, string line, int maxLength)
     {
         var start = 0;
-        while (start < line.Length && !IsStored(line[start]))
+        while (start < line.Length && IsTrimCharacter(line[start]))
             start++;
 
         var end = line.Length;
-        while (end > start && !IsStored(line[end - 1]))
+        while (end > start && IsTrimCharacter(line[end - 1]))
             end--;
 
         if (start == end)
@@ -75,7 +77,7 @@ internal static class HeaderValueReader
         if (text.Length > 0)
             text.Append(LineSeparator);
 
-        // White space between two characters that are stored is kept; a control character is removed wherever it is.
+        // White space between two other characters is kept; a control character is removed wherever it is.
         for (var index = start; index < end && text.Length < maxLength; index++)
         {
             var character = line[index];
@@ -85,12 +87,11 @@ internal static class HeaderValueReader
     }
 
     /// <summary>
-    ///     Returns whether a line can start and end with the <paramref name="character" />: it is neither a control character, which
-    ///     is removed, nor white space, which is trimmed.
+    ///     Returns whether the <paramref name="character" /> is removed from the ends of a line: a control character or white space.
     /// </summary>
-    private static bool IsStored(char character)
+    private static bool IsTrimCharacter(char character)
     {
-        return !char.IsControl(character) && !char.IsWhiteSpace(character);
+        return char.IsControl(character) || char.IsWhiteSpace(character);
     }
 
     private static string? ReadValue(HttpHeadersNonValidated headers, string headerName, int maxLength)

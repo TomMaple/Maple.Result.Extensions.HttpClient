@@ -35,10 +35,10 @@ internal static class ErrorBuilderHeaderMetadataExtensions
 
             for (var index = 0; index < entries.Count; index++)
             {
-                var entry = entries.GetEntry(index);
-                var value = HeaderValueReader.Read(response, entry.Value, maxLength);
-                if (value is not null)
-                    builder.WithMetadata(entry.Key, value);
+                var (metadataKey, headerNames) = entries.GetEntry(index);
+                var headerValue = HeaderValueReader.Read(response, headerNames, maxLength);
+                if (headerValue is not null)
+                    builder.WithMetadata(metadataKey, headerValue);
             }
 
             return builder;

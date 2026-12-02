@@ -103,6 +103,93 @@ public class HeaderMetadataCollectionUnitTests
     }
 
     [Fact]
+    public void Add_HeaderNamesAsAList_AddsTheEntry()
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+        var headerNames = new List<string> { "X-Request-ID", "Request-Id" };
+
+        // Act
+        sut.Add(Key, headerNames);
+
+        // Assert
+        var entry = sut.ShouldHaveSingleItem();
+        entry.Value.ShouldBe(["X-Request-ID", "Request-Id"]);
+    }
+
+    [Fact]
+    public void Add_ListOfHeaderNamesChangedAfterwards_KeepsTheNamesThatWereAdded()
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+        var headerNames = new List<string> { "X-Request-ID", "Request-Id" };
+        sut.Add(Key, headerNames);
+
+        // Act
+        headerNames.Add("Authorization");
+
+        // Assert
+        var entry = sut.ShouldHaveSingleItem();
+        entry.Value.ShouldBe(["X-Request-ID", "Request-Id"]);
+    }
+
+    // A sequence may be costly to read, or give other names the second time (e.g., a query), so it is read once.
+    [Fact]
+    public void Add_HeaderNamesAsASequence_EnumeratesItOnce()
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+        var enumerations = 0;
+
+        IEnumerable<string> GetHeaderNames()
+        {
+            enumerations++;
+            yield return "X-Request-ID";
+            yield return "Request-Id";
+        }
+
+        // Act
+        sut.Add(Key, GetHeaderNames());
+
+        // Assert
+        var entry = sut.ShouldHaveSingleItem();
+        entry.Value.ShouldBe(["X-Request-ID", "Request-Id"]);
+        enumerations.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Add_SequenceWithoutAHeaderName_ThrowsArgumentException()
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+        var headerNames = Enumerable.Empty<string>();
+
+        // Act
+        var exception = Record.Exception(() => sut.Add(Key, headerNames));
+
+        // Assert
+        var argumentException = exception.ShouldBeOfType<ArgumentException>();
+        argumentException.ParamName.ShouldBe("headerNames");
+        sut.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Add_ListWithAHeaderWithCredentials_AddsNoEntry()
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+        var headerNames = new List<string> { "X-Request-ID", "Set-Cookie" };
+
+        // Act
+        var exception = Record.Exception(() => sut.Add(Key, headerNames));
+
+        // Assert
+        var argumentException = exception.ShouldBeOfType<ArgumentException>();
+        argumentException.ParamName.ShouldBe("headerNames");
+        sut.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Add_NullKey_ThrowsArgumentNullException()
     {
         // Arrange

@@ -102,7 +102,7 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     /// </param>
     /// <param name="headerNames">
     ///     The names of the headers, e.g., <c>X-Request-ID</c>, in the order in which they are looked up; the names ignore the case.
-    ///     Several entries can name the same header.
+    ///     Several entries can name the same header. The names are given one by one or as a collection, which is read once and copied.
     /// </param>
     /// <remarks>
     ///     A mistake in the configuration is reported here, when the application starts, and not when a response is mapped. A header
@@ -123,7 +123,7 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     ///     </para>
     /// </exception>
     /// <exception cref="InvalidOperationException">If the options of the collection are read-only.</exception>
-    public void Add(string key, params string[] headerNames)
+    public void Add(string key, params IEnumerable<string> headerNames)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentNullException.ThrowIfNull(headerNames);
@@ -175,15 +175,11 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
 
     #region helper methods
 
-    private static string[] CopyHeaderNames(string[] headerNames)
+    private static string[] CopyHeaderNames(IEnumerable<string> headerNames)
     {
-        if (headerNames.Length == 0)
-            throw new ArgumentException("An entry needs the name of at least one header.", nameof(headerNames));
-
-        var names = new string[headerNames.Length];
-        for (var index = 0; index < headerNames.Length; index++)
+        var names = new List<string>();
+        foreach (var name in headerNames)
         {
-            var name = headerNames[index];
             if (!IsFieldName(name))
             {
                 throw new ArgumentException(
@@ -200,10 +196,13 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
                     nameof(headerNames));
             }
 
-            names[index] = name;
+            names.Add(name);
         }
 
-        return names;
+        if (names.Count == 0)
+            throw new ArgumentException("An entry needs the name of at least one header.", nameof(headerNames));
+
+        return names.ToArray();
     }
 
     private void EnsureMutable()

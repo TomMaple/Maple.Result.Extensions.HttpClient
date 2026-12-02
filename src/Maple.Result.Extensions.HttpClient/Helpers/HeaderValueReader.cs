@@ -61,43 +61,36 @@ internal static class HeaderValueReader
     /// </summary>
     private static void AppendLine(StringBuilder text, string line, int maxLength)
     {
-        // The length to go back to when the line ends with white space, or has nothing to store.
-        var lengthWithoutTrailingWhiteSpace = text.Length;
-        var hasText = text.Length > 0;
-        var hasStarted = false;
+        var start = 0;
+        while (start < line.Length && !IsStored(line[start]))
+            start++;
 
-        foreach (var character in line)
+        var end = line.Length;
+        while (end > start && !IsStored(line[end - 1]))
+            end--;
+
+        if (start == end)
+            return;
+
+        if (text.Length > 0)
+            text.Append(LineSeparator);
+
+        // White space between two characters that are stored is kept; a control character is removed wherever it is.
+        for (var index = start; index < end && text.Length < maxLength; index++)
         {
-            if (char.IsControl(character))
-                continue;
-
-            if (char.IsWhiteSpace(character))
-            {
-                // White space counts only between two other characters, which is known when the next one comes.
-                if (hasStarted && text.Length < maxLength)
-                    text.Append(character);
-
-                continue;
-            }
-
-            if (text.Length >= maxLength)
-                return;
-
-            if (!hasStarted)
-            {
-                hasStarted = true;
-                if (hasText)
-                    text.Append(LineSeparator);
-
-                if (text.Length >= maxLength)
-                    return;
-            }
-
-            text.Append(character);
-            lengthWithoutTrailingWhiteSpace = text.Length;
+            var character = line[index];
+            if (!char.IsControl(character))
+                text.Append(character);
         }
+    }
 
-        text.Length = lengthWithoutTrailingWhiteSpace;
+    /// <summary>
+    ///     Returns whether a line can start and end with the <paramref name="character" />: it is neither a control character, which
+    ///     is removed, nor white space, which is trimmed.
+    /// </summary>
+    private static bool IsStored(char character)
+    {
+        return !char.IsControl(character) && !char.IsWhiteSpace(character);
     }
 
     private static string? ReadValue(HttpHeadersNonValidated headers, string headerName, int maxLength)

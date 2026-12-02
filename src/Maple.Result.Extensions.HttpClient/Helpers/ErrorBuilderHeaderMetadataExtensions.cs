@@ -17,6 +17,9 @@ namespace Maple.Results.Extensions.HttpClient.Helpers;
 /// </summary>
 internal static class ErrorBuilderHeaderMetadataExtensions
 {
+    /// <summary>
+    ///     The members that store the headers of a response on an <see cref="ErrorBuilder" />.
+    /// </summary>
     /// <param name="builder">The builder of the error.</param>
     extension(ErrorBuilder builder)
     {

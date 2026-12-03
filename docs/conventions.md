@@ -58,6 +58,9 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	  also those of the runtime dependencies (`Maple.Result`, `Maple.Result.Extensions.Resilience.Abstractions` and
 	  `Microsoft.Extensions.Http`): such an update raises the minimum version of the package, so the notes of the next
 	  release mention it. NuGet majors and GitHub Actions updates are reviewed and merged by hand.
+	* Dependabot does not propose the majors of the packages versioned with .NET (`Microsoft.Extensions.*` and
+	  `Microsoft.AspNetCore.*`, in `.github/dependabot.yml`), e.g., `Microsoft.Extensions.Http`: their major version is
+	  the version of .NET, so such an update comes by hand, with the change of the target framework.
 1. Workflows:
 	* Every action is pinned to a full commit SHA with the version in a comment (`uses: owner/action@<sha> # vX.Y.Z`);
 	  the repository rejects unpinned actions.

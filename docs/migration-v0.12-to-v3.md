@@ -212,9 +212,12 @@ The errors that this package creates have new types, titles and metadata:
 | --- | --- |
 | `tag:mapledev.engineer,2026:result.httpClient.successResponse.json.invalid`, “Failed to deserialize the HTTP response content.” | `HttpClientErrors.InvalidSuccessContent`: `tag:mapledev.engineer,2026-03-03:result.httpClient.invalidSuccessContent`, “The HTTP response content could not be deserialized.” |
 | `tag:mapledev.engineer,2026:result.httpClient.errorResponse.json.invalid`, “Failed to deserialize the HTTP error response content.” | none: see below |
-| the templated details `maple.result.httpClient.…` with `exceptionType`, `baseExceptionType`, `exceptionMessage` and `baseExceptionMessage` | the message of the exception as the detail, and `exceptionType` |
+| the templated details `maple.result.httpClient.…` with `exceptionType`, `baseExceptionType`, `exceptionMessage` and `baseExceptionMessage` | a fixed detail (for content that is not a `T`, with the line and the byte where the reading stopped), `exceptionType`, and `exceptionMessage` only with `IncludeExceptionMessage` |
+| the category `Failure` for a success response whose content is not a value | `Critical` for `InvalidSuccessContent` |
 
-**How to update:** compare `error.TypeUri` with `HttpClientErrors.InvalidSuccessContent.Uri` or `HttpClientErrors.UnreadableContent.Uri` instead of the old tags.
+**Why:** the message of an exception names the .NET types of the caller, and can repeat the content or name the host; the detail and the metadata travel into logs and into the problem details that a service passes on. A 2xx whose content is not a `T` is a broken contract, not an expected error: as `Failure`, a service that passed it on answered with a 422.
+
+**How to update:** compare `error.TypeUri` with `HttpClientErrors.InvalidSuccessContent.Uri` or `HttpClientErrors.UnreadableContent.Uri` instead of the old tags. Code that branched on `Failure` for an unreadable success response checks the type instead. To log the message of the exception, set `IncludeExceptionMessage` and read `HttpErrorMetadataKeys.ExceptionMessage`.
 
 ### Exceptions and failures while reading
 In 0.12, any exception while an error was mapped, including one of your mapper, became a `Failure` error of the type `…errorResponse.json.invalid`. In 3.0:

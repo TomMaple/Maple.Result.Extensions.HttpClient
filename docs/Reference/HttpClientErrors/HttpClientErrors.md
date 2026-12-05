@@ -21,8 +21,10 @@ Like every error of a `ToResultAsync` method, these errors get the entries about
 
 | Error | Category | When | Metadata |
 | --- | --- | --- | --- |
-| [InvalidSuccessContent](HttpClientErrors.InvalidSuccessContent.md) | `Failure` | A success status code with content that is not a value of `T`: none, the *JSON* value `null`, or *JSON* that cannot be deserialized. | `exceptionType` when the content could not be deserialized. |
-| [UnreadableContent](HttpClientErrors.UnreadableContent.md) | `Unavailable` | Reading the content failed, after the status code and the headers arrived (e.g., the connection was dropped). | `exceptionType`, and `httpRequestError` when the exception has one. |
+| [InvalidSuccessContent](HttpClientErrors.InvalidSuccessContent.md) | `Critical` | A success status code with content that is not a value of `T`: none, the *JSON* value `null`, or *JSON* that cannot be deserialized. | `exceptionType` when the content could not be deserialized; `exceptionMessage` with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md). |
+| [UnreadableContent](HttpClientErrors.UnreadableContent.md) | `Unavailable` | Reading the content failed, after the status code and the headers arrived (e.g., the connection was dropped). | `exceptionType`, and `httpRequestError` when the exception has one; `exceptionMessage` with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md). |
+
+The detail of these errors is a fixed text for each case, never the message of the exception, which can name the types of the caller, repeat a part of the content, or name the host and the port.
 
 ## Classes
 | Name | Description |

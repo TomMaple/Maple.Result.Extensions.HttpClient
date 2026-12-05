@@ -13,17 +13,21 @@ public static class HttpClientErrors.InvalidSuccessContent
 Inheritance [Object](https://learn.microsoft.com/dotnet/api/system.object) → HttpClientErrors.InvalidSuccessContent
 
 ## Remarks
-The error has the category `Failure`. A `ToResultAsync<T>` method returns it, as a successful result always has a value. Its detail says what was wrong: the message of the exception of the deserializer, or that the response has no content or the *JSON* value `null`. When the content could not be deserialized, the full name of the type of the exception is in the metadata, under [HttpErrorMetadataKeys.ExceptionType](../HttpErrorMetadataKeys.md).
+The error has the category `Critical`: the server broke the contract of its API, or the expected type is wrong; neither is an expected error that a retry or the client of a service could fix (`Failure`, written as a 422). A `ToResultAsync<T>` method returns it, as a successful result always has a value.
+
+Its detail is a fixed text for each case: “The response has no content.”, “The content of the response is the JSON value ‘null’.”, or, for content that cannot be deserialized, “The content is not valid JSON for the expected type (line 1, byte 21).”, with the position where the reading stopped, counted from 1 (*System.Text.Json* counts from 0), or without a position when the exception has none.
+
+When the content could not be deserialized, the full name of the type of the exception is in the metadata, under [HttpErrorMetadataKeys.ExceptionType](../HttpErrorMetadataKeys.md). Its message is not the detail, as it names the expected type and can repeat a part of the content: it is stored under [HttpErrorMetadataKeys.ExceptionMessage](../HttpErrorMetadataKeys.md) only with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md).
 
 ## Properties
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L48" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:result.httpClient.invalidSuccessContent` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L64" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:result.httpClient.invalidSuccessContent` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
 
 ## Fields
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L53" target="_blank">Title</a> | `"The HTTP response content could not be deserialized."` | The title of the error, a `String` constant. |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L69" target="_blank">Title</a> | `"The HTTP response content could not be deserialized."` | The title of the error, a `String` constant. |
 
 ## See Also
 * [HttpClientErrors](HttpClientErrors.md)

@@ -67,6 +67,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 * [Response headers](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/response-headers.md) — the headers that are read by default, with their metadata keys and when they are added
 * [Retry hint](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/retry-hint.md) — the `Retry-After` header as the retry hint of the error
 * [Migrating from 0.12 to 3.0](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/migration-v0.12-to-v3.md) — every breaking change, and how to update your code
+* [Design decisions](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/design-decisions.md) — what the package leaves out on purpose, and why
 * [API reference](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/Reference/namespace.md)
 * [Release notes](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/releases)
 

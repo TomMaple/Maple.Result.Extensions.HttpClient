@@ -46,7 +46,7 @@ A status code from 200 to 299 is a success.
 * `ToResultAsync()` returns `Result.Success()` and does not read the content.
 * `ToResultAsync<T>()` reads the content as *JSON* with `MapleResultHttpClientOptions.JsonSerializerOptions` (`JsonSerializerOptions.Web` by default), whatever its media type. Only when `T` is `string` and the media type is a text one (`text/*`), the content is the value as it is.
 
-A successful result always has a value. When the response has no content, or its content is the *JSON* value `null` or cannot be read as a `T`, the result is the error [`InvalidSuccessContent`](#the-errors-of-this-package) of the category `Failure`.
+A successful result always has a value. When the response has no content, or its content is the *JSON* value `null` or cannot be read as a `T`, the result is the error [`InvalidSuccessContent`](#the-errors-of-this-package) of the category `Critical`.
 
 ## An error response
 Any other status code (1xx, 3xx, 4xx, 5xx, and an invalid code outside 100–599) is an error. Before its body is read, the error of the status code is:
@@ -233,7 +233,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 
 * **A header with credentials:** `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `Authentication-Info` and `Proxy-Authentication-Info`, in any case. The metadata of an error is logged, and it is written into problem details that other services read.
 * **A name that is not a field name,** e.g., one with a space or a colon.
-* **A key that is reserved:** a member of problem details (e.g., `title`), `httpStatusCode`, `exceptionType`, `httpRequestError`, and the keys of the retry hint.
+* **A key that is reserved:** a member of problem details (e.g., `title`), `httpStatusCode`, `exceptionType`, `exceptionMessage`, `httpRequestError`, and the keys of the retry hint.
 * **A key that another entry has,** in any case: name all its headers in one entry.
 
 A header whose value has to be parsed, or that matters only for some status codes, is read in `ConfigureError`, with `context.Response.Headers`.
@@ -250,10 +250,21 @@ if (error.TypeUri == HttpClientErrors.UnreadableContent.Uri)
 
 | Error | When | Category | Metadata |
 | --- | --- | --- | --- |
-| `InvalidSuccessContent`: “The HTTP response content could not be deserialized.” | A success status code, but the content is empty, the *JSON* value `null`, or not a `T`. | `Failure` | `exceptionType` when deserialization threw |
+| `InvalidSuccessContent`: “The HTTP response content could not be deserialized.” | A success status code, but the content is empty, the *JSON* value `null`, or not a `T`. | `Critical` | `exceptionType` when deserialization threw |
 | `UnreadableContent`: “The HTTP response content could not be read.” | The status code and the headers arrived, but reading the content failed (e.g., `HttpIOException` with `ResponseEnded` when the connection drops), for any status code. | `Unavailable` (transient) | `exceptionType`, and `httpRequestError` (e.g., `ResponseEnded`) |
 
-The detail of the error is the message of the exception; for a response without content or with the *JSON* value `null`, it says which.
+**`InvalidSuccessContent` is `Critical`,** not `Failure`: a 2xx whose content is not a `T` means that the server broke the contract of its API, or that `T` is wrong. Neither is an expected error that the caller could fix, and a service that passes the error on answers with a 500, not with a 422 that blames its own client. It is not retryable in either category; compare the type to tell it from other errors.
+
+**The detail is a fixed text** for each case, never the message of the exception:
+
+| Case | Detail |
+| --- | --- |
+| No content | “The response has no content.” |
+| The *JSON* value `null` | “The content of the response is the JSON value ‘null’.” |
+| Content that is not a `T` | “The content is not valid JSON for the expected type (line 1, byte 21).”: the position where the reading stopped, counted from 1 |
+| `UnreadableContent` | A text for its `HttpRequestError`, e.g., “The response ended before it was complete.” for `ResponseEnded`; none when the exception has no `HttpRequestError` |
+
+The message of a `JsonException` names your .NET type (“…could not be converted to Acme.Internal.OrderDto…”) and can repeat a part of the content, and the message of an exception of `HttpClient` can name the host and the port. The detail travels: into the logs, and into the problem details of a service that passes the error on. To see the message while you debug, set `MapleResultHttpClientOptions.IncludeExceptionMessage`: the errors of this package then store it under `exceptionMessage`, which travels with the metadata in the same way.
 
 ## Exceptions
 Only a failure of the content becomes an error (see [The errors of this package](#the-errors-of-this-package)). These are not caught:

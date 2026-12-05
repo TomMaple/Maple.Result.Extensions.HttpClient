@@ -73,6 +73,7 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
 
     private static readonly FrozenSet<string> PackageKeys = new[]
     {
+        HttpErrorMetadataKeys.ExceptionMessage,
         HttpErrorMetadataKeys.ExceptionType,
         HttpErrorMetadataKeys.HttpRequestError,
         HttpErrorMetadataKeys.HttpStatusCode,
@@ -233,7 +234,7 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
         {
             throw new ArgumentException(
                 $"The metadata key ‘{key}’ is reserved. It matches (case-insensitively) a key that this package or the retry hint "
-                + "writes: ‘httpStatusCode’, ‘exceptionType’, ‘httpRequestError’, ‘retryAfterSeconds’, ‘retryAfterDate’, ‘retryable’.",
+                + "writes: ‘httpStatusCode’, ‘exceptionType’, ‘exceptionMessage’, ‘httpRequestError’, ‘retryAfterSeconds’, ‘retryAfterDate’, ‘retryable’.",
                 nameof(key));
         }
 

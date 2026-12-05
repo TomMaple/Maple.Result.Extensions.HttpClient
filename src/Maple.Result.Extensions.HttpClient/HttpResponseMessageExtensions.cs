@@ -186,9 +186,9 @@ public static class HttpResponseMessageExtensions
         ///     <para>
         ///         A successful result always has a value. When the response has no content, or its content is the <i>JSON</i> value
         ///         <c>null</c> or cannot be read as a <typeparamref name="T" />, the result is the error
-        ///         <see cref="HttpClientErrors.InvalidSuccessContent" /> of the category <see cref="ErrorCategory.Failure" />; when the
-        ///         content could not be deserialized, the type of the exception is in its metadata
-        ///         (<see cref="HttpErrorMetadataKeys.ExceptionType" />). When the content cannot be read at all, it is the error
+        ///         <see cref="HttpClientErrors.InvalidSuccessContent" /> of the category <see cref="ErrorCategory.Critical" />; when the
+        ///         content could not be deserialized, its detail has the position where the reading stopped, and the type of the exception
+        ///         is in its metadata (<see cref="HttpErrorMetadataKeys.ExceptionType" />). When the content cannot be read at all, it is the error
         ///         <see cref="HttpClientErrors.UnreadableContent" />.
         ///     </para>
         ///     <para>
@@ -463,7 +463,7 @@ public static class HttpResponseMessageExtensions
         catch (Exception exception) when (IsReadFailure(exception))
         {
             var failureContext = CreateContext(response, options, string.Empty);
-            var failureBuilder = HttpClientErrors.UnreadableContent.Create(exception);
+            var failureBuilder = HttpClientErrors.UnreadableContent.Create(exception, options.IncludeExceptionMessage);
 
             return BuildError(failureBuilder, failureContext, options, retryAfter);
         }
@@ -520,11 +520,11 @@ public static class HttpResponseMessageExtensions
         }
         catch (JsonException exception)
         {
-            errorBuilder = HttpClientErrors.InvalidSuccessContent.Create(exception);
+            errorBuilder = HttpClientErrors.InvalidSuccessContent.Create(exception, options.IncludeExceptionMessage);
         }
         catch (Exception exception) when (IsReadFailure(exception))
         {
-            errorBuilder = HttpClientErrors.UnreadableContent.Create(exception);
+            errorBuilder = HttpClientErrors.UnreadableContent.Create(exception, options.IncludeExceptionMessage);
         }
 
         // A success status code has no retry hint: Retry-After times a retry only on error status codes.

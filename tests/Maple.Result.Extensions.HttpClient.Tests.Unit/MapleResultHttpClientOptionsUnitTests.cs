@@ -32,6 +32,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.TimeProvider.ShouldBeNull();
         sut.MetadataFromHeaders.ShouldBeEmpty();
         sut.MaxHeaderMetadataLength.ShouldBe(1024);
+        sut.IncludeExceptionMessage.ShouldBeFalse();
     }
 
     #endregion
@@ -96,6 +97,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.TimeProvider.ShouldBeNull();
         sut.MetadataFromHeaders.ShouldBeEmpty();
         sut.MaxHeaderMetadataLength.ShouldBe(1024);
+        sut.IncludeExceptionMessage.ShouldBeFalse();
     }
 
     // The default instance is shared by every call without options, so it cannot be changed.
@@ -323,6 +325,38 @@ public class MapleResultHttpClientOptionsUnitTests
 
     #endregion
 
+    #region IncludeExceptionMessage
+
+    [Fact]
+    public void IncludeExceptionMessage_Set_IsReturned()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.IncludeExceptionMessage = true;
+
+        // Assert
+        sut.IncludeExceptionMessage.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void IncludeExceptionMessage_SetOnReadOnlyOptions_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.IncludeExceptionMessage = true);
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.IncludeExceptionMessage.ShouldBeFalse();
+    }
+
+    #endregion
+
     #region JsonSerializerOptions
 
     [Fact]
@@ -400,6 +434,7 @@ public class MapleResultHttpClientOptionsUnitTests
             ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase,
             ConfigureError = configureError,
             MaxHeaderMetadataLength = 64,
+            IncludeExceptionMessage = true,
             MetadataFromHeaders = { { "requestId", "X-Request-ID" } }
         };
 
@@ -412,6 +447,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.ErrorKeyNamingPolicy.ShouldBeSameAs(JsonNamingPolicy.CamelCase);
         sut.ConfigureError.ShouldBeSameAs(configureError);
         sut.MaxHeaderMetadataLength.ShouldBe(64);
+        sut.IncludeExceptionMessage.ShouldBeTrue();
         var entry = sut.MetadataFromHeaders.ShouldHaveSingleItem();
         entry.Key.ShouldBe("requestId");
     }

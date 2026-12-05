@@ -113,6 +113,34 @@ public sealed class MapleResultHttpClientOptions
     }
 
     /// <summary>
+    ///     Gets or sets a value that tells whether an error of <see cref="HttpClientErrors" /> stores the message of its exception, under
+    ///     <see cref="HttpErrorMetadataKeys.ExceptionMessage" />.
+    /// </summary>
+    /// <value><see langword="true" /> to store the message; the default is <see langword="false" />.</value>
+    /// <remarks>
+    ///     <para>
+    ///         The detail of such an error is a fixed text, and the type of the exception is always stored
+    ///         (<see cref="HttpErrorMetadataKeys.ExceptionType" />). The message says more, e.g., the path in the content where the reading
+    ///         stopped, but it is not safe to pass on: the message of a <see cref="JsonException" /> names the expected .NET type and can
+    ///         repeat a part of the content, and the message of an exception of <see cref="System.Net.Http.HttpClient" /> can name the host
+    ///         and the port. The metadata goes wherever the error goes: into the logs, and into the problem details that a service writes
+    ///         when it passes the error on.
+    ///     </para>
+    ///     <para>Only the message of the exception that was mapped is stored, not those of its inner exceptions; an empty message is not.</para>
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
+    public bool IncludeExceptionMessage
+    {
+        get;
+        set
+        {
+            EnsureMutable();
+
+            field = value;
+        }
+    }
+
+    /// <summary>
     ///     Gets or sets the options that read the content of a response as <i>JSON</i>: the value of a successful result and the body of
     ///     an error as a type of the caller.
     /// </summary>

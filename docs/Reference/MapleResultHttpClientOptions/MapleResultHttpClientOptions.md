@@ -23,6 +23,7 @@ An instance is created with its parameterless constructor and the default settin
 | [ConfigureError](MapleResultHttpClientOptions_ConfigureError.md) | Gets or sets a function that changes every error before it is returned, e.g., to add the method of the request or a value that is parsed from a header of the response. |
 | [Default](MapleResultHttpClientOptions_Default.md) | Gets the read-only instance with the default settings, used by a call that has no options of its own. |
 | [ErrorKeyNamingPolicy](MapleResultHttpClientOptions_ErrorKeyNamingPolicy.md) | Gets or sets the naming policy that changes the names in the keys of the `errors` object of ASP.NET Core when they are turned into JSON Pointers. |
+| [IncludeExceptionMessage](MapleResultHttpClientOptions_IncludeExceptionMessage.md) | Gets or sets a value that tells whether an error of `HttpClientErrors` stores the message of its exception, under `HttpErrorMetadataKeys.ExceptionMessage`. |
 | [JsonSerializerOptions](MapleResultHttpClientOptions_JsonSerializerOptions.md) | Gets or sets the options that read the content of a response as *JSON*: the value of a successful result and the body of an error as a type of the caller. |
 | [MapStatus](MapleResultHttpClientOptions_MapStatus.md) | Gets or sets a function that chooses the category of an error from the status code of the response. |
 | [MaxHeaderMetadataLength](MapleResultHttpClientOptions_MaxHeaderMetadataLength.md) | Gets or sets the greatest length of a value that an entry of `MetadataFromHeaders` stores, in characters; a longer value is cut. |

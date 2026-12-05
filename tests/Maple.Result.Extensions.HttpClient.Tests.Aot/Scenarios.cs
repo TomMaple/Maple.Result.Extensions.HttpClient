@@ -187,6 +187,8 @@ internal static class Scenarios
         // Assert
         Expect.True(result.TryGetError(out var error));
         Expect.Equal(HttpClientErrors.InvalidSuccessContent.Uri, error.TypeUri);
+        Expect.Equal(ErrorCategory.Critical, error.Category);
+        Expect.Equal("The content is not valid JSON for the expected type (line 1, byte 2).", error.Detail);
     }
 
     private static async Task ReadProblemDetailsAsync()

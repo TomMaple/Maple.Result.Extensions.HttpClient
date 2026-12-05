@@ -81,6 +81,7 @@
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_ErrorKeyNamingPolicy.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_GetDefaultCategory.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_JsonSerializerOptions.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MakeReadOnly.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md" />

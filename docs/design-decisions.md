@@ -1,0 +1,153 @@
+# Design decisions
+What the package leaves out or does differently on purpose, why, and what to use instead. The [goals](goals.md) are the principles behind these decisions, and the [design decisions of the core](https://github.com/TomMaple/Maple.Result/blob/main/docs/design-decisions.md) apply here too (e.g., one error per result, and no exception inside an error).
+
+A decision here can be revisited: open a discussion with the case that it does not cover. Adding a member or an option later breaks nobody, while removing one, or changing what an existing call returns, is a breaking change, so the package starts without it when in doubt.
+
+## Contents
+* [Scope](#scope)
+* [Errors](#errors)
+* [Problem details](#problem-details)
+* [Custom error bodies](#custom-error-bodies)
+* [The value of a successful response](#the-value-of-a-successful-response)
+* [Options](#options)
+* [Headers](#headers)
+* [The retry hint](#the-retry-hint)
+* [Platform and dependencies](#platform-and-dependencies)
+
+## Scope
+### The package maps a response; it does not send requests
+`ToResultAsync` maps an `HttpResponseMessage` that the caller already has. There are no send helpers on `HttpClient` (e.g., `GetResultAsync<T>(uri)`): sending stays with `HttpClient`, with its own overloads, options and handlers, and the package does not have to repeat them.
+
+```csharp
+using var response = await httpClient.GetAsync($"orders/{id}", cancellationToken);
+var order = await response.ToResultAsync<Order>(cancellationToken: cancellationToken);
+```
+
+### A failure before there is a response stays an exception
+No connection, a name that cannot be resolved, a TLS failure or the timeout of the client throw the exception of `HttpClient`, as there is no response to map. Catch `HttpRequestException` (and the `TaskCanceledException` of the timeout) around the send.
+
+### A cancellation is never an error
+An `OperationCanceledException` of the caller’s `cancellationToken` propagates: the caller asked to stop, and an error would be handled as a failure of the service.
+
+### The response is not disposed
+The caller owns the response and disposes it (`using var response = …`), as with any `HttpResponseMessage`. The package may not be the last code that reads it, e.g., its headers.
+
+### Only a failure of the content becomes an error
+Content that cannot be read (the connection drops after the headers) is the error `HttpClientErrors.UnreadableContent`, and content of a successful response that is not a value is `HttpClientErrors.InvalidSuccessContent`. Everything else stays an exception:
+
+* **An exception of a function of the caller** (`mapError`, `MapStatus`, `ConfigureError`): it is a bug in the code of the caller, and as an error it would look like a failure of the server and hide the bug. In 0.12, a catch-all turned it into a deserialization error.
+* **A disposed response** (`ObjectDisposedException`): a bug in the code of the caller.
+* **A type without *JSON* metadata** (`NotSupportedException`): a mistake in the set-up of a Native AOT application, which a test finds.
+
+See [Exceptions](guides/mapping-responses.md#exceptions).
+
+## Errors
+### The status code decides the category, not the body
+The category comes from the status code of the response. The `status` member of problem details is not read: it is advisory (*RFC 9457*, section 3.1.2), and a gateway may pass on the body of an upstream service with another code. A body that says more changes the type, the title, the detail and the rest of the error. To read a status code differently, set `MapStatus`. See [The category of a status code](guides/mapping-responses.md#the-category-of-a-status-code).
+
+### The default mapping is the table of the core
+The status codes map to the categories as the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#category-and-status) of the core maps them, so an error written by `Maple.Result.Extensions.AspNetCore` comes back with its category. The package has no table of its own.
+
+### A 422 is `Failure`, not `Validation`
+The core writes `Failure` as a 422, so a 422 is read back as `Failure`, the expected error of the domain. The status code alone cannot say more: a 422 is content that the server “was unable to process” (*RFC 9110*, section 15.5.21), which is a validation error for many APIs and a rule that rejected a valid request (e.g., *RFC 5789*, section 2.2) for others. Other libraries read every 422 as a validation error. Choose the category per API instead:
+
+```csharp
+services.AddHttpClient<OrdersClient>()
+    .AddMapleResult(options => options.MapStatus = statusCode => statusCode == HttpStatusCode.UnprocessableEntity
+        ? ErrorCategory.Validation
+        : null);
+```
+
+### An invalid status code is `Critical`
+A code outside 100–599 is read as `Critical`, not `Failure`: a client processes it as a 5xx (*RFC 9110*, section 15), and implementations use 600–999 for the errors of a library, not for an expected error. `MapStatus` can read it differently.
+
+### Content of a successful response that is not a value is `Critical`
+A 2xx whose content is empty, the *JSON* value `null`, or not a `T` is the error `HttpClientErrors.InvalidSuccessContent` of the category `Critical`. The other service broke the contract of its API, or `T` is wrong: neither is an expected error (`Failure`) that the client of a service could fix. A service that passes the error on answers with a 500, not with a 422 that blames its own client. Recognise the error by its type, `HttpClientErrors.InvalidSuccessContent.Uri`.
+
+### The title is never the body or the reason phrase
+An error without a title of its own gets the phrase of its status code (e.g., “Not Found”), from a fixed table. The reason phrase of the response is not used, as HTTP/2 and HTTP/3 have none and a server can send any text. The body is not used either: a body that is not problem details can be a whole HTML page of a proxy, and the title is a short summary that is the same for every occurrence of a type (*RFC 9457*, section 3.1.3). The text of the body is in `HttpErrorContext.Content`.
+
+### No message of an exception in the error, unless asked for
+The detail of an error of `HttpClientErrors` is a fixed text, e.g., “The response ended before it was complete.” or “The content is not valid JSON for the expected type (line 1, byte 21).”. The message of the exception is not the detail: the message of a `JsonException` names the .NET type of the caller (“…for type 'Acme.Internal.OrderDto'…”) and can repeat a part of the content, and the message of an exception of `HttpClient` can name the host and the port. The detail and the metadata travel, into the logs and into the problem details of a service that passes the error on. The type of the exception is always stored (`exceptionType`); the message is stored under `exceptionMessage` only with `MapleResultHttpClientOptions.IncludeExceptionMessage`. See [The errors of this package](guides/mapping-responses.md#the-errors-of-this-package).
+
+### The position in the content is counted from 1
+The detail of content that is not a `T` gives the line and the byte where the reading stopped, counted from 1, as an editor counts them. *System.Text.Json* counts from 0, so its message (with `IncludeExceptionMessage`) says `LineNumber: 0 | BytePositionInLine: 20` for “line 1, byte 21”. The position is in the detail, not in metadata of its own, so no key is added to the contract.
+
+## Problem details
+### Only the format of Maple.Result 3.0
+Problem details are read as the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of the core describes them. Nothing is special for payloads of 2.x services: `detailTemplated` is read with the names of the core (`templateId`, `params`), not with the `messageId` of 2.x.
+
+### Every other member becomes metadata, as a plain .NET value
+A member that is not a standard one (e.g., `traceId`) becomes an entry of the metadata under its own name, as `string`, `bool`, `int`, `long`, `decimal`, `double`, `null`, an array or a dictionary, never a `JsonElement`: `TryGetMetadata<T>` of the core does not convert, and the serializer packages cannot store a `JsonElement`. When two members differ only in case, the last one in the document is kept, as the core reads them.
+
+### The keys of ASP.NET Core keep their case
+The keys of the `errors` object of ASP.NET Core are the names of the .NET properties (`Items[0].Name`), not those of the *JSON* input. They become *JSON Pointers* segment by segment (`/Items/0/Name`) and keep their case, as the package cannot know the naming policy of the server. Set `ErrorKeyNamingPolicy` (e.g., `JsonNamingPolicy.CamelCase`) for the APIs that use one. See [The errors of ASP.NET Core](guides/mapping-responses.md#the-errors-of-aspnet-core).
+
+### A body of another service never throws
+A member that is missing, invalid or of the wrong type leaves that part of the error as the status code gives it; a body that is not *JSON* (e.g., the HTML page of a proxy) is not parsed. The error is built with the validating `ErrorBuilder` of the core, and what the core rejects is dropped, so the error that comes out is always valid.
+
+## Custom error bodies
+### Two styles of a `mapError` function
+One style changes the builder that the package has filled from the status code (`Action<TError?, HttpErrorContext, ErrorBuilder>`); the other returns the whole error (`Func<TError?, HttpErrorContext, Error>`). They differ in the number of parameters, so a lambda binds to exactly one of them. Each gets one `HttpErrorContext` instead of the positional status, headers and content of the overloads of 0.12. See [Which style?](guides/custom-error-bodies.md#which-style).
+
+### A body that is not a `TError` is not an error
+The function gets `null`, and the raw text is in `HttpErrorContext.Content`, so it can read an HTML page of a proxy or a plain-text message. The response is still an error response, and its status code still gives the category. See [A body that is not a TError](guides/custom-error-bodies.md#a-body-that-is-not-a-terror).
+
+## The value of a successful response
+### A `string` is read as it is only for a text media type
+`ToResultAsync<string>()` returns the body as it is for `text/*`, and reads any other body as a *JSON* string. The media type says what the body is; guessing from the content (as 0.12 did with quotes) cannot tell the text `"x"` from the *JSON* string `"x"`.
+
+### No enum names without quotes
+An enum is read as *JSON*: a number, or a name in quotes with `JsonStringEnumConverter`. 0.12 also read a bare name (`Shipped`), which is not *JSON*.
+
+## Options
+### No global setting
+The settings are an options object, `MapleResultHttpClientOptions`, passed per call, set on a request, or registered for a client with `AddMapleResult`. 0.12 had a static setting that changed every call in the process, also those of libraries that the application uses. Create an instance once (e.g., in a static field) and reuse it.
+
+### The options become read-only once used
+An instance can be changed until it is first used or `MakeReadOnly()` is called, as `JsonSerializerOptions` can. A read-only instance is safe to share between threads and requests, and no call sees a setting change half-way.
+
+## Headers
+### Only the headers that the options name are stored
+No header is stored unless an entry of `MetadataFromHeaders` names it. There is no setting for all headers, no pattern and no function over the names: credentials travel under names that no list knows (e.g., `X-Api-Key`), so only a list of what to keep can be safe. See [Headers of the response](guides/mapping-responses.md#headers-of-the-response).
+
+### Credentials are never stored
+`MetadataFromHeaders.Add` throws for `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `Authentication-Info` and `Proxy-Authentication-Info`, in any case, so the mistake is found when the application starts, not in a log. The metadata of an error is logged and written into problem details that other services read.
+
+### A header is stored as text
+The value is a `string`, never a number or a `bool`: an identifier such as `007` stays as it is, and the type of an entry does not change from one response to the next. Several lines of a header are joined with a comma and a space (*RFC 9110*, section 5.3). The value is not trusted: control characters are removed, and it is cut to `MaxHeaderMetadataLength` characters (1024 by default, which holds a challenge of `WWW-Authenticate` or a `Link`; 256 would cut them).
+
+### The method and the URI of the request are not stored
+The URI is never stored, also not behind an option: its path and query can hold identifiers and secrets, and the logging of `HttpClient` leaves the query out since .NET 9. Add what is safe in `ConfigureError`, e.g., `context.Response.RequestMessage?.Method`, or read `HttpErrorContext.RequestUri`. Headers of the request and trailers are not read either.
+
+### No correlation ID by default, and no API of its own
+No header is read for a correlation ID unless an entry names it: the names differ between services, and neither `Maple.Result` nor its packages define such a key. The guides show two entries, `requestId` (`X-Request-ID`, `Request-Id`) and `correlationId` (`X-Correlation-ID`, `Correlation-ID`), which keep the ID of one request apart from that of the whole chain. Neither is `traceId`, the member that ASP.NET Core adds to its problem details for its own request.
+
+### Nothing is forwarded or sent
+The handler of `AddMapleResult` adds no header to a request: what to send belongs to the application. The package does not reference `Microsoft.AspNetCore.HeaderPropagation`, which needs the shared framework of ASP.NET Core, while this package also runs in console applications, .NET MAUI and Blazor WebAssembly. See [Forwarding headers](guides/options-and-dependency-injection.md#forwarding-headers).
+
+### No telemetry of its own
+The package sends no `traceparent`, `tracestate` or `baggage`, and has no `ActivitySource` or `Meter`: `HttpClient` already creates the `Activity` of the request, sends its trace context, and records its metrics. `tracestate` and `baggage` of a response are not stored either, as they hold the data of vendors and of the application, which can be large or personal.
+
+## The retry hint
+### Only on 408, 413, 429, 502, 503 and 504
+A retry hint makes any error retryable for the resilience packages, so `Retry-After` is read only where waiting and repeating the request is what it means: 413, 429 and 503 by the RFCs, and 408, 502 and 504, whose errors are retryable anyway. On 409, 412 or 500 the same request fails again, and on a 3xx the header times a redirect. See [Why not on every status code?](guides/retry-hint.md#why-not-on-every-status-code).
+
+### A delay keeps the moment it counts from
+A delay (`Retry-After: 120`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the hint stores that moment plus the delay as well as the delay. With the delay alone, a second retry pipeline or a service that passes the hint on would wait the full time again. The clock is read once, before the body, so the time of reading the body is not added to the wait. See [When the delay starts](guides/retry-hint.md#when-the-delay-starts).
+
+### The hint goes through the Resilience abstractions, without Polly
+The hint is written with `Maple.Result.Extensions.Resilience.Abstractions`, whose only dependency is `Maple.Result`. The package does not reference `Maple.Result.Extensions.Resilience`, which brings *Polly* and `Microsoft.Extensions.Resilience`. No detail template is added, and a template of the body is not changed: the hint is metadata.
+
+## Platform and dependencies
+### .NET 10 only
+The package targets `net10.0` only; .NET 8 is no longer supported. Its members are declared in C# 14 extension blocks, which compile to static extension methods that every C# version and other .NET languages can call.
+
+### No overloads for `JsonTypeInfo<T>`, and no `RequiresUnreferencedCode`
+Native AOT and trimming need no special API: problem details are read with `JsonDocument`, and the types of the caller through `JsonSerializerOptions.GetTypeInfo` of the options. An AOT application sets a source-generated `TypeInfoResolver` on `MapleResultHttpClientOptions.JsonSerializerOptions`, once. See [Native AOT](../README.md#native-aot).
+
+### The handler of `IHttpClientFactory` is in this package
+`AddMapleResult` needs `Microsoft.Extensions.Http`, as `IHttpClientBuilder` and `AddHttpMessageHandler` are there; no abstractions package has them. `Microsoft.Extensions.Http` is AOT-compatible, and its major version follows .NET, so it comes with the target framework. `AddMapleResult` is in the namespace `Microsoft.Extensions.DependencyInjection`, as the other extension methods of `IHttpClientBuilder` are.
+
+### The namespace is `Maple.Results.Extensions.HttpClient`
+The namespace follows the core’s `Maple.Results` (see [the reason there](https://github.com/TomMaple/Maple.Result/blob/main/docs/design-decisions.md#the-namespace-is-mapleresults-not-maple)); the package ID and the assembly name stay `Maple.Result.Extensions.HttpClient`.

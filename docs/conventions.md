@@ -224,3 +224,25 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
    port of the core’s; a fix of a shared rule is made in all three.
 1. Every breaking change is documented in the migration guide of the major version it is released in, with what
    changed, why, and how to update the calling code ([Migrating from 0.12 to 3.0](migration-v0.12-to-v3.md)).
+
+## Not used, and why
+Tools and settings that were considered for this repository and left out. A change of the situation (e.g., a second
+maintainer) is a reason to revisit them.
+
+1. The CodeQL queries `cs/linq/missed-where` and `cs/linq/missed-select` (#76; excluded with `query-filters` in
+   `codeql.yml`, as in the core): the code keeps `foreach` loops that skip an item with `continue` or map the
+   iteration variable, as a check often deconstructs the item for the code below it, which a `Where` would repeat.
+   Every alert of them was dismissed by hand. The rest of `security-and-quality` runs.
+1. A lock file for the library and the Native AOT test application: `IsAotCompatible` makes the SDK add
+   `Microsoft.NET.ILLink.Tasks` in the version of the installed runtime, so the lock file would break on every patch of
+   the SDK. `Directory.Build.props` turns `RestorePackagesWithLockFile` off for both; the unit tests have one.
+1. Required approvals on `main`: 0 while there is a single maintainer. GitHub does not let authors approve their own
+   pull requests, and an approval by a second account or a bot would only rubber-stamp them; the required checks are
+   the gate. Set it to 1 once a regular reviewer with write access exists.
+1. “Require branches to be up to date before merging”: too much rebasing for a single maintainer and Dependabot.
+1. Immutable releases: *Publish* attaches the packages after the release is published, which an immutable release does
+   not allow. The `release-tags` ruleset protects the tags instead.
+1. A required reviewer on the `nuget` environment: *Publish release* is already a manual step.
+1. An operating system matrix in CI: the library is managed code without platform-specific code.
+1. A DCO or a CLA: the MIT license and the GitHub Terms of Service (inbound = outbound) are enough.
+1. A maintenance branch for an earlier major version: only the latest major version is supported.

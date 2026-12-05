@@ -168,6 +168,8 @@ services.AddHttpClient<OrdersClient>()
 | [Maple.Result.Extensions.AspNetCore](https://github.com/TomMaple/Maple.Result.Extensions.AspNetCore), [MinimalApi](https://github.com/TomMaple/Maple.Result.Extensions.MinimalApi), [Functions.Worker](https://github.com/TomMaple/Maple.Result.Extensions.Functions.Worker) | Map a *Result* to an HTTP response with a problem details body, which this package reads back; their versions for 3.0 are in progress. |
 
 ## FAQ
+The [design decisions](docs/design-decisions.md) list everything that the package leaves out or does differently, why, and what to use instead.
+
 ### Why does the status code decide the category, and not the body?
 The status code is what the response is: a gateway or a proxy can answer 502 or 503 with any body, and the `status` member of problem details is advisory (*RFC 9457*, section 3.1.2). A body that says more changes the type, title, detail and the rest of the error; to read some codes differently, set `MapStatus`.
 
@@ -192,6 +194,7 @@ No. It maps a response that you already have: send the request with `HttpClient`
 * [Retry Hint](docs/guides/retry-hint.md) — the `Retry-After` header as the retry hint of the error
 * [Migrating from 0.12 to 3.0](docs/migration-v0.12-to-v3.md) — every breaking change, why it was made, and how to update your code
 * [Goals](docs/goals.md) — what this package aims for
+* [Design decisions](docs/design-decisions.md) — what the package leaves out on purpose, and why
 
 ### Reference
 * [Maple.Results.Extensions.HttpClient](docs/Reference/namespace.md) — `ToResultAsync`, `MapleResultHttpClientOptions`, `AddMapleResult`, `HttpErrorContext`, the error types and the metadata keys

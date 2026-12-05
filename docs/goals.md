@@ -19,3 +19,5 @@
 	1. Supports *Native AOT* and trimming: the package has no reflection of its own, reads problem details with `JsonDocument`, and reads the types of the caller through the `JsonTypeInfo` of the options.
 	1. The members are declared in C# 14 extension blocks, and they compile to static extension methods that every C# version and other .NET languages can call.
 1. Few dependencies: `Maple.Result`, `Maple.Result.Extensions.Resilience.Abstractions` (no *Polly*) and `Microsoft.Extensions.Http`, all AOT-compatible.
+
+What the package leaves out or does differently on purpose, and why, is in the [design decisions](design-decisions.md).

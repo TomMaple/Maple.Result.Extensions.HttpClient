@@ -20,6 +20,12 @@ namespace Maple.Results.Extensions.HttpClient;
 public static class HttpErrorMetadataKeys
 {
     /// <summary>
+    ///     <c>exceptionMessage</c>: the message of the exception (a <see cref="string" />), on an error of <see cref="HttpClientErrors" />
+    ///     when <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" /> is set and the message is not empty.
+    /// </summary>
+    public const string ExceptionMessage = "exceptionMessage";
+
+    /// <summary>
     ///     <c>exceptionType</c>: the full name of the type of the exception (a <see cref="string" />, e.g.,
     ///     <c>System.Text.Json.JsonException</c>), on an error that this package creates for content that could not be read or
     ///     deserialized (see <see cref="HttpClientErrors" />).

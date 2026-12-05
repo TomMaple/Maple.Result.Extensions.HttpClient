@@ -18,6 +18,7 @@ public class HttpErrorMetadataKeysUnitTests
     public static TheoryData<string, string, string> Keys
         => new()
         {
+            { nameof(HttpErrorMetadataKeys.ExceptionMessage), HttpErrorMetadataKeys.ExceptionMessage, "exceptionMessage" },
             { nameof(HttpErrorMetadataKeys.ExceptionType), HttpErrorMetadataKeys.ExceptionType, "exceptionType" },
             { nameof(HttpErrorMetadataKeys.HttpRequestError), HttpErrorMetadataKeys.HttpRequestError, "httpRequestError" },
             { nameof(HttpErrorMetadataKeys.HttpStatusCode), HttpErrorMetadataKeys.HttpStatusCode, "httpStatusCode" },

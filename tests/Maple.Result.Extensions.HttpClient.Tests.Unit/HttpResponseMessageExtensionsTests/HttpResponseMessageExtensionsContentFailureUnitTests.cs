@@ -43,8 +43,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         result.Error.Category.ShouldBe(ErrorCategory.Unavailable);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
         result.Error.Title.ShouldBe(HttpClientErrors.UnreadableContent.Title);
-        result.Error.Detail.ShouldNotBeNull();
-        result.Error.Detail.ShouldContain(ResponseEndedMessage);
+        result.Error.Detail.ShouldBe("The response ended before it was complete.");
         result.Error.InstanceUri.ShouldBeNull();
         result.Error.DetailTemplated.ShouldBeNull();
         result.Error.ErrorDetails.ShouldBeEmpty();
@@ -88,7 +87,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         result.Error.Category.ShouldBe(ErrorCategory.Unavailable);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
         result.Error.Title.ShouldBe(HttpClientErrors.UnreadableContent.Title);
-        result.Error.Detail.ShouldNotBeNull();
+        result.Error.Detail.ShouldBe("The response ended before it was complete.");
     }
 
     // Read as text, HttpContent copies the body into its buffer first and wraps the exception of the connection in an
@@ -200,11 +199,12 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         result.Error.Metadata[HttpErrorMetadataKeys.HttpRequestError].ShouldBe("InvalidResponse");
     }
 
+    // The message can name the host and the port, and the detail travels: it is not the detail, and it is stored only on request.
     [Fact]
-    public async Task ToResultAsyncOfT_ExceptionWithAMessage_HasTheMessageAsDetail()
+    public async Task ToResultAsyncOfT_ExceptionWithAMessage_DoesNotUseTheMessage()
     {
         // Arrange
-        using var content = new ThrowingHttpContent(new IOException("The connection was reset."));
+        using var content = new ThrowingHttpContent(new IOException("The connection was reset (orders.internal:443)."));
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
@@ -212,26 +212,68 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Detail.ShouldBe("The connection was reset.");
+        result.Error.Detail.ShouldBeNull();
+        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
     }
 
-    // The core rejects a blank detail, so a blank message gives none.
+    [Fact]
+    public async Task ToResultAsyncOfT_IncludeExceptionMessage_StoresTheMessage()
+    {
+        // Arrange
+        var options = new MapleResultHttpClientOptions { IncludeExceptionMessage = true };
+        using var content = new ThrowingHttpContent(new IOException("The connection was reset (orders.internal:443)."));
+        using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
+
+        // Act
+        var result = await response.ToResultAsync<Order>(options, CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe("The connection was reset (orders.internal:443).");
+        result.Error.Detail.ShouldBeNull();
+    }
+
+    // Read as text, the exception is the HttpRequestException that HttpContent wraps around the one of the connection: its message is
+    // stored, not the one of the inner exception.
+    [Fact]
+    public async Task ToResultAsync_ErrorResponseAndIncludeExceptionMessage_StoresTheMessageOfTheMappedException()
+    {
+        // Arrange
+        var options = new MapleResultHttpClientOptions { IncludeExceptionMessage = true };
+        using var content = new ThrowingHttpContent(new HttpIOException(HttpRequestError.ResponseEnded, ResponseEndedMessage));
+        using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, content);
+        var expected = await Record.ExceptionAsync(() => content.ReadAsStringAsync(CancellationToken));
+
+        // Act
+        var result = await response.ToResultAsync(options, CancellationToken);
+
+        // Assert
+        expected.ShouldBeOfType<HttpRequestException>();
+        result.Error.ShouldNotBeNull();
+        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(expected.Message);
+    }
+
+    // An empty message says nothing, so it is not stored.
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task ToResultAsyncOfT_ExceptionWithABlankMessage_HasNoDetail(string message)
+    public async Task ToResultAsyncOfT_IncludeExceptionMessageAndABlankMessage_StoresNoMessage(string message)
     {
         // Arrange
+        var options = new MapleResultHttpClientOptions { IncludeExceptionMessage = true };
         using var content = new ThrowingHttpContent(new IOException(message));
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultAsync<Order>(options, CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
         result.Error.Detail.ShouldBeNull();
+        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
     }
 
     // Only a failure of the read is an error; any other exception is a bug or a cancellation. It is thrown as it is:

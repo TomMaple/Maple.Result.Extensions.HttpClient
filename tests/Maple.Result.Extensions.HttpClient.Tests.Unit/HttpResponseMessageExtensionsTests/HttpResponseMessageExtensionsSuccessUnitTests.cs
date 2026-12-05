@@ -427,7 +427,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         // Assert
         result.IsError.ShouldBeTrue();
         result.Error.ShouldNotBeNull();
-        result.Error.Category.ShouldBe(ErrorCategory.Failure);
+        result.Error.Category.ShouldBe(ErrorCategory.Critical);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
         result.Error.Title.ShouldBe(HttpClientErrors.InvalidSuccessContent.Title);
         result.Error.Detail.ShouldBe("The response has no content.");
@@ -467,7 +467,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         // Assert
         result.IsError.ShouldBeTrue();
         result.Error.ShouldNotBeNull();
-        result.Error.Category.ShouldBe(ErrorCategory.Failure);
+        result.Error.Category.ShouldBe(ErrorCategory.Critical);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
         result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
     }
@@ -486,7 +486,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         // Assert
         result.IsError.ShouldBeTrue();
         result.Error.ShouldNotBeNull();
-        result.Error.Category.ShouldBe(ErrorCategory.Failure);
+        result.Error.Category.ShouldBe(ErrorCategory.Critical);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
         result.Error.Detail.ShouldBe("The content of the response is the JSON value ‘null’.");
         result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionType);
@@ -525,7 +525,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         // Assert
         result.IsError.ShouldBeTrue();
         result.Error.ShouldNotBeNull();
-        result.Error.Category.ShouldBe(ErrorCategory.Failure);
+        result.Error.Category.ShouldBe(ErrorCategory.Critical);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
         result.Error.Title.ShouldBe(HttpClientErrors.InvalidSuccessContent.Title);
     }
@@ -548,22 +548,94 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         result.Error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(201);
     }
 
-    // The message of the JsonException names the path and the position, not the content.
-    [Fact]
-    public async Task ToResultAsyncOfT_BodyThatIsNotAValueOfT_HasTheMessageOfTheExceptionAsDetail()
+    // The message of the JsonException names the type of the caller and can echo the payload: the detail is a fixed text with the
+    // position (counted from 1), and the message is stored only on request.
+    [Theory]
+    [InlineData("[1,2]", "The content is not valid JSON for the expected type (line 1, byte 2).")]
+    [InlineData("""{"id":"not a number"}""", "The content is not valid JSON for the expected type (line 1, byte 21).")]
+    [InlineData("{\n  \"id\": 1,\n  \"customer\": 5\n}", "The content is not valid JSON for the expected type (line 3, byte 16).")]
+    [InlineData("<html><body>Bad Gateway</body></html>", "The content is not valid JSON for the expected type (line 1, byte 1).")]
+    public async Task ToResultAsyncOfT_BodyThatIsNotAValueOfT_HasTheFixedDetailWithThePosition(string body, string expected)
     {
         // Arrange
-        var body = "[1,2]";
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, body);
-        var expected = Record.Exception(() => JsonSerializer.Deserialize<Order>(body, JsonSerializerOptions.Web));
 
         // Act
         var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.Detail.ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task ToResultAsyncOfT_BodyThatIsNotAValueOfT_DoesNotStoreTheMessageOfTheExceptionByDefault()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, "[1,2]");
+
+        // Act
+        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.Detail.ShouldNotBeNull();
+        result.Error.Detail.ShouldNotContain(nameof(Order));
+    }
+
+    [Fact]
+    public async Task ToResultAsyncOfT_BodyThatIsNotAValueOfTAndIncludeExceptionMessage_StoresTheMessageOfTheException()
+    {
+        // Arrange
+        var body = "[1,2]";
+        var options = new MapleResultHttpClientOptions { IncludeExceptionMessage = true };
+        using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, body);
+        var expected = Record.Exception(() => JsonSerializer.Deserialize<Order>(body, JsonSerializerOptions.Web));
+
+        // Act
+        var result = await response.ToResultAsync<Order>(options, CancellationToken);
+
+        // Assert
         expected.ShouldNotBeNull();
         result.Error.ShouldNotBeNull();
-        result.Error.Detail.ShouldBe(expected.Message);
+        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(expected.Message);
+        result.Error.Detail.ShouldBe("The content is not valid JSON for the expected type (line 1, byte 2).");
+    }
+
+    // The option comes with the request too, as every other setting.
+    [Fact]
+    public async Task ToResultAsyncOfT_IncludeExceptionMessageOnTheRequest_StoresTheMessageOfTheException()
+    {
+        // Arrange
+        var options = new MapleResultHttpClientOptions { IncludeExceptionMessage = true };
+        using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, "[1,2]");
+        response.RequestMessage = new HttpRequestMessage(HttpMethod.Get, "https://orders.example.com/orders/42");
+        response.RequestMessage.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, options);
+
+        // Act
+        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionMessage);
+    }
+
+    // No exception, so no message, also with the option.
+    [Fact]
+    public async Task ToResultAsyncOfT_NoContentAndIncludeExceptionMessage_StoresNoMessage()
+    {
+        // Arrange
+        var options = new MapleResultHttpClientOptions { IncludeExceptionMessage = true };
+        using var response = ResponseFactory.Create(HttpStatusCode.NoContent);
+
+        // Act
+        var result = await response.ToResultAsync<Order>(options, CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
     }
 
     // 2.x read an enum name without quotes; it is not JSON.
@@ -623,7 +695,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
             MapStatus = _ =>
             {
                 calls++;
-                return ErrorCategory.Critical;
+                return ErrorCategory.Conflict;
             }
         };
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, "[1,2]");
@@ -633,7 +705,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Category.ShouldBe(ErrorCategory.Failure);
+        result.Error.Category.ShouldBe(ErrorCategory.Critical);
         calls.ShouldBe(0);
     }
 

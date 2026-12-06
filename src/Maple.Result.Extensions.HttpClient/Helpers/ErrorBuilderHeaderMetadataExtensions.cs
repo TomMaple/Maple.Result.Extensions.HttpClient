@@ -31,7 +31,7 @@ internal static class ErrorBuilderHeaderMetadataExtensions
         internal ErrorBuilder WithHeaderMetadata(HttpResponseMessage response, MapleResultHttpClientOptions options)
         {
             var entries = options.MetadataFromHeaders;
-            var maxLength = options.MaxHeaderMetadataLength;
+            var maxLength = options.MaxHeaderMetadataLength ?? int.MaxValue;
 
             for (var index = 0; index < entries.Count; index++)
             {

@@ -37,7 +37,7 @@ internal sealed class ProblemDetailsErrorMapper : ErrorMapper
     {
         var builder = CreateDefaultBuilder(context);
         if (ProblemDetailsReader.CanRead(context.Response.Content, context.Content))
-            ProblemDetailsReader.Read(context.Content, builder, context.RequestUri, options.ErrorKeyNamingPolicy);
+            ProblemDetailsReader.Read(context.Content, builder, context.RequestUri, context.StatusCode, options);
 
         return builder;
     }

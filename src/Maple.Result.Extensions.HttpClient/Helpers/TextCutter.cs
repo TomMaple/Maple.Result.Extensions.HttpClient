@@ -11,12 +11,12 @@
 namespace Maple.Results.Extensions.HttpClient.Helpers;
 
 /// <summary>
-///     Cuts a text of the body of an error to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" />.
+///     Cuts a text of the body of an error to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" />, and the value of a header
+///     to <see cref="MapleResultHttpClientOptions.MaxHeaderMetadataLength" />.
 /// </summary>
 /// <remarks>
-///     The rules are those of a header value (<see cref="MapleResultHttpClientOptions.MaxHeaderMetadataLength" />): a cut does not split
-///     a surrogate pair, and the white space that it leaves at the end is trimmed. A text that is not cut is returned as it is, with its
-///     white space and its control characters.
+///     A cut does not split a surrogate pair, and the white space that it leaves at the end is trimmed. A text that is not cut is
+///     returned as it is, with its white space and its control characters.
 /// </remarks>
 internal static class TextCutter
 {

@@ -37,7 +37,10 @@ internal static class HeaderValueReader
     ///     Returns the value of the first of the <paramref name="headerNames" /> that has one, or <see langword="null" /> when none
     ///     has. A name is looked up in the headers of the <paramref name="response" /> and then in the headers of its content.
     /// </summary>
-    internal static string? Read(HttpResponseMessage response, IReadOnlyList<string> headerNames, int maxLength)
+    /// <param name="response">The response.</param>
+    /// <param name="headerNames">The names of the headers, in the order in which they are looked up.</param>
+    /// <param name="maxLength">The greatest length of the value, or <see langword="null" /> for no limit.</param>
+    internal static string? Read(HttpResponseMessage response, IReadOnlyList<string> headerNames, int? maxLength)
     {
         var responseHeaders = response.Headers.NonValidated;
         var contentHeaders = response.Content.Headers.NonValidated;
@@ -59,10 +62,11 @@ internal static class HeaderValueReader
 
     /// <summary>
     ///     Appends the <paramref name="line" /> to the <paramref name="text" />, after a separator when the text has a line already:
-    ///     without its control characters and without the white space at its ends. It stops when the text is full; a line without a
+    ///     without its control characters and without the white space at its ends. With a <paramref name="maxLength" />, it stops
+    ///     when the text is longer than it, so that the cut can tell a text that is longer from one that just fits. A line without a
     ///     value appends nothing.
     /// </summary>
-    private static void AppendLine(StringBuilder text, string line, int maxLength)
+    private static void AppendLine(StringBuilder text, string line, int? maxLength)
     {
         var trimmed = TrimLine(line);
         if (trimmed.IsEmpty)
@@ -72,12 +76,22 @@ internal static class HeaderValueReader
             text.Append(LineSeparator);
 
         // White space between two other characters is kept; a control character is removed wherever it is.
-        for (var index = 0; index < trimmed.Length && text.Length < maxLength; index++)
+        foreach (var character in trimmed)
         {
-            var character = trimmed[index];
+            if (IsLongerThan(text, maxLength))
+                return;
+
             if (!char.IsControl(character))
                 text.Append(character);
         }
+    }
+
+    /// <summary>
+    ///     Returns whether the <paramref name="text" /> is longer than the <paramref name="maxLength" />; never when there is no limit.
+    /// </summary>
+    private static bool IsLongerThan(StringBuilder text, int? maxLength)
+    {
+        return maxLength is { } limit && text.Length > limit;
     }
 
     /// <summary>
@@ -88,7 +102,7 @@ internal static class HeaderValueReader
         return char.IsControl(character) || char.IsWhiteSpace(character);
     }
 
-    private static string? ReadValue(HttpHeadersNonValidated headers, string headerName, int maxLength)
+    private static string? ReadValue(HttpHeadersNonValidated headers, string headerName, int? maxLength)
     {
         if (!headers.TryGetValues(headerName, out var lines))
             return null;
@@ -97,23 +111,15 @@ internal static class HeaderValueReader
         foreach (var line in lines)
         {
             AppendLine(text, line, maxLength);
-            if (text.Length >= maxLength)
+            if (IsLongerThan(text, maxLength))
                 break;
         }
 
-        // The separator of a line can pass the limit by one character.
-        if (text.Length > maxLength)
-            text.Length = maxLength;
+        // The lines are trimmed, so only a cut can leave a high surrogate or white space at the end; TextCutter removes both.
+        var value = TextCutter.Cut(text.ToString(), maxLength);
 
-        // A cut inside a surrogate pair leaves a high surrogate without its low one, which is not valid text.
-        if (text.Length > 0 && char.IsHighSurrogate(text[^1]))
-            text.Length--;
-
-        while (text.Length > 0 && char.IsWhiteSpace(text[^1]))
-            text.Length--;
-
-        return text.Length > 0
-            ? text.ToString()
+        return value.Length > 0
+            ? value
             : null;
     }
 

@@ -37,7 +37,7 @@ The overloads differ in two ways:
 
 
 ## ToResultAsync(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L174" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L176" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result`: a success for a success status code, otherwise the error of the status code, read from a problem details body (*RFC 9457*) when the response has one.
 
@@ -96,7 +96,7 @@ var result = await response.ToResultAsync(cancellationToken: cancellationToken);
 
 
 ## ToResultAsync&lt;T, TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L306" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L308" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>`: the content read as `T` for a success status code; the error of an error response is the error of the status code, changed by a function that gets the body read as `TError`.
 
@@ -166,7 +166,7 @@ var result = await response.ToResultAsync<Order, ApiError>(
 
 
 ## ToResultAsync&lt;T, TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L404" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L406" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>`: the content read as `T` for a success status code; the error of an error response is the one that a function returns for the body read as `TError`.
 
@@ -235,7 +235,7 @@ var result = await response.ToResultAsync<Order, ApiError>(
 
 
 ## ToResultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L214" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L216" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>`: the content read as `T` for a success status code, otherwise the error of the status code.
 
@@ -297,7 +297,7 @@ else
 
 
 ## ToResultAsync&lt;TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L277" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L279" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result`; the error of an error response is the error of the status code, changed by a function that gets the body read as `TError`.
 
@@ -366,7 +366,7 @@ var result = await response.ToResultAsync<ApiError>(
 
 
 ## ToResultAsync&lt;TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L376" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L378" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result`; the error of an error response is the one that a function returns for the body read as `TError`.
 

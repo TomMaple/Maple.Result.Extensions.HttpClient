@@ -15,21 +15,21 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Helpers;
 /// <summary>
 /// Cuts a text of an error body to MaxErrorTextLength (#55).
 /// </summary>
-public class TextCutterUnitTests
+public class TextTruncatorUnitTests
 {
-    #region Cut
+    #region Truncate
 
     [Theory]
     [InlineData(null)]
     [InlineData(8)]
     [InlineData(9)]
-    public void Cut_TextNotLongerThanTheLimit_ReturnsTheSameText(int? maxLength)
+    public void Truncate_TextNotLongerThanTheLimit_ReturnsTheSameText(int? maxLength)
     {
         // Arrange
         const string Text = "abc def ";
 
         // Act
-        var result = TextCutter.Cut(Text, maxLength);
+        var result = TextTruncator.Truncate(Text, maxLength);
 
         // Assert
         result.ShouldBeSameAs(Text);
@@ -39,10 +39,10 @@ public class TextCutterUnitTests
     [InlineData(1, "a")]
     [InlineData(3, "abc")]
     [InlineData(7, "abc def")]
-    public void Cut_TextLongerThanTheLimit_ReturnsItsStart(int maxLength, string expected)
+    public void Truncate_TextLongerThanTheLimit_ReturnsItsStart(int maxLength, string expected)
     {
         // Act
-        var result = TextCutter.Cut("abc defgh", maxLength);
+        var result = TextTruncator.Truncate("abc defgh", maxLength);
 
         // Assert
         result.ShouldBe(expected);
@@ -51,30 +51,30 @@ public class TextCutterUnitTests
     [Theory]
     [InlineData(4, "abc")]
     [InlineData(6, "abc")]
-    public void Cut_CutLeavesWhiteSpaceAtTheEnd_TrimsIt(int maxLength, string expected)
+    public void Truncate_CutLeavesWhiteSpaceAtTheEnd_TrimsIt(int maxLength, string expected)
     {
         // Act
-        var result = TextCutter.Cut("abc   def", maxLength);
+        var result = TextTruncator.Truncate("abc   def", maxLength);
 
         // Assert
         result.ShouldBe(expected);
     }
 
     [Fact]
-    public void Cut_CutInsideASurrogatePair_DropsTheHighSurrogate()
+    public void Truncate_CutInsideASurrogatePair_DropsTheHighSurrogate()
     {
         // Act
-        var result = TextCutter.Cut("ab😀c", 3);
+        var result = TextTruncator.Truncate("ab😀c", 3);
 
         // Assert
         result.ShouldBe("ab");
     }
 
     [Fact]
-    public void Cut_CutAfterASurrogatePair_KeepsThePair()
+    public void Truncate_CutAfterASurrogatePair_KeepsThePair()
     {
         // Act
-        var result = TextCutter.Cut("ab😀c", 4);
+        var result = TextTruncator.Truncate("ab😀c", 4);
 
         // Assert
         result.ShouldBe("ab😀");
@@ -83,10 +83,10 @@ public class TextCutterUnitTests
     [Theory]
     [InlineData("   abc", 3)]
     [InlineData("😀", 1)]
-    public void Cut_NothingLeftAfterTheCut_ReturnsAnEmptyText(string text, int maxLength)
+    public void Truncate_NothingLeftAfterTheCut_ReturnsAnEmptyText(string text, int maxLength)
     {
         // Act
-        var result = TextCutter.Cut(text, maxLength);
+        var result = TextTruncator.Truncate(text, maxLength);
 
         // Assert
         result.ShouldBeEmpty();
@@ -94,10 +94,10 @@ public class TextCutterUnitTests
 
     // Control characters are not white space that is trimmed, except those that are white space (e.g., a line break).
     [Fact]
-    public void Cut_ControlCharacterBeforeTheCut_IsKept()
+    public void Truncate_ControlCharacterBeforeTheCut_IsKept()
     {
         // Act
-        var result = TextCutter.Cut("ab\u0007cd", 3);
+        var result = TextTruncator.Truncate("ab\u0007cd", 3);
 
         // Assert
         result.ShouldBe("ab\u0007");

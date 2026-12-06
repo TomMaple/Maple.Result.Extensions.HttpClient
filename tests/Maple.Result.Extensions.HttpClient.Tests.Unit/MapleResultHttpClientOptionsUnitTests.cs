@@ -33,6 +33,9 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MetadataFromHeaders.ShouldBeEmpty();
         sut.MaxHeaderMetadataLength.ShouldBe(1024);
         sut.IncludeExceptionMessage.ShouldBeFalse();
+        sut.MaxErrorTextLength.ShouldBe(2048);
+        sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
+        sut.RetryAfterStatusCodes.Count.ShouldBe(6);
     }
 
     #endregion
@@ -98,6 +101,9 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MetadataFromHeaders.ShouldBeEmpty();
         sut.MaxHeaderMetadataLength.ShouldBe(1024);
         sut.IncludeExceptionMessage.ShouldBeFalse();
+        sut.MaxErrorTextLength.ShouldBe(2048);
+        sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
+        sut.RetryAfterStatusCodes.Count.ShouldBe(6);
     }
 
     // The default instance is shared by every call without options, so it cannot be changed.
@@ -435,8 +441,12 @@ public class MapleResultHttpClientOptionsUnitTests
             ConfigureError = configureError,
             MaxHeaderMetadataLength = 64,
             IncludeExceptionMessage = true,
-            MetadataFromHeaders = { { "requestId", "X-Request-ID" } }
+            MaxErrorTextLength = 512,
+            MetadataFromHeaders = { { "requestId", "X-Request-ID" } },
+            RetryAfterStatusCodes = { HttpStatusCode.Conflict }
         };
+
+        sut.MetadataFromBody.Add("orderId");
 
         // Act
         sut.MakeReadOnly();
@@ -450,6 +460,9 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.IncludeExceptionMessage.ShouldBeTrue();
         var entry = sut.MetadataFromHeaders.ShouldHaveSingleItem();
         entry.Key.ShouldBe("requestId");
+        sut.MaxErrorTextLength.ShouldBe(512);
+        sut.MetadataFromBody.Accepts("orderId").ShouldBeTrue();
+        sut.RetryAfterStatusCodes.Contains(HttpStatusCode.Conflict).ShouldBeTrue();
     }
 
     // As the JsonSerializer does on first use: options without a resolver get the reflection-based one where reflection is enabled,
@@ -536,6 +549,71 @@ public class MapleResultHttpClientOptionsUnitTests
 
     #endregion
 
+    #region MaxErrorTextLength
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(64)]
+    [InlineData(int.MaxValue)]
+    public void MaxErrorTextLength_Set_IsReturned(int value)
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.MaxErrorTextLength = value;
+
+        // Assert
+        sut.MaxErrorTextLength.ShouldBe(value);
+    }
+
+    [Fact]
+    public void MaxErrorTextLength_SetToNull_IsReturned()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.MaxErrorTextLength = null;
+
+        // Assert
+        sut.MaxErrorTextLength.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(int.MinValue)]
+    public void MaxErrorTextLength_SetToZeroOrLess_ThrowsArgumentOutOfRangeException(int value)
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        var exception = Record.Exception(() => sut.MaxErrorTextLength = value);
+
+        // Assert
+        exception.ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("value");
+        sut.MaxErrorTextLength.ShouldBe(2048);
+    }
+
+    [Fact]
+    public void MaxErrorTextLength_SetOnReadOnlyOptions_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.MaxErrorTextLength = null);
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.MaxErrorTextLength.ShouldBe(2048);
+    }
+
+    #endregion
+
     #region MaxHeaderMetadataLength
 
     [Theory]
@@ -554,6 +632,19 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MaxHeaderMetadataLength.ShouldBe(value);
     }
 
+    [Fact]
+    public void MaxHeaderMetadataLength_SetToNull_IsReturned()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.MaxHeaderMetadataLength = null;
+
+        // Assert
+        sut.MaxHeaderMetadataLength.ShouldBeNull();
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -567,7 +658,7 @@ public class MapleResultHttpClientOptionsUnitTests
         var exception = Record.Exception(() => sut.MaxHeaderMetadataLength = value);
 
         // Assert
-        exception.ShouldBeOfType<ArgumentOutOfRangeException>();
+        exception.ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("value");
         sut.MaxHeaderMetadataLength.ShouldBe(1024);
     }
 
@@ -584,6 +675,69 @@ public class MapleResultHttpClientOptionsUnitTests
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();
         sut.MaxHeaderMetadataLength.ShouldBe(1024);
+    }
+
+    #endregion
+
+    #region MetadataFromBody
+
+    [Fact]
+    public void MetadataFromBody_ReadTwice_IsTheSameInstance()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        var first = sut.MetadataFromBody;
+        var second = sut.MetadataFromBody;
+
+        // Assert
+        second.ShouldBeSameAs(first);
+    }
+
+    [Fact]
+    public void MetadataFromBody_TwoInstancesOfTheOptions_HaveTheirOwnEntries()
+    {
+        // Arrange
+        var other = new MapleResultHttpClientOptions();
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.MetadataFromBody.Add("orderId");
+
+        // Assert
+        sut.MetadataFromBody.Accepts("orderId").ShouldBeTrue();
+        other.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void MetadataFromBody_AddOnReadOnlyOptions_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.MetadataFromBody.Add(_ => true));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
+    }
+
+    // The default instance is shared by every call without options, so no member can be added to it.
+    [Fact]
+    public void MetadataFromBody_AddOnTheDefault_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = MapleResultHttpClientOptions.Default;
+
+        // Act
+        var exception = Record.Exception(() => sut.MetadataFromBody.Add("orderId"));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
     }
 
     #endregion
@@ -767,6 +921,80 @@ public class MapleResultHttpClientOptionsUnitTests
         // Assert
         var exception = Record.Exception(() => options.MapStatus = _ => null);
         exception.ShouldBeOfType<InvalidOperationException>();
+    }
+
+    #endregion
+
+    #region RetryAfterStatusCodes
+
+    [Fact]
+    public void RetryAfterStatusCodes_ReadTwice_IsTheSameInstance()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        var first = sut.RetryAfterStatusCodes;
+        var second = sut.RetryAfterStatusCodes;
+
+        // Assert
+        second.ShouldBeSameAs(first);
+    }
+
+    [Fact]
+    public void RetryAfterStatusCodes_TwoInstancesOfTheOptions_HaveTheirOwnStatusCodes()
+    {
+        // Arrange
+        var other = new MapleResultHttpClientOptions();
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.RetryAfterStatusCodes.Add(HttpStatusCode.Conflict);
+
+        // Assert
+        sut.RetryAfterStatusCodes.Contains(HttpStatusCode.Conflict).ShouldBeTrue();
+        other.RetryAfterStatusCodes.Contains(HttpStatusCode.Conflict).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void RetryAfterStatusCodes_CollectionInitializer_AddsTheStatusCodes()
+    {
+        // Act
+        var sut = new MapleResultHttpClientOptions { RetryAfterStatusCodes = { HttpStatusCode.Conflict, HttpStatusCode.Locked } };
+
+        // Assert
+        sut.RetryAfterStatusCodes.Count.ShouldBe(8);
+        sut.RetryAfterStatusCodes.Contains(HttpStatusCode.Locked).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void RetryAfterStatusCodes_AddOnReadOnlyOptions_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.RetryAfterStatusCodes.Add(HttpStatusCode.Conflict));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.RetryAfterStatusCodes.Count.ShouldBe(6);
+    }
+
+    // The default instance is shared by every call without options, so no status code can be added to it.
+    [Fact]
+    public void RetryAfterStatusCodes_AddOnTheDefault_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = MapleResultHttpClientOptions.Default;
+
+        // Act
+        var exception = Record.Exception(() => sut.RetryAfterStatusCodes.Add(HttpStatusCode.Conflict));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.RetryAfterStatusCodes.Count.ShouldBe(6);
     }
 
     #endregion

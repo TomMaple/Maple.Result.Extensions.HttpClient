@@ -72,10 +72,10 @@ public class ErrorDetailsReaderUnitTests
 
     #region helper methods
 
-    private static List<ErrorDetail> Read(string json, JsonNamingPolicy? errorKeyNamingPolicy)
+    private static List<ErrorDetail> Read(string json, JsonNamingPolicy? errorKeyNamingPolicy, int? maxLength = null)
     {
         using var document = JsonDocument.Parse(json);
-        return ErrorDetailsReader.Read(document.RootElement, errorKeyNamingPolicy);
+        return ErrorDetailsReader.Read(document.RootElement, errorKeyNamingPolicy, maxLength);
     }
 
     #endregion

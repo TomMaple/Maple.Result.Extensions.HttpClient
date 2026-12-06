@@ -10,6 +10,7 @@
 
 using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
+using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Helpers;
 
@@ -36,9 +37,10 @@ public class ProblemDetailsReaderUnitTests
             """;
 
         var builder = ErrorBuilder.Failure(ErrorUri.None, "Title");
+        var options = MapleResultHttpClientOptions.Default;
 
         // Act
-        var result = FirstChanceExceptionHelper.CountThrown(() => ProblemDetailsReader.Read(Body, builder, null, null));
+        var result = FirstChanceExceptionHelper.CountThrown(() => ProblemDetailsReader.Read(Body, builder, null, HttpStatusCode.Forbidden, options));
 
         // Assert
         result.ShouldBe(0);

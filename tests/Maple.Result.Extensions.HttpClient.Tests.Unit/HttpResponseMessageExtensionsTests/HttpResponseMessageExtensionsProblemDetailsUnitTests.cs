@@ -806,9 +806,9 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
 
     #region metadata
 
-    // Every other member is an extension member (RFC 9457, section 3.2). Regression (2.x dropped them).
+    // A member that is not a standard one is stored only when the options name it (#55); traceId is read by default.
     [Fact]
-    public async Task ToResultAsync_ExtensionMembers_AreTheMetadata()
+    public async Task ToResultAsync_ExtensionMembersThatNoEntryAccepts_AreDropped()
     {
         // Arrange
         const string Body = """
@@ -816,9 +816,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
               "title": "You do not have enough credit.",
               "traceId": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00",
               "balance": 30,
-              "price": 50.5,
-              "retryable": false,
-              "reason": null
+              "debugToken": "abc"
             }
             """;
 
@@ -828,27 +826,187 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response);
 
         // Assert
-        error.Metadata.Count.ShouldBe(6);
+        error.Metadata.Keys.ShouldBe(["traceId", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
         error.TryGetMetadata<string>("traceId", out var traceId).ShouldBeTrue();
         traceId.ShouldBe("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00");
+    }
+
+    // Every other member is an extension member (RFC 9457, section 3.2). Regression (2.x dropped them).
+    [Fact]
+    public async Task ToResultAsync_ExtensionMembersThatTheOptionsName_AreTheMetadata()
+    {
+        // Arrange
+        const string Body = """
+            {
+              "title": "You do not have enough credit.",
+              "traceId": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00",
+              "balance": 30,
+              "price": 50.5,
+              "reason": null,
+              "debugToken": "abc"
+            }
+            """;
+
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, Body);
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add("balance", "price", "reason");
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Metadata.Keys.ShouldBe(["traceId", "balance", "price", "reason", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
         error.TryGetMetadata<int>("balance", out var balance).ShouldBeTrue();
         balance.ShouldBe(30);
         error.TryGetMetadata<decimal>("price", out var price).ShouldBeTrue();
         price.ShouldBe(50.5m);
-        error.TryGetMetadata<bool>("retryable", out var retryable).ShouldBeTrue();
-        retryable.ShouldBeFalse();
-        error.Metadata.Keys.ShouldContain("reason");
         error.Metadata["reason"].ShouldBeNull();
     }
 
+    // The names ignore the case, as the keys of the core do; the entry keeps the spelling of the body.
+    [Fact]
+    public async Task ToResultAsync_NameInAnotherCase_KeepsTheSpellingOfTheBody()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, """{"orderId":42}""");
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add("ORDERID");
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Metadata.Keys.ShouldBe(["orderId", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
+        error.Metadata["orderId"].ShouldBe(42);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_FunctionOfTheOptions_StoresTheMembersThatItAccepts()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, """{"x-order":"A-1","x-line":3,"debugToken":"abc"}""");
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add(name => name.StartsWith("x-", StringComparison.Ordinal));
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Metadata.Keys.ShouldBe(["x-order", "x-line", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
+    }
+
+    // The function decides only about the members that no other rule decides.
+    [Fact]
+    public async Task ToResultAsync_Function_IsAskedOnlyAboutTheOtherMembers()
+    {
+        // Arrange
+        const string Body = """
+            {
+              "type": "https://example.com/probs/out-of-credit",
+              "title": "You do not have enough credit.",
+              "status": 409,
+              "detail": "Your balance is 30.",
+              "instance": "/account/12345/msgs/abc",
+              "errors": [],
+              "detailTemplated": { "templateId": "credit" },
+              "Title": "A reserved member in another case.",
+              " orderId": "A key with white space.",
+              "traceId": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00",
+              "retryable": true,
+              "retryAfterSeconds": 5,
+              "exceptionType": "System.IO.IOException",
+              "httpStatusCode": 500,
+              "orderId": "A-1"
+            }
+            """;
+
+        var names = new List<string>();
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, Body);
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add(name =>
+        {
+            names.Add(name);
+            return true;
+        });
+
+        // Act
+        await ReadErrorAsync(response, options);
+
+        // Assert
+        names.ShouldBe(["orderId"]);
+    }
+
+    // _ => true keeps every member, apart from the keys of this package: they describe the call of this client, not that of the server.
+    [Fact]
+    public async Task ToResultAsync_FunctionThatAcceptsEverything_KeepsEveryMemberButTheKeysOfThisPackage()
+    {
+        // Arrange
+        const string Body = """
+            {
+              "debugToken": "abc",
+              "innererror": { "code": "Db" },
+              "exceptionType": "System.IO.IOException",
+              "ExceptionMessage": "Connection reset by orders-db.internal:5432.",
+              "httpRequestError": "ConnectionError",
+              "httpStatusCode": 500
+            }
+            """;
+
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, Body);
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add(_ => true);
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Metadata.Keys.ShouldBe(["debugToken", "innererror", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
+        error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(400);
+    }
+
+    // The problem details of the developer exception page of ASP.NET Core in Development (measured with .NET 10 on 2026-12-05): the
+    // exception member has the stack trace and every header of the request, the credentials of the caller included.
+    [Fact]
+    public async Task ToResultAsync_DeveloperExceptionPageOfAspNetCore_StoresNoneOfItsInternals()
+    {
+        // Arrange
+        const string Body = """
+            {
+              "type": "https://tools.ietf.org/html/rfc9110#section-15.6.1",
+              "title": "System.InvalidOperationException",
+              "status": 500,
+              "detail": "The order cannot be saved.",
+              "exception": {
+                "details": "System.InvalidOperationException: The order cannot be saved.\n   at Orders.Save() in /src/Orders.cs:line 42",
+                "headers": { "Authorization": [ "Bearer secret-token" ], "Cookie": [ "session=abc" ] },
+                "path": "/orders/7",
+                "endpoint": "HTTP: GET /orders/{id}",
+                "routeValues": { "id": "7" }
+              },
+              "traceId": "00-a9c8a77ec4873b65652ab04389e1ccbe-350446313c728896-02"
+            }
+            """;
+
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.InternalServerError, Body);
+
+        // Act
+        var error = await ReadErrorAsync(response);
+
+        // Assert
+        error.Metadata.Keys.ShouldBe(["traceId", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
+        error.Title.ShouldBe("System.InvalidOperationException");
+        error.Detail.ShouldBe("The order cannot be saved.");
+    }
     [Fact]
     public async Task ToResultAsync_ExtensionMemberWithAnObject_IsADictionary()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"account":{"id":"A-1","limits":[10,20]}}""");
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add("account");
 
         // Act
-        var error = await ReadErrorAsync(response);
+        var error = await ReadErrorAsync(response, options);
 
         // Assert
         error.Metadata.Keys.ShouldContain("account");
@@ -860,7 +1018,8 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         limits.ShouldBe(new object?[] { 10, 20 });
     }
 
-    // A key that the core rejects is dropped: a reserved member in another case, white space at the ends, or a blank key.
+    // A key that the core rejects is dropped, also when every member is accepted: a reserved member in another case, white space at the
+    // ends, or a blank key.
     [Theory]
     [InlineData("""{"Type":"x"}""")]
     [InlineData("""{"TITLE":"x"}""")]
@@ -877,9 +1036,11 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, body);
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add(_ => true);
 
         // Act
-        var error = await ReadErrorAsync(response);
+        var error = await ReadErrorAsync(response, options);
 
         // Assert
         error.Metadata.Count.ShouldBe(1);
@@ -940,9 +1101,225 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
 
     #endregion
 
+    #region the length of a text
+
+    [Fact]
+    public async Task ToResultAsync_TitleLongerThanTheDefaultLimit_IsCutTo2048Characters()
+    {
+        // Arrange
+        var title = new string('a', 3000);
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, $$"""{"title":"{{title}}"}""");
+
+        // Act
+        var error = await ReadErrorAsync(response);
+
+        // Assert
+        error.Title.ShouldBe(new string('a', 2048));
+    }
+
+    // Every text of the body that becomes a part of the error is cut; the identifiers are not.
+    [Fact]
+    public async Task ToResultAsync_TextsLongerThanTheLimit_AreCut()
+    {
+        // Arrange
+        const string Body = """
+            {
+              "title": "abcdefgh",
+              "detail": "abcdefgh",
+              "errors": [
+                {
+                  "pointer": "/emailAddress",
+                  "detail": "abcdefgh",
+                  "detailTemplated": { "templateId": "email.required", "params": { "field": "abcdefgh" } }
+                }
+              ],
+              "detailTemplated": { "templateId": "signup.invalid", "params": { "name": "abcdefgh", "count": 123456789 } },
+              "traceId": "abcdefgh",
+              "account": { "id": "abcdefgh", "tags": [ "abcdefgh", 12345678 ] }
+            }
+            """;
+
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, Body);
+        var options = new MapleResultHttpClientOptions { MaxErrorTextLength = 5 };
+        options.MetadataFromBody.Add("account");
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Title.ShouldBe("abcde");
+        error.Detail.ShouldBe("abcde");
+
+        var errorDetail = error.ErrorDetails.ShouldHaveSingleItem();
+        errorDetail.Detail.ShouldBe("abcde");
+        errorDetail.PropertyPointer.ShouldBe("/emailAddress");
+        errorDetail.DetailTemplated.ShouldNotBeNull();
+        errorDetail.DetailTemplated.TemplateId.ShouldBe("email.required");
+        errorDetail.DetailTemplated.Parameters.ShouldNotBeNull();
+        errorDetail.DetailTemplated.Parameters["field"].ShouldBe("abcde");
+
+        error.DetailTemplated.ShouldNotBeNull();
+        error.DetailTemplated.TemplateId.ShouldBe("signup.invalid");
+        error.DetailTemplated.Parameters.ShouldNotBeNull();
+        error.DetailTemplated.Parameters["name"].ShouldBe("abcde");
+        error.DetailTemplated.Parameters["count"].ShouldBe(123456789);
+
+        error.Metadata["traceId"].ShouldBe("abcde");
+        var account = error.Metadata["account"].ShouldBeOfType<Dictionary<string, object?>>();
+        account["id"].ShouldBe("abcde");
+        account["tags"].ShouldBe(new object?[] { "abcde", 12345678 });
+    }
+
+    // The object of ASP.NET Core (ValidationProblemDetails): each message is cut, the key is not.
+    [Fact]
+    public async Task ToResultAsync_MessagesOfTheErrorsObjectLongerThanTheLimit_AreCut()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, """{"errors":{"EmailAddress":["abcdefgh","ab"]}}""");
+        var options = new MapleResultHttpClientOptions { MaxErrorTextLength = 5 };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.ErrorDetails.ShouldBe([new ErrorDetail("/EmailAddress", "abcde"), new ErrorDetail("/EmailAddress", "ab")]);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_MaxErrorTextLengthNull_KeepsTheWholeTexts()
+    {
+        // Arrange
+        var text = new string('a', 100_000);
+        var body = $$"""{"title":"{{text}}","detail":"{{text}}","traceId":"{{text}}"}""";
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, body);
+        var options = new MapleResultHttpClientOptions { MaxErrorTextLength = null };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Title.ShouldBe(text);
+        error.Detail.ShouldBe(text);
+        error.Metadata["traceId"].ShouldBe(text);
+    }
+
+    [Theory]
+    [InlineData(7, "abcdefg")]
+    [InlineData(8, "abcdefgh")]
+    [InlineData(9, "abcdefgh")]
+    public async Task ToResultAsync_TextAroundTheLimit_IsCutOnlyWhenLonger(int maxLength, string expected)
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"detail":"abcdefgh"}""");
+        var options = new MapleResultHttpClientOptions { MaxErrorTextLength = maxLength };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Detail.ShouldBe(expected);
+    }
+
+    // A cut inside a surrogate pair would leave half a character, which is not valid text.
+    [Fact]
+    public async Task ToResultAsync_CutInsideASurrogatePair_DropsTheWholePair()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"detail":"ab😀c","traceId":"ab😀c"}""");
+        var options = new MapleResultHttpClientOptions { MaxErrorTextLength = 3 };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Detail.ShouldBe("ab");
+        error.Metadata["traceId"].ShouldBe("ab");
+    }
+
+    [Fact]
+    public async Task ToResultAsync_CutLeavesWhiteSpaceAtTheEnd_TrimsIt()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"detail":"abc   def","traceId":"abc   def"}""");
+        var options = new MapleResultHttpClientOptions { MaxErrorTextLength = 5 };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Detail.ShouldBe("abc");
+        error.Metadata["traceId"].ShouldBe("abc");
+    }
+
+    // A text that is not cut is taken as sent, also with white space at its end.
+    [Fact]
+    public async Task ToResultAsync_TextShorterThanTheLimit_IsNotTrimmed()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"detail":"abc  "}""");
+        var options = new MapleResultHttpClientOptions { MaxErrorTextLength = 10 };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Detail.ShouldBe("abc  ");
+    }
+
+    [Fact]
+    public async Task ToResultAsync_TitleAndDetailBlankAfterTheCut_CountAsMissing()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"title":"   abc","detail":"   abc"}""");
+        var options = new MapleResultHttpClientOptions { MaxErrorTextLength = 3 };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Title.ShouldBe("Forbidden");
+        error.Detail.ShouldBeNull();
+    }
+
+    // JSON allows control characters in a text (escaped); they are kept, e.g., the line break of a detail.
+    [Fact]
+    public async Task ToResultAsync_ControlCharacters_AreKept()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"detail":"Line 1\nLine 2\u0007","traceId":"a\tb"}""");
+
+        // Act
+        var error = await ReadErrorAsync(response);
+
+        // Assert
+        error.Detail.ShouldBe("Line 1\nLine 2\u0007");
+        error.Metadata["traceId"].ShouldBe("a\tb");
+    }
+
+    // The text of the body in the context is the whole body (its size is #54).
+    [Fact]
+    public async Task ToResultAsync_ContentOfTheContext_IsNotCut()
+    {
+        // Arrange
+        const string Body = """{"title":"abcdefgh"}""";
+        string? content = null;
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, Body);
+        var options = new MapleResultHttpClientOptions { MaxErrorTextLength = 5, ConfigureError = (context, _) => content = context.Content };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Title.ShouldBe("abcde");
+        content.ShouldBe(Body);
+    }
+
+    #endregion
+
     #region round trip
 
-    // An error written in the format of the core by another service reads back equal, apart from the entries about the response.
+    // An error written in the format of the core by another service reads back equal, apart from the entries about the response, with
+    // the members that the options name; retryable is read only on the status codes of the retry hint (#55).
     [Fact]
     public async Task ToResultAsync_ErrorWrittenInTheFormatOfTheCore_ReadsBackEqual()
     {
@@ -965,16 +1342,18 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var json = ProblemDetailsWriter.Write(expected);
         using var httpClient = CreateHttpClient(HttpStatusCode.BadRequest, json);
         using var response = await httpClient.GetAsync("https://api.example.com/signup", CancellationToken);
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add("attempt", "quota", "reason");
 
         // Act
-        var error = await ReadErrorAsync(response);
+        var error = await ReadErrorAsync(response, options);
 
         // Assert
         var errorWithoutTheStatusCode = error.WithoutMetadata(HttpErrorMetadataKeys.HttpStatusCode);
-        errorWithoutTheStatusCode.ShouldBe(expected);
+        errorWithoutTheStatusCode.ShouldBe(expected.WithoutMetadata("retryable"));
     }
 
-    // The example of docs/problem-details.md of the core.
+    // The example of docs/problem-details.md of the core; its retryable is dropped, as 400 is not a status code of the retry hint (#55).
     [Fact]
     public async Task ToResultAsync_ExampleOfTheCore_ReadsTheError()
     {
@@ -1008,7 +1387,6 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
             .WithInstanceUri(ErrorUri.Relative("/signup/requests/4815162342"))
             .AddErrorDetail(new ErrorDetail("/email", "The email address is required.", new TemplatedMessage("signup.email.required")))
             .AddErrorDetail(new ErrorDetail("/age", "The age must be at least 18.", new TemplatedMessage("signup.age.min", ("min", 18))))
-            .WithMetadata("retryable", false)
             .WithMetadata(HttpErrorMetadataKeys.HttpStatusCode, 400)
             .Build();
 

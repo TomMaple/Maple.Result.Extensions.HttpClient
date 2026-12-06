@@ -38,6 +38,8 @@ public sealed class MapleResultHttpClientOptions
 {
     #region consts
 
+    private const int DefaultMaxErrorTextLength = 2048;
+
     private const int DefaultMaxHeaderMetadataLength = 1024;
 
     private const string ReadOnlyMessage =
@@ -204,10 +206,46 @@ public sealed class MapleResultHttpClientOptions
     }
 
     /// <summary>
+    ///     Gets or sets the greatest length of a text that is read from the body of an error, in characters (<see cref="char" /> values);
+    ///     a longer text is cut.
+    /// </summary>
+    /// <value>The length, or <see langword="null" /> for no limit; the default is 2048.</value>
+    /// <remarks>
+    ///     <para>
+    ///         It applies to every text of a problem details body that becomes a part of the error: the <c>title</c>, the <c>detail</c>, the
+    ///         detail of each item of <c>errors</c>, the parameters of a template, and every text inside a value of the metadata (e.g.,
+    ///         <c>traceId</c>, or a text in an object of a member that <see cref="MetadataFromBody" /> accepts), at any depth. It does not
+    ///         apply to the value of a successful response, to the text of the body in <see cref="HttpErrorContext.Content" />, or to the
+    ///         names of members and the identifiers (<c>type</c>, <c>instance</c>, a pointer, the identifier of a template).
+    ///     </para>
+    ///     <para>
+    ///         The body of another service is not trusted, and the error is logged and written into problem details: the limit keeps a server
+    ///         from filling them. A cut does not split a surrogate pair, and white space that it leaves at the end is trimmed; a
+    ///         <c>title</c> or a <c>detail</c> that is blank after the cut counts as missing. Control characters are kept, as <i>JSON</i>
+    ///         allows them in a text (e.g., a line break in a detail).
+    ///     </para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">If the value is zero or negative.</exception>
+    /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
+    public int? MaxErrorTextLength
+    {
+        get;
+        set
+        {
+            if (value is { } length)
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(length, nameof(value));
+
+            EnsureMutable();
+
+            field = value;
+        }
+    } = DefaultMaxErrorTextLength;
+
+    /// <summary>
     ///     Gets or sets the greatest length of a value that an entry of <see cref="MetadataFromHeaders" /> stores, in characters
     ///     (<see cref="char" /> values); a longer value is cut.
     /// </summary>
-    /// <value>The length; the default is 1024.</value>
+    /// <value>The length, or <see langword="null" /> for no limit; the default is 1024.</value>
     /// <remarks>
     ///     A header of a response is not trusted, and the metadata of an error is logged and written into problem details: the limit
     ///     keeps a server from filling them. The default is 1024 characters, which holds an identifier and also a longer header that an
@@ -217,17 +255,34 @@ public sealed class MapleResultHttpClientOptions
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">If the value is zero or negative.</exception>
     /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
-    public int MaxHeaderMetadataLength
+    public int? MaxHeaderMetadataLength
     {
         get;
         set
         {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
+            if (value is { } length)
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(length, nameof(value));
+
             EnsureMutable();
 
             field = value;
         }
     } = DefaultMaxHeaderMetadataLength;
+
+    /// <summary>
+    ///     Gets the members of a problem details body that are stored in the metadata of its error, e.g., <c>orderId</c>.
+    /// </summary>
+    /// <value>The names and the functions over the name that accept a member. Empty by default.</value>
+    /// <remarks>
+    ///     <para>
+    ///         Apart from <c>traceId</c> and the retry hint (on <see cref="RetryAfterStatusCodes" />), which are read by default, no member
+    ///         that is not a standard one is stored unless an entry accepts it; <see cref="BodyMetadataFilter" /> has the rules. A member
+    ///         that needs more (e.g., another key, or a value that is parsed) is read in <see cref="ConfigureError" /> from
+    ///         <see cref="HttpErrorContext.Content" />.
+    ///     </para>
+    ///     <para>The filter becomes read-only together with this instance.</para>
+    /// </remarks>
+    public BodyMetadataFilter MetadataFromBody { get; } = new();
 
     /// <summary>
     ///     Gets the headers of a response that are stored in the metadata of its error, e.g., the identifier that the server gave the
@@ -259,6 +314,21 @@ public sealed class MapleResultHttpClientOptions
     public static HttpRequestOptionsKey<MapleResultHttpClientOptions> RequestOptionsKey { get; } = new(RequestOptionsKeyName);
 
     /// <summary>
+    ///     Gets the status codes of an error response whose retry hint is read: its <c>Retry-After</c> header and the members
+    ///     <c>retryable</c>, <c>retryAfterSeconds</c> and <c>retryAfterDate</c> of its body.
+    /// </summary>
+    /// <value>The status codes; 408, 413, 429, 502, 503 and 504 by default.</value>
+    /// <remarks>
+    ///     <para>
+    ///         A hint makes any error retryable, so it is read by default only where waiting and repeating the request is what the status
+    ///         code means. Add a code for a server that sends a hint on it on purpose; <see cref="RetryAfterStatusCodeCollection" /> has
+    ///         the rules.
+    ///     </para>
+    ///     <para>The collection becomes read-only together with this instance.</para>
+    /// </remarks>
+    public RetryAfterStatusCodeCollection RetryAfterStatusCodes { get; } = new();
+
+    /// <summary>
     ///     Gets or sets the clock that gives the time when a response was received, from which a delay of its <c>Retry-After</c> header
     ///     counts.
     /// </summary>
@@ -268,10 +338,11 @@ public sealed class MapleResultHttpClientOptions
     /// </value>
     /// <remarks>
     ///     <para>
-    ///         On 408, 413, 429, 502, 503 and 504, a <c>Retry-After</c> header becomes the retry hint of the error, in the format of
-    ///         <i>Maple.Result.Extensions.Resilience.Abstractions</i> (<c>TryGetRetryAfter</c>). A delay (e.g., <c>Retry-After: 120</c>) counts
-    ///         from the moment the response was received (<i>RFC 9110</i>, section 10.2.3), so the hint stores that moment plus the delay
-    ///         too; a date needs no clock.
+    ///         On the status codes of <see cref="RetryAfterStatusCodes" /> (408, 413, 429, 502, 503 and 504 by default), a
+    ///         <c>Retry-After</c> header becomes the retry hint of the error, in the format of
+    ///         <i>Maple.Result.Extensions.Resilience.Abstractions</i> (<c>TryGetRetryAfter</c>). A delay (e.g., <c>Retry-After: 120</c>)
+    ///         counts from the moment the response was received (<i>RFC 9110</i>, section 10.2.3), so the hint stores that moment plus the
+    ///         delay too; a date needs no clock.
     ///     </para>
     ///     <para>
     ///         The handler of <c>AddMapleResult</c> (see <see cref="Microsoft.Extensions.DependencyInjection.MapleResultHttpClientBuilderExtensions" />)
@@ -338,7 +409,8 @@ public sealed class MapleResultHttpClientOptions
     ///     Makes the instance read-only, so that it can be shared safely; calling it again does nothing.
     /// </summary>
     /// <remarks>
-    ///     The <see cref="JsonSerializerOptions" /> and the <see cref="MetadataFromHeaders" /> become read-only too. A <c>ToResultAsync</c>
+    ///     The <see cref="JsonSerializerOptions" />, the <see cref="MetadataFromBody" />, the <see cref="MetadataFromHeaders" /> and the
+    ///     <see cref="RetryAfterStatusCodes" /> become read-only too. A <c>ToResultAsync</c>
     ///     method calls this for the options that it uses.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
@@ -351,7 +423,9 @@ public sealed class MapleResultHttpClientOptions
             return;
 
         MakeJsonSerializerOptionsReadOnly(JsonSerializerOptions);
+        MetadataFromBody.MakeReadOnly();
         MetadataFromHeaders.MakeReadOnly();
+        RetryAfterStatusCodes.MakeReadOnly();
         _isReadOnly = true;
     }
 

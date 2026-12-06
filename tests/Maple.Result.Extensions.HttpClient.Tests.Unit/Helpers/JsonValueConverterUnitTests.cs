@@ -216,12 +216,68 @@ public class JsonValueConverterUnitTests
 
     #endregion
 
+    #region ConvertToValue: the length of a text
+
+    [Fact]
+    public void ConvertToValue_StringLongerThanTheLimit_IsCut()
+    {
+        // Act
+        var result = Convert("\"abcdefgh\"", 5);
+
+        // Assert
+        result.ShouldBe("abcde");
+    }
+
+    [Fact]
+    public void ConvertToValue_StringsInsideObjectsAndArrays_AreCutAtAnyDepth()
+    {
+        // Act
+        var result = Convert("""{"abcdefgh": ["abcdefgh", {"x": "abcdefgh"}, 123456789, true]}""", 5);
+
+        // Assert
+        var dictionary = result.ShouldBeOfType<Dictionary<string, object?>>();
+        var array = dictionary["abcdefgh"].ShouldBeOfType<object?[]>();
+        array[0].ShouldBe("abcde");
+        array[1].ShouldBeOfType<Dictionary<string, object?>>()["x"].ShouldBe("abcde");
+        array[2].ShouldBe(123456789);
+        array[3].ShouldBe(true);
+    }
+
+    // A number beyond the range of a double is stored as its text, which is a text like any other.
+    [Fact]
+    public void ConvertToValue_NumberStoredAsItsText_IsCut()
+    {
+        // Arrange
+        var json = "1" + new string('0', 400);
+
+        // Act
+        var result = Convert(json, 5);
+
+        // Assert
+        result.ShouldBe("10000");
+    }
+
+    [Fact]
+    public void ConvertToValue_NoLimit_KeepsTheWholeString()
+    {
+        // Arrange
+        var text = new string('a', 10_000);
+
+        // Act
+        var result = Convert($"\"{text}\"");
+
+        // Assert
+        result.ShouldBe(text);
+    }
+
+    #endregion
+
     #region helper methods
 
-    private static object? Convert(string json)
+    private static object? Convert(string json, int? maxLength = null)
     {
         using var document = JsonDocument.Parse(json);
-        return JsonValueConverter.ConvertToValue(document.RootElement);
+        return JsonValueConverter.ConvertToValue(document.RootElement, maxLength);
     }
 
     #endregion

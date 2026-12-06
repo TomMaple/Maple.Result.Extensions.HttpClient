@@ -8,6 +8,7 @@ using Maple.Results.Extensions.HttpClient;
 ## Classes
 | Name | Description |
 | ---- | ----------- |
+| [BodyMetadataFilter](BodyMetadataFilter/BodyMetadataFilter.md) | The members of a problem details body that are stored in the metadata of its error: names, functions over the name, or both. |
 | [ErrorHttpExtensions](ErrorHttpExtensions/ErrorHttpExtensions.md) | Extension methods of [Error](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error.md) that read what this package stores about the HTTP response of an error. |
 | [HeaderMetadataCollection](HeaderMetadataCollection/HeaderMetadataCollection.md) | The headers of a response that are stored in the metadata of its error: each entry has the key of the metadata and the names of one or more headers. |
 | [HttpClientErrors](HttpClientErrors/HttpClientErrors.md) | The errors that this package creates itself, when the content of a response cannot be turned into a result. |
@@ -17,6 +18,7 @@ using Maple.Results.Extensions.HttpClient;
 | [HttpErrorMetadataKeys](HttpErrorMetadataKeys.md) | The keys of the [Metadata](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Metadata.md) entries that this package adds to an error mapped from an HTTP response. |
 | [HttpResponseMessageExtensions](HttpResponseMessageExtensions/HttpResponseMessageExtensions.md) | Extension methods that map an `HttpResponseMessage` to a `Result` or a `Result<T>`. |
 | [MapleResultHttpClientOptions](MapleResultHttpClientOptions/MapleResultHttpClientOptions.md) | The settings of the mapping of an `HttpResponseMessage` to a result. |
+| [RetryAfterStatusCodeCollection](RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection.md) | The status codes of an error response whose retry hint is read: its `Retry-After` header, and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body. |
 
 ## Microsoft.Extensions.DependencyInjection
 The extension methods of [IHttpClientBuilder](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.ihttpclientbuilder) are in the namespace of the other methods that register a client, so that no `using` directive is needed where clients are registered.

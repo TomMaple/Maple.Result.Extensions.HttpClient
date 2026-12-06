@@ -3,7 +3,7 @@ Maps an `HttpResponseMessage` of `HttpClient` to a `Result` or a `Result<T>` of 
 
 **Pre-release of 3.0**, for `Maple.Result` 3.0: the API may still change before 3.0.0. Version 3.0 is a rewrite; see the [migration guide](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/migration-v0.12-to-v3.md) to upgrade from 0.12.
 
-* Problem details (RFC 9457) read into an `Error`, as the packages of the family write them; the `errors` object of ASP.NET Core is read too.
+* Problem details (RFC 9457) read into an `Error`, as the packages of the family write them; the `errors` object of ASP.NET Core is read too, and only the members that you name become metadata.
 * The category from the status code (e.g., 404 → `NotFound`, 429 → `LimitExceeded`), and the phrase of the status code as the title.
 * The retry hint of a `Retry-After` header, in the format of Maple.Result.Extensions.Resilience.Abstractions.
 * The headers of the response that you name (e.g., a request identifier) as metadata of the error.
@@ -49,10 +49,11 @@ var result = await response.ToResultAsync<Order, ApiError>(
     (body, context, builder) =>
     {
         if (body is not null)
-            builder.WithDetail(body.Message);
+            builder.WithDetail(Truncate(body.Message));
     },
     cancellationToken: cancellationToken);
 ```
+`Truncate` keeps a text of the body within a length; see [Long texts](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/custom-error-bodies.md#long-texts).
 
 Set the options once for a client of `IHttpClientFactory`:
 ```csharp

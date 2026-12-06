@@ -212,11 +212,18 @@ internal static class Scenarios
               "traceId": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
               "retryable": false,
               "accounts": [ "/account/12345", "/account/67890" ],
-              "limits": { "daily": 10 }
+              "limits": { "daily": 10 },
+              "debugToken": "abc"
             }
             """;
 
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound, Body, ProblemJsonMediaType);
+
+        // A name and a function of the options; debugToken is named by neither, and retryable is read only on the status codes of the
+        // retry hint, which 404 is not.
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add("accounts");
+        options.MetadataFromBody.Add(name => name == "limits");
 
         var expected = ErrorBuilder
             .NotFound(ErrorUri.Locator("https://api.example.com/problems/order-not-found"), "The order was not found.")
@@ -225,12 +232,11 @@ internal static class Scenarios
             .AddErrorDetail(new ErrorDetail("/orderId", "No order has this number.", new TemplatedMessage("order.notFound", ("orderId", 42))))
             .WithDetailTemplated(new TemplatedMessage("order.notFound.detail", ("orderId", 42), ("retryAfter", 1.5m)))
             .WithMetadata("traceId", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
-            .WithMetadata("retryable", false)
             .WithMetadata(HttpErrorMetadataKeys.HttpStatusCode, 404)
             .Build();
 
         // Act
-        var result = await response.ToResultAsync();
+        var result = await response.ToResultAsync(options);
 
         // Assert
         Expect.True(result.TryGetError(out var error));

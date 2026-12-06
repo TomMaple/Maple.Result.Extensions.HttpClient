@@ -483,6 +483,23 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         value.ShouldBe(expected);
     }
 
+    [Fact]
+    public async Task ToResultAsync_MaxHeaderMetadataLengthNull_StoresTheWholeValue()
+    {
+        // Arrange
+        var value = new string('a', 5000);
+        using var response = CreateResponse(HeaderName, value);
+        var options = CreateOptions(Key, HeaderName);
+        options.MaxHeaderMetadataLength = null;
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.TryGetMetadata<string>(Key, out var stored).ShouldBeTrue();
+        stored.ShouldBe(value);
+    }
+
     // The limit counts what is stored: characters that are removed do not use it up.
     [Fact]
     public async Task ToResultAsync_ControlCharactersAndWhiteSpaceBeforeTheLimit_AreNotCounted()
@@ -605,6 +622,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, body);
         response.Headers.TryAddWithoutValidation(HeaderName, Value);
         var options = CreateOptions(Key, HeaderName);
+        options.MetadataFromBody.Add(Key);
 
         // Act
         var error = await ReadErrorAsync(response, options);
@@ -627,6 +645,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         const string Body = """{ "requestId": "from the body" }""";
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, Body);
         var options = CreateOptions(Key, HeaderName);
+        options.MetadataFromBody.Add(Key);
 
         // Act
         var error = await ReadErrorAsync(response, options);
@@ -644,6 +663,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, Body);
         response.Headers.TryAddWithoutValidation(HeaderName, "  ");
         var options = CreateOptions(Key, HeaderName);
+        options.MetadataFromBody.Add(Key);
 
         // Act
         var error = await ReadErrorAsync(response, options);

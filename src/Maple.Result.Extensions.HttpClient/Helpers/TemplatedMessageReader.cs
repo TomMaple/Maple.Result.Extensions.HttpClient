@@ -23,12 +23,14 @@ internal static class TemplatedMessageReader
     ///     Returns the templated message of the element: its <c>templateId</c> and its <c>params</c>, whose values are read by
     ///     <see cref="JsonValueConverter" />.
     /// </summary>
+    /// <param name="element">The element.</param>
+    /// <param name="maxLength">The greatest length of a text of a parameter, or <see langword="null" /> for no limit; the identifier is not cut.</param>
     /// <returns>
     ///     The message, or <see langword="null" /> if the element is not an object, the identifier is not a string, <c>params</c> is
     ///     neither an object nor <c>null</c>, or the core rejects the message (e.g., a blank identifier, or parameter names that differ
     ///     only in case).
     /// </returns>
-    internal static TemplatedMessage? Read(JsonElement element)
+    internal static TemplatedMessage? Read(JsonElement element, int? maxLength)
     {
         if (element.ValueKind != JsonValueKind.Object)
             return null;
@@ -57,7 +59,7 @@ internal static class TemplatedMessageReader
         var templateId = templateIdValue.GetString()!;
 
         if (parametersElement is { ValueKind: JsonValueKind.Object } parametersObject)
-            parameters = ReadParameters(parametersObject);
+            parameters = ReadParameters(parametersObject, maxLength);
         else if (parametersElement is { ValueKind: not JsonValueKind.Null })
             return null;
 
@@ -69,12 +71,12 @@ internal static class TemplatedMessageReader
 
     #region helper methods
 
-    private static List<KeyValuePair<string, object?>> ReadParameters(JsonElement element)
+    private static List<KeyValuePair<string, object?>> ReadParameters(JsonElement element, int? maxLength)
     {
         var parameters = new List<KeyValuePair<string, object?>>();
         foreach (var property in element.EnumerateObject())
         {
-            var value = JsonValueConverter.ConvertToValue(property.Value);
+            var value = JsonValueConverter.ConvertToValue(property.Value, maxLength);
             parameters.Add(new KeyValuePair<string, object?>(property.Name, value));
         }
 

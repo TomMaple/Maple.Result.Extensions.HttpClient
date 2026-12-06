@@ -29,18 +29,22 @@ internal static class ErrorDetailsReader
     /// </summary>
     /// <param name="element">The value of the <c>errors</c> member.</param>
     /// <param name="errorKeyNamingPolicy">The policy that changes the names in the keys of the object of ASP.NET Core.</param>
+    /// <param name="maxLength">
+    ///     The greatest length of a detail and of a text of a parameter of its template, or <see langword="null" /> for no limit; a detail
+    ///     that is blank after the cut is dropped. A pointer and the identifier of a template are not cut.
+    /// </param>
     /// <returns>The error details; empty when the element is neither an array nor an object, or has no error detail that can be read.</returns>
-    internal static List<ErrorDetail> Read(JsonElement element, JsonNamingPolicy? errorKeyNamingPolicy)
+    internal static List<ErrorDetail> Read(JsonElement element, JsonNamingPolicy? errorKeyNamingPolicy, int? maxLength)
     {
         var errorDetails = new List<ErrorDetail>();
         switch (element.ValueKind)
         {
             case JsonValueKind.Array:
-                ReadArray(element, errorDetails);
+                ReadArray(element, maxLength, errorDetails);
                 break;
 
             case JsonValueKind.Object:
-                ReadObject(element, errorKeyNamingPolicy, errorDetails);
+                ReadObject(element, errorKeyNamingPolicy, maxLength, errorDetails);
                 break;
         }
 
@@ -49,9 +53,9 @@ internal static class ErrorDetailsReader
 
     #region helper methods
 
-    private static void AddMessage(string pointer, JsonElement element, List<ErrorDetail> errorDetails)
+    private static void AddMessage(string pointer, JsonElement element, int? maxLength, List<ErrorDetail> errorDetails)
     {
-        var message = GetMessage(element);
+        var message = GetMessage(element, maxLength);
         if (message is not null)
             errorDetails.Add(new ErrorDetail(pointer, message));
     }
@@ -68,23 +72,23 @@ internal static class ErrorDetailsReader
         return new ErrorDetail(propertyPointer, detail, detailTemplated);
     }
 
-    private static string? GetMessage(JsonElement element)
+    private static string? GetMessage(JsonElement element, int? maxLength)
     {
         if (element.ValueKind != JsonValueKind.String)
             return null;
 
-        var message = element.GetString();
+        var message = element.GetString()!.Truncate(maxLength);
 
         return string.IsNullOrWhiteSpace(message)
             ? null
             : message;
     }
 
-    private static void ReadArray(JsonElement element, List<ErrorDetail> errorDetails)
+    private static void ReadArray(JsonElement element, int? maxLength, List<ErrorDetail> errorDetails)
     {
         foreach (var item in element.EnumerateArray())
         {
-            var errorDetail = ReadItem(item);
+            var errorDetail = ReadItem(item, maxLength);
             if (errorDetail is not null)
                 errorDetails.Add(errorDetail);
         }
@@ -93,7 +97,7 @@ internal static class ErrorDetailsReader
     /// <summary>
     ///     Reads an item of the array; one without a detail that the core accepts is dropped.
     /// </summary>
-    private static ErrorDetail? ReadItem(JsonElement item)
+    private static ErrorDetail? ReadItem(JsonElement item, int? maxLength)
     {
         if (item.ValueKind != JsonValueKind.Object)
             return null;
@@ -120,7 +124,7 @@ internal static class ErrorDetailsReader
         }
 
         var detail = detailElement is { } detailValue
-            ? GetMessage(detailValue)
+            ? GetMessage(detailValue, maxLength)
             : null;
 
         if (detail is null)
@@ -131,7 +135,7 @@ internal static class ErrorDetailsReader
             : null;
 
         var detailTemplated = detailTemplatedElement is { } detailTemplatedValue
-            ? TemplatedMessageReader.Read(detailTemplatedValue)
+            ? TemplatedMessageReader.Read(detailTemplatedValue, maxLength)
             : null;
 
         return CreateErrorDetail(pointer, detail, detailTemplated);
@@ -141,7 +145,7 @@ internal static class ErrorDetailsReader
     ///     Reads the object of ASP.NET Core: one error detail per message of a key, with the pointer of the key. A single message instead
     ///     of an array is read too; a value that is not a message is dropped.
     /// </summary>
-    private static void ReadObject(JsonElement element, JsonNamingPolicy? errorKeyNamingPolicy, List<ErrorDetail> errorDetails)
+    private static void ReadObject(JsonElement element, JsonNamingPolicy? errorKeyNamingPolicy, int? maxLength, List<ErrorDetail> errorDetails)
     {
         foreach (var property in element.EnumerateObject())
         {
@@ -152,12 +156,12 @@ internal static class ErrorDetailsReader
             var pointer = ErrorKeyConverter.ConvertToPointer(property.Name, errorKeyNamingPolicy);
             if (messages.ValueKind == JsonValueKind.String)
             {
-                AddMessage(pointer, messages, errorDetails);
+                AddMessage(pointer, messages, maxLength, errorDetails);
                 continue;
             }
 
             foreach (var message in messages.EnumerateArray())
-                AddMessage(pointer, message, errorDetails);
+                AddMessage(pointer, message, maxLength, errorDetails);
         }
     }
 

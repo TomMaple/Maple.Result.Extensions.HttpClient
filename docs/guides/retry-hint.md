@@ -7,12 +7,13 @@ How the `Retry-After` header of a response becomes the retry hint of the error, 
 * [In a browser](#in-a-browser)
 * [A delay and a date](#a-delay-and-a-date)
 * [When the delay starts](#when-the-delay-starts)
+* [More status codes](#more-status-codes)
 * [The header wins over the body](#the-header-wins-over-the-body)
 * [Reading the hint](#reading-the-hint)
 * [Why not on every status code?](#why-not-on-every-status-code)
 
 ## Which responses
-The header is read on these status codes, for every error of the response, also the error `HttpClientErrors.UnreadableContent` when the body cannot be read (the headers have arrived):
+By default, the header is read on these status codes, for every error of the response, also the error `HttpClientErrors.UnreadableContent` when the body cannot be read (the headers have arrived):
 
 | Status code | Why |
 | --- | --- |
@@ -21,7 +22,18 @@ The header is read on these status codes, for every error of the response, also 
 | `503` Service Unavailable | *RFC 9110*, section 15.6.4: how long the service is expected to be unavailable. |
 | `408` Request Timeout, `502` Bad Gateway, `504` Gateway Timeout | Their errors are retryable by their category anyway (`Timeout`, `Unavailable`), so the hint adds only *when*. *Microsoft.Extensions.Http.Resilience* honours the header on these codes too. |
 
-On any other status code, and when the header cannot be parsed, it adds nothing.
+On any other status code, unless the options add it ([below](#more-status-codes)), and when the header cannot be parsed, it adds nothing.
+
+The members `retryable`, `retryAfterSeconds` and `retryAfterDate` of a problem details body are read on the same status codes only. On any other code they are dropped, also when `MetadataFromBody` accepts every member: a hint in the body makes the error retryable just as the header does, so a 400 with `{"retryable": true}` would otherwise be repeated.
+
+## More status codes
+A server that sends a hint on another status code on purpose (e.g., 409 for a resource that is locked for a while) gets it read once the code is added to `MapleResultHttpClientOptions.RetryAfterStatusCodes`, for the header and for the members of the body:
+
+```csharp
+var options = new MapleResultHttpClientOptions { RetryAfterStatusCodes = { HttpStatusCode.Conflict } };
+```
+
+A code below 400 throws an `ArgumentOutOfRangeException`: a success has no hint, and on a 3xx the header times a redirect. A code cannot be removed, and the collection becomes read-only with its options.
 
 ## In a browser
 In Blazor WebAssembly, `HttpClient` runs on the Fetch API of the browser. For a response of another origin, the browser shows only the [CORS-safelisted headers](https://fetch.spec.whatwg.org/#cors-safelisted-response-header-name) and those that the server names in `Access-Control-Expose-Headers`. `Retry-After` is not safelisted: unless the server sends `Access-Control-Expose-Headers: Retry-After`, the header is not there for the package, and the error gets no hint from it (a hint in the body stays). An ASP.NET Core API names the header with `WithExposedHeaders("Retry-After")` in its CORS policy.
@@ -47,7 +59,7 @@ A date needs no clock. It is the clock of the server, compared with the clock of
 ## The header wins over the body
 The hint is set after the body was mapped (by the problem details reader or by a `mapError` function). The writers of the Resilience abstractions remove both keys first, in any case of their spelling, so the header replaces a hint of the body (e.g., a member `RetryAfterSeconds`). A date replaces a delay and the other way round. A `detailTemplated` of the body is not touched.
 
-`MapleResultHttpClientOptions.ConfigureError` runs after the hint, so it can still change it. Without the header, a hint in the body stays as the body sent it.
+`MapleResultHttpClientOptions.ConfigureError` runs after the hint, so it can still change it. Without the header, a hint in the body stays as the body sent it, on the status codes of `RetryAfterStatusCodes`.
 
 ## Reading the hint
 ```csharp
@@ -65,7 +77,7 @@ if (error.IsRetryable())
 }
 ```
 
-A readable hint makes any error retryable (`IsRetryable`), whatever its category: this is why the header is read only on the status codes above. Whether the operation is safe to repeat (e.g., a `POST` that may have been processed) is for the caller to know. See the [guides of the Resilience abstractions](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions#documentation) for the readers, and `Maple.Result.Extensions.AspNetCore` for writing the hint back as a header of a response.
+A readable hint makes any error retryable (`IsRetryable`), whatever its category: this is why the hint is read only on the status codes above, unless the options add one. Whether the operation is safe to repeat (e.g., a `POST` that may have been processed) is for the caller to know. See the [guides of the Resilience abstractions](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions#documentation) for the readers, and `Maple.Result.Extensions.AspNetCore` for writing the hint back as a header of a response.
 
 ## Why not on every status code?
 On the other status codes, waiting and repeating the same request is not what the header means:
@@ -75,4 +87,4 @@ On the other status codes, waiting and repeating the same request is not what th
 * **417 Expectation Failed, 425 Too Early, 424 Failed Dependency:** the request has to change first, or is retried at once after the TLS handshake, or after a failed dependency was fixed.
 * **400, 401, 403, 404, 422, 500:** errors that a wait does not fix.
 
-A service whose 409 does mean “retry later” can add the hint in `MapleResultHttpClientOptions.ConfigureError`, from `context.Response.Headers.RetryAfter`, with the Resilience abstractions.
+A service whose 409 does mean “retry later” is named in `RetryAfterStatusCodes` ([More status codes](#more-status-codes)). A hint that depends on more than the status code (e.g., on an error code of the body) is added in `MapleResultHttpClientOptions.ConfigureError`, from `context.Response.Headers.RetryAfter`, with the Resilience abstractions.

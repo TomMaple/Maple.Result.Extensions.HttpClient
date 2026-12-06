@@ -222,6 +222,23 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         result.Value.ShouldBe(new Order(42, "Ada"));
     }
 
+    // MaxErrorTextLength is about the body of an error (#55); the size of a value is the business of the caller (#54).
+    [Fact]
+    public async Task ToResultAsyncOfT_TextLongerThanMaxErrorTextLength_IsNotCut()
+    {
+        // Arrange
+        var customer = new string('a', 5000);
+        using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, $$"""{"id":42,"customer":"{{customer}}"}""");
+        var options = new MapleResultHttpClientOptions { MaxErrorTextLength = 5 };
+
+        // Act
+        var result = await response.ToResultAsync<Order>(options, CancellationToken);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(new Order(42, customer));
+    }
+
     #endregion
 
     #region Result<T>: character sets

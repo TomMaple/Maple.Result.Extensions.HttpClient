@@ -8,8 +8,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.Resilience.Abstractions;
 using Maple.Results.Http;
 using System;
+using System.Net;
 using System.Net.Http;
 using System.Net.Mime;
 using System.Text.Json;
@@ -29,7 +31,11 @@ namespace Maple.Results.Extensions.HttpClient.Helpers;
 ///     <para>
 ///         The builder has the error of the status code; each member that is read replaces a part of it, and a member that cannot be read
 ///         leaves that part as it is. A body that is not a <i>JSON</i> object leaves the builder unchanged. Nothing throws, apart from an
-///         exception of the naming policy of the caller.
+///         exception of the naming policy or of a function of <see cref="MapleResultHttpClientOptions.MetadataFromBody" /> of the caller.
+///     </para>
+///     <para>
+///         A member that is not a standard one becomes metadata only when a rule of <see cref="ShouldStore" /> keeps it, and every text that
+///         becomes a part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
 ///     </para>
 /// </remarks>
 internal static class ProblemDetailsReader
@@ -41,6 +47,11 @@ internal static class ProblemDetailsReader
 
     // The characters of a URI besides letters, digits, % and # (RFC 3986, section 2): unreserved, sub-delims, ":", "@", "/" and "?".
     private const string UriCharacters = "-._~!$&'()*+,;=:@/?";
+
+    /// <summary>
+    ///     The member in which ASP.NET Core writes the identifier of the trace of a request; it is always read.
+    /// </summary>
+    internal const string TraceIdMember = "traceId";
 
     #endregion
 
@@ -66,8 +77,12 @@ internal static class ProblemDetailsReader
     /// <param name="text">The body as text.</param>
     /// <param name="builder">The builder with the error of the status code.</param>
     /// <param name="requestUri">The URI of the request, against which a relative <c>type</c> or <c>instance</c> is resolved.</param>
-    /// <param name="errorKeyNamingPolicy">The policy that changes the names in the keys of the <c>errors</c> object of ASP.NET Core.</param>
-    internal static void Read(string text, ErrorBuilder builder, Uri? requestUri, JsonNamingPolicy? errorKeyNamingPolicy)
+    /// <param name="statusCode">The status code of the response, which decides whether the retry hint of the body is read.</param>
+    /// <param name="options">
+    ///     The options: the naming policy of the keys of the <c>errors</c> object of ASP.NET Core, the members that become metadata and the
+    ///     greatest length of a text.
+    /// </param>
+    internal static void Read(string text, ErrorBuilder builder, Uri? requestUri, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
     {
         JsonDocument document;
         try
@@ -84,35 +99,68 @@ internal static class ProblemDetailsReader
         {
             var root = document.RootElement;
             if (root.ValueKind == JsonValueKind.Object)
-                ReadMembers(root, builder, requestUri, errorKeyNamingPolicy);
+                ReadMembers(root, builder, requestUri, statusCode, options);
         }
     }
 
     #region helper methods
 
     /// <summary>
-    ///     Adds an extension member to the metadata, under its own name; a key that the core rejects (e.g., blank, with white space at the
-    ///     ends, or a reserved member in another case such as <c>Title</c>) is dropped.
+    ///     Adds an extension member to the metadata, under its own name, when <see cref="ShouldStore" /> keeps it; a key that the core rejects
+    ///     (e.g., blank, with white space at the ends, or a reserved member in another case such as <c>Title</c>) is dropped first.
     /// </summary>
-    private static void AddMetadata(ErrorBuilder builder, JsonProperty member)
+    private static void AddMetadata(ErrorBuilder builder, JsonProperty member, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
     {
-        if (!Error.IsValidMetadataKey(member.Name))
+        var name = member.Name;
+        if (!Error.IsValidMetadataKey(name) || !ShouldStore(name, statusCode, options))
             return;
 
-        var value = JsonValueConverter.ConvertToValue(member.Value);
-        builder.WithMetadata(member.Name, value);
+        var value = JsonValueConverter.ConvertToValue(member.Value, options.MaxErrorTextLength);
+        builder.WithMetadata(name, value);
     }
 
-    private static string? GetText(JsonElement? element)
+    /// <summary>
+    ///     Returns the text of a string, cut to the <paramref name="maxLength" />, or <see langword="null" /> if the element is missing, not a
+    ///     string, or blank (also after the cut).
+    /// </summary>
+    private static string? GetText(JsonElement? element, int? maxLength)
     {
         if (element is not { ValueKind: JsonValueKind.String } value)
             return null;
 
-        var text = value.GetString();
+        var text = value.GetString()!.Truncate(maxLength);
 
         return string.IsNullOrWhiteSpace(text)
             ? null
             : text;
+    }
+
+    private static bool IsRetryHintKey(string memberName)
+    {
+        return string.Equals(memberName, ResilienceMetadataKeys.Retryable, StringComparison.OrdinalIgnoreCase)
+               || string.Equals(memberName, ResilienceMetadataKeys.RetryAfterSeconds, StringComparison.OrdinalIgnoreCase)
+               || string.Equals(memberName, ResilienceMetadataKeys.RetryAfterDate, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    ///     Returns whether an extension member becomes metadata: <c>traceId</c> always; the retry hint (<c>retryable</c>,
+    ///     <c>retryAfterSeconds</c>, <c>retryAfterDate</c>) on the status codes of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />;
+    ///     a key of <see cref="HttpErrorMetadataKeys" /> never, as it describes the call of this client; any other member when
+    ///     <see cref="MapleResultHttpClientOptions.MetadataFromBody" /> accepts it. The names are compared ignoring the case.
+    /// </summary>
+    private static bool ShouldStore(string memberName, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
+    {
+        if (string.Equals(memberName, TraceIdMember, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        // A hint makes any error retryable, so it is read only where the Retry-After header is.
+        if (IsRetryHintKey(memberName))
+            return options.RetryAfterStatusCodes.Contains(statusCode);
+
+        if (BodyMetadataFilter.IsPackageKey(memberName))
+            return false;
+
+        return options.MetadataFromBody.Accepts(memberName);
     }
 
     /// <summary>
@@ -161,8 +209,9 @@ internal static class ProblemDetailsReader
         return true;
     }
 
-    private static void ReadMembers(JsonElement root, ErrorBuilder builder, Uri? requestUri, JsonNamingPolicy? errorKeyNamingPolicy)
+    private static void ReadMembers(JsonElement root, ErrorBuilder builder, Uri? requestUri, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
     {
+        var maxLength = options.MaxErrorTextLength;
         JsonElement? typeElement = null;
         JsonElement? titleElement = null;
         JsonElement? detailElement = null;
@@ -203,7 +252,7 @@ internal static class ProblemDetailsReader
                     break;
 
                 default:
-                    AddMetadata(builder, member);
+                    AddMetadata(builder, member, statusCode, options);
                     break;
             }
         }
@@ -212,11 +261,11 @@ internal static class ProblemDetailsReader
         if (typeUri is not null)
             builder.WithTypeUri(typeUri.Value);
 
-        var title = GetText(titleElement);
+        var title = GetText(titleElement, maxLength);
         if (title is not null)
             builder.WithTitle(title);
 
-        var detail = GetText(detailElement);
+        var detail = GetText(detailElement, maxLength);
         if (detail is not null)
             builder.WithDetail(detail);
 
@@ -226,13 +275,13 @@ internal static class ProblemDetailsReader
 
         if (errorsElement is { } errors)
         {
-            var errorDetails = ErrorDetailsReader.Read(errors, errorKeyNamingPolicy);
+            var errorDetails = ErrorDetailsReader.Read(errors, options.ErrorKeyNamingPolicy, maxLength);
             foreach (var errorDetail in errorDetails)
                 builder.AddErrorDetail(errorDetail);
         }
 
         var detailTemplated = detailTemplatedElement is { } detailTemplatedValue
-            ? TemplatedMessageReader.Read(detailTemplatedValue)
+            ? TemplatedMessageReader.Read(detailTemplatedValue, maxLength)
             : null;
 
         if (detailTemplated is not null)
@@ -246,7 +295,8 @@ internal static class ProblemDetailsReader
     /// <returns>The URI, or <see langword="null" /> if the member is missing, blank, not a string or not a URI reference.</returns>
     private static ErrorUri? ReadUri(JsonElement? element, Uri? requestUri)
     {
-        var text = GetText(element);
+        // An identifier is not cut: a part of a URI is a different URI.
+        var text = GetText(element, null);
         if (text is null)
             return null;
 

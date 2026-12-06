@@ -544,7 +544,7 @@ Made in the issues after the package was compared with other libraries. The *Iss
   * **The trace of an error ([#83]):** the trace identifier of the current `Activity` as metadata, as a recipe with `ConfigureError` in the guides or as an option. The `trace` metric of `Server-Timing` went there too.
   * **Reporting what the reader drops ([#84]):** a member of a body, or a value of a header, that the tolerant reader could not use. The channel for `Deprecation` and `Sunset` ([#68]) is a question of that issue.
 * **The `RateLimit` fields have an issue of their own ([#82]),** which tracks the draft until it is an RFC. [#60] keeps the headers that are in use today: `X-RateLimit-…`, `retry-after-ms`, `x-ms-retry-after-ms` and `x-should-retry`.
-* **`Retry-After` got a second issue ([#80]):** the header on status codes that the options name (today the list is fixed: 408, 413, 429, 502, 503 and 504), the time of the response for `ConfigureError`, and an upper bound for a hint. Measured: `Retry-After: 31536000` gives a hint of 365 days.
+* **`Retry-After` got a second issue ([#80]):** the header on status codes that the options name (today the list is fixed: 408, 413, 429, 502, 503 and 504), the time of the response for `ConfigureError`, and an upper bound for a hint. Measured: `Retry-After: 31536000` gives a hint of 365 days. The first part was done in [#55] (2026-12-05): `RetryAfterStatusCodes` adds codes to the six, for the header and for the hint of a body.
 
 ## Notes for the design
 **One rule in place of a list for [#72]** (`WWW-Authenticate`: [#71]). RFC 9110 ties these headers to the status code of an error. “The headers of the status code” is a default that needs no opinion about single headers:

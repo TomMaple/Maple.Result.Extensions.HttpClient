@@ -77,11 +77,29 @@ The detail of content that is not a `T` gives the line and the byte where the re
 ### Only the format of Maple.Result 3.0
 Problem details are read as the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of the core describes them. Nothing is special for payloads of 2.x services: `detailTemplated` is read with the names of the core (`templateId`, `params`), not with the `messageId` of 2.x.
 
-### Every other member becomes metadata, as a plain .NET value
-A member that is not a standard one (e.g., `traceId`) becomes an entry of the metadata under its own name, as `string`, `bool`, `int`, `long`, `decimal`, `double`, `null`, an array or a dictionary, never a `JsonElement`: `TryGetMetadata<T>` of the core does not convert, and the serializer packages cannot store a `JsonElement`. When two members differ only in case, the last one in the document is kept, as the core reads them.
+### Only the members that the options name become metadata
+A member that is not a standard one becomes metadata only when an entry of `MetadataFromBody` accepts it, except `traceId`, which is always read. The body of another service is not trusted, and the metadata goes into logs and into the problem details that a service writes when it passes the error on: the developer exception page of ASP.NET Core answers with the headers of the request, `Authorization` and `Cookie` included. RFC 9457 (section 3.2) lets a client ignore the extensions that it does not know. An entry is a name, in any case, or a function over the name (never the value); a member is stored when any entry accepts it. `Add(_ => true)` reads every member, for a service that the application trusts. A member is not renamed: another key is set in `ConfigureError`. See [Members of the body](guides/mapping-responses.md#members-of-the-body).
+
+### The keys of this package are never read from a body
+`httpStatusCode`, `exceptionType`, `exceptionMessage` and `httpRequestError` describe the call of this client, so a member of that name is dropped, whatever the options say: read from another service (e.g., its own failed call), it would say that this call failed. The keys get no prefix to tell them apart from the members of a body: a key is part of the format that other packages read, and RFC 9457 (section 4) recommends names of letters, digits and `_` only, starting with a letter. The members of the retry hint (`retryable`, `retryAfterSeconds`, `retryAfterDate`) are read on the status codes of `RetryAfterStatusCodes` only, as the header is: a hint makes any error retryable.
+
+### The values are plain .NET values
+A member that becomes metadata is stored under its own name, as `string`, `bool`, `int`, `long`, `decimal`, `double`, `null`, an array or a dictionary, never a `JsonElement`: `TryGetMetadata<T>` of the core does not convert, and the serializer packages cannot store a `JsonElement`. When two members differ only in case, the last one in the document is kept, as the core reads them.
 
 ### The keys of ASP.NET Core keep their case
 The keys of the `errors` object of ASP.NET Core are the names of the .NET properties (`Items[0].Name`), not those of the *JSON* input. They become *JSON Pointers* segment by segment (`/Items/0/Name`) and keep their case, as the package cannot know the naming policy of the server. Set `ErrorKeyNamingPolicy` (e.g., `JsonNamingPolicy.CamelCase`) for the APIs that use one. See [The errors of ASP.NET Core](guides/mapping-responses.md#the-errors-of-aspnet-core).
+
+### The texts of an error body are cut, not cleaned
+Every text of an error body that becomes part of the error (the `title`, the `detail`, the details of `errors`, the parameters of a template, the texts in metadata) is cut to `MaxErrorTextLength` characters, 2048 by default, so a body cannot make every log line of the error megabytes long; `null` is no limit. Apart from the cut, a text is kept as sent: control characters are not removed, as a line break in a detail is meant, and escaping is a matter of the code that writes the text out (a logger, a page). The identifiers (`type`, `instance`, pointers) are not cut, as a cut one would be wrong, and the value of a successful response is never cut. A header is cleaned, as it is a single line by its format (see [A header is stored as text](#a-header-is-stored-as-text)).
+
+### The length of a text is an option of the reader, not a rule of the error
+`MaxErrorTextLength` and `MaxHeaderMetadataLength` limit what the package reads from a response, where the text of another service enters an error. The `With…` methods of the core have no length parameter, and they cut nothing by default:
+* The core never changes what it is given (it does not trim a detail either). A default would cut the texts of the application without a sign, and an error that a service writes on purpose would not come back equal.
+* The core has no global setting, so a default could only be changed on every call.
+* A value of `WithMetadata` can be any object, which the core cannot cut.
+* A parameter would add about ten overloads to `Error` and `ErrorBuilder` for what one helper does before the call.
+
+The texts that a `mapError` function or `ConfigureError` sets are not cut either: the function owns them. [Long texts](guides/custom-error-bodies.md#long-texts) shows a helper that cuts a text of the body, and the examples use it. The core decided the same for the *URI*s: [no maximum length in `ErrorUri`](https://github.com/TomMaple/Maple.Result/blob/main/docs/design-decisions.md#no-maximum-length-in-erroruri).
 
 ### A body of another service never throws
 A member that is missing, invalid or of the wrong type leaves that part of the error as the status code gives it; a body that is not *JSON* (e.g., the HTML page of a proxy) is not parsed. The error is built with the validating `ErrorBuilder` of the core, and what the core rejects is dropped, so the error that comes out is always valid.
@@ -109,13 +127,15 @@ An instance can be changed until it is first used or `MakeReadOnly()` is called,
 
 ## Headers
 ### Only the headers that the options name are stored
-No header is stored unless an entry of `MetadataFromHeaders` names it. There is no setting for all headers, no pattern and no function over the names: credentials travel under names that no list knows (e.g., `X-Api-Key`), so only a list of what to keep can be safe. See [Headers of the response](guides/mapping-responses.md#headers-of-the-response).
+No header is stored unless an entry of `MetadataFromHeaders` names it. There is no setting for all headers, no pattern and no function over the names: credentials travel under names that no list knows (e.g., `X-Api-Key`), so only a list of what to keep can be safe.
+
+`MetadataFromBody` takes a function over the names of the members, and headers do not, on purpose. The members of a problem details body are what the service wrote about the error. The headers of a response are mostly what servers, proxies and CDNs add about the connection (e.g., `Server`, `Via`, `Strict-Transport-Security`): a function that accepts all of them gives 15 to 30 entries on every error, and tells whoever reads a passed-on error what runs behind the service. Tokens and session data travel in headers on purpose (e.g., `X-Subject-Token` of OpenStack Keystone in a response), under names that the list of credential headers cannot know. And the name of a header is no metadata key: HTTP/2 and HTTP/3 send it in lower case, the `X-` prefix is deprecated (*RFC 6648*), and one key reads several headers. Headers with a prefix are read in `ConfigureError`, where the rule is code of the application; [Headers of the response](guides/mapping-responses.md#headers-of-the-response) shows how. See [Headers of the response](guides/mapping-responses.md#headers-of-the-response).
 
 ### Credentials are never stored
 `MetadataFromHeaders.Add` throws for `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `Authentication-Info` and `Proxy-Authentication-Info`, in any case, so the mistake is found when the application starts, not in a log. The metadata of an error is logged and written into problem details that other services read.
 
 ### A header is stored as text
-The value is a `string`, never a number or a `bool`: an identifier such as `007` stays as it is, and the type of an entry does not change from one response to the next. Several lines of a header are joined with a comma and a space (*RFC 9110*, section 5.3). The value is not trusted: control characters are removed, and it is cut to `MaxHeaderMetadataLength` characters (1024 by default, which holds a challenge of `WWW-Authenticate` or a `Link`; 256 would cut them).
+The value is a `string`, never a number or a `bool`: an identifier such as `007` stays as it is, and the type of an entry does not change from one response to the next. Several lines of a header are joined with a comma and a space (*RFC 9110*, section 5.3). The value is not trusted: control characters are removed, and it is cut to `MaxHeaderMetadataLength` characters (1024 by default, which holds a challenge of `WWW-Authenticate` or a `Link`; 256 would cut them; `null` is no limit).
 
 ### The method and the URI of the request are not stored
 The URI is never stored, also not behind an option: its path and query can hold identifiers and secrets, and the logging of `HttpClient` leaves the query out since .NET 9. Add what is safe in `ConfigureError`, e.g., `context.Response.RequestMessage?.Method`, or read `HttpErrorContext.RequestUri`. Headers of the request and trailers are not read either.
@@ -130,8 +150,10 @@ The handler of `AddMapleResult` adds no header to a request: what to send belong
 The package sends no `traceparent`, `tracestate` or `baggage`, and has no `ActivitySource` or `Meter`: `HttpClient` already creates the `Activity` of the request, sends its trace context, and records its metrics. `tracestate` and `baggage` of a response are not stored either, as they hold the data of vendors and of the application, which can be large or personal.
 
 ## The retry hint
-### Only on 408, 413, 429, 502, 503 and 504
+### By default only on 408, 413, 429, 502, 503 and 504
 A retry hint makes any error retryable for the resilience packages, so `Retry-After` is read only where waiting and repeating the request is what it means: 413, 429 and 503 by the RFCs, and 408, 502 and 504, whose errors are retryable anyway. On 409, 412 or 500 the same request fails again, and on a 3xx the header times a redirect. See [Why not on every status code?](guides/retry-hint.md#why-not-on-every-status-code).
+
+A service that sends a hint on another code on purpose (e.g., GitHub on a 403 of its secondary rate limit) is named in `RetryAfterStatusCodes`, which adds to the six; a code cannot be removed, and a code below 400 throws. The same set decides whether the hint of a body is read.
 
 ### A delay keeps the moment it counts from
 A delay (`Retry-After: 120`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the hint stores that moment plus the delay as well as the delay. With the delay alone, a second retry pipeline or a service that passes the hint on would wait the full time again. The clock is read once, before the body, so the time of reading the body is not added to the wait. See [When the delay starts](guides/retry-hint.md#when-the-delay-starts).

@@ -37,7 +37,7 @@ Check also:
 
 ## Why this package?
 A call to another service ends with an `HttpResponseMessage`, and the code that made it wants a `Result`: the value, or an `Error` that says what went wrong. This package does that mapping in one call:
-* **problem details** (*RFC 9457*) read into an `Error`, as the packages of the family write them, so an error passed on by another service comes back equal; the `errors` object of ASP.NET Core is read too,
+* **problem details** (*RFC 9457*) read into an `Error`, as the packages of the family write them, so an error passed on by another service comes back equal; the `errors` object of ASP.NET Core is read too, and only the members that you name become metadata,
 * **the category from the status code**, by the table of the core (e.g., 404 → `NotFound`, 429 → `LimitExceeded`), and a title that is the phrase of the status code, never the HTML page of a proxy,
 * **the retry hint** of a `Retry-After` header, in the format that the resilience packages read,
 * **your own error bodies** with one function and one context of the response,
@@ -84,10 +84,11 @@ var result = await response.ToResultAsync<Order, ApiError>(
     (body, context, builder) =>
     {
         if (body is not null)
-            builder.WithDetail(body.Message);
+            builder.WithDetail(Truncate(body.Message));
     },
     cancellationToken: cancellationToken);
 ```
+`Truncate` keeps a text of the body within a length; see [Long texts](docs/guides/custom-error-bodies.md#long-texts).
 
 Set the options once for a client of `IHttpClientFactory`:
 ```csharp
@@ -98,9 +99,10 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 ## Features
 * **[Mapping responses](docs/guides/mapping-responses.md)** — `ToResultAsync()` and `ToResultAsync<T>()`: the value of a successful response, the error of any other status code, and the problem details body that it reads; the errors of this package for content that is not a value or cannot be read.
 * **[Custom error bodies](docs/guides/custom-error-bodies.md)** — `ToResultAsync<TError>(…)` and `ToResultAsync<T, TError>(…)` with a function that changes the error of the status code or returns its own, and `HttpErrorContext`.
-* **[Options and dependency injection](docs/guides/options-and-dependency-injection.md)** — `MapleResultHttpClientOptions` (the JSON options, `MapStatus`, `ErrorKeyNamingPolicy`, `MetadataFromHeaders`, `ConfigureError`, `TimeProvider`) per call, per request or per client with `AddMapleResult`.
+* **[Options and dependency injection](docs/guides/options-and-dependency-injection.md)** — `MapleResultHttpClientOptions` (the JSON options, `MapStatus`, `ErrorKeyNamingPolicy`, `MetadataFromBody`, `MaxErrorTextLength`, `MetadataFromHeaders`, `RetryAfterStatusCodes`, `ConfigureError`, `TimeProvider`) per call, per request or per client with `AddMapleResult`.
+* **[Members of the body](docs/guides/mapping-responses.md#members-of-the-body)** — `MetadataFromBody`: the members of a problem details body that you name, or a function over the name, as metadata of the error; `traceId` and the retry hint are read without it.
 * **[Headers of the response](docs/guides/mapping-responses.md#headers-of-the-response)** — `MetadataFromHeaders`: the headers that you name (e.g., a request identifier) as metadata of the error; none by default, and never one with credentials.
-* **[Retry hint](docs/guides/retry-hint.md)** — the `Retry-After` header of 408, 413, 429, 502, 503 and 504, stored in the format of the Resilience abstractions.
+* **[Retry hint](docs/guides/retry-hint.md)** — the `Retry-After` header of 408, 413, 429, 502, 503 and 504 (and of the codes that `RetryAfterStatusCodes` adds), stored in the format of the Resilience abstractions.
 * **Native AOT and trimming** — no reflection of its own; see [Native AOT](#native-aot).
 
 ## How a response is mapped
@@ -127,9 +129,9 @@ Every error gets these metadata entries, which a body cannot change:
 | Key | Value | Read with |
 | --- | --- | --- |
 | `httpStatusCode` | the status code, an `int` (e.g., `404`) | `error.TryGetHttpStatusCode(out var statusCode)` |
-| `retryAfterSeconds`, `retryAfterDate` | the retry hint of a `Retry-After` header on 408, 413, 429, 502, 503 and 504 | `error.TryGetRetryAfter(out var retryAfter)` (Resilience abstractions) |
+| `retryAfterSeconds`, `retryAfterDate` | the retry hint of a `Retry-After` header on 408, 413, 429, 502, 503 and 504 (`RetryAfterStatusCodes`) | `error.TryGetRetryAfter(out var retryAfter)` (Resilience abstractions) |
 
-The other members of a problem details body become metadata too (e.g., `traceId`). See [Mapping Responses](docs/guides/mapping-responses.md) for every rule, and the errors of this package (`HttpClientErrors.InvalidSuccessContent`, `HttpClientErrors.UnreadableContent`).
+`traceId` of a problem details body becomes metadata too, and so do the other members that `MetadataFromBody` names: none by default, as the body of another service may carry what it should have kept to itself (e.g., the headers of the request on the developer exception page of ASP.NET Core). The texts of an error body are cut to `MaxErrorTextLength` characters (2048 by default). See [Mapping Responses](docs/guides/mapping-responses.md) for every rule, and the errors of this package (`HttpClientErrors.InvalidSuccessContent`, `HttpClientErrors.UnreadableContent`).
 
 ## Options and dependency injection
 `MapleResultHttpClientOptions` holds the settings of the mapping. A `ToResultAsync` method uses its `options` argument, else the options stored on the request (`MapleResultHttpClientOptions.RequestOptionsKey`), else `MapleResultHttpClientOptions.Default`. The options become read-only once used, so an instance is safe to share; there is no global setting.
@@ -177,7 +179,7 @@ The status code is what the response is: a gateway or a proxy can answer 502 or 
 A body that is not problem details can be a whole HTML page of a proxy, and the reason phrase is any text that the server sends; HTTP/2 and HTTP/3 have none. The title is a short summary that is the same for every occurrence of a type (*RFC 9457*, section 3.1.3), so an error without a title of its own gets the phrase of its status code (e.g., “Not Found”). The text of the body is in `HttpErrorContext.Content` for a `mapError` function.
 
 ### Why is the retry hint read only on some status codes?
-A retry hint makes any error retryable for the resilience packages, so it is read only where waiting and repeating the request is what `Retry-After` means: 413, 429 and 503 by the RFCs, and 408, 502 and 504, whose errors are retryable anyway. On a 3xx code the header times a redirect, and on 409 or 412 the same request fails again. See [Retry Hint](docs/guides/retry-hint.md#why-not-on-every-status-code).
+A retry hint makes any error retryable for the resilience packages, so it is read only where waiting and repeating the request is what `Retry-After` means: 413, 429 and 503 by the RFCs, and 408, 502 and 504, whose errors are retryable anyway. On a 3xx code the header times a redirect, and on 409 or 412 the same request fails again. A service that sends a hint on another code on purpose is named in `RetryAfterStatusCodes`. See [Retry Hint](docs/guides/retry-hint.md#why-not-on-every-status-code).
 
 ### Why does an exception of my function propagate instead of becoming an error?
 An exception of a `mapError` function, of `MapStatus` or of `ConfigureError` is a bug in the code of the caller, not a failure of the service: turned into an error, it would look like an error of the server and hide the bug. Only a failure of the content becomes an error: content that cannot be read (`HttpClientErrors.UnreadableContent`), as the connection can drop after the headers, and content of a successful response that is not a value (`HttpClientErrors.InvalidSuccessContent`).
@@ -202,7 +204,7 @@ No. It maps a response that you already have: send the request with `HttpClient`
 ### Standards
 | Standard | What it defines here |
 | --- | --- |
-| [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) | Problem Details for HTTP APIs: the error body that is read, and its extension members, which become metadata. |
+| [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) | Problem Details for HTTP APIs: the error body that is read, and its extension members, which become metadata when the options name them. |
 | [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110) | The meaning and the phrases of the status codes, and the `Retry-After` header ([section 10.2.3](https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3)). |
 | [RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585#section-4) | `429 Too Many Requests`, read as `LimitExceeded`, with its `Retry-After` header. |
 | [RFC 3986, section 5](https://www.rfc-editor.org/rfc/rfc3986#section-5) | How a relative `type` or `instance` is resolved against the *URI* of the request. |

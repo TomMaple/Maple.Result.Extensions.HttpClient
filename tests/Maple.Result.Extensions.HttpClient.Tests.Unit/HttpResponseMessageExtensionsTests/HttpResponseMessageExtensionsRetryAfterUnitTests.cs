@@ -400,6 +400,70 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
     #endregion
 
+    #region the status codes of the options
+
+    [Fact]
+    public async Task ToResultAsync_DelayOnAStatusThatTheOptionsAdd_StoresTheDelay()
+    {
+        // Arrange
+        using var response = CreateResponse(HttpStatusCode.Conflict, DelayHeader);
+        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RetryAfterStatusCodes = { HttpStatusCode.Conflict } };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120L);
+        error.IsRetryable().ShouldBeTrue();
+    }
+
+    // A hint makes any error retryable, so the members of the body are read only where the header is: also when every member is accepted.
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task ToResultAsync_HintInTheBodyOnAnotherStatus_IsDropped(HttpStatusCode statusCode)
+    {
+        // Arrange
+        const string Body = """{ "retryable": true, "retryAfterSeconds": 5, "retryAfterDate": "2026-10-21T07:28:00+00:00" }""";
+        using var response = CreateResponse(statusCode, null, Body);
+        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt) };
+        options.MetadataFromBody.Add(_ => true);
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Metadata.Keys.ShouldBe([HttpErrorMetadataKeys.HttpStatusCode]);
+        error.IsRetryable().ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, false)]
+    [InlineData(HttpStatusCode.TooManyRequests, false)]
+    [InlineData(HttpStatusCode.Conflict, true)]
+    public async Task ToResultAsync_RetryableInTheBodyOnARetryStatus_IsRead(HttpStatusCode statusCode, bool retryable)
+    {
+        // Arrange
+        var body = retryable
+            ? """{ "retryable": true }"""
+            : """{ "retryable": false }""";
+
+        using var response = CreateResponse(statusCode, null, body);
+        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RetryAfterStatusCodes = { HttpStatusCode.Conflict } };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.TryGetMetadata<bool>(ResilienceMetadataKeys.Retryable, out var value).ShouldBeTrue();
+        value.ShouldBe(retryable);
+        error.IsRetryable().ShouldBe(retryable);
+    }
+
+    #endregion
+
     #region round trip with the readers of the Resilience abstractions
 
     [Fact]
@@ -462,9 +526,15 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         return response;
     }
 
-    private static async Task<Error> ReadErrorAsync(HttpResponseMessage response, TimeProvider timeProvider)
+    private static Task<Error> ReadErrorAsync(HttpResponseMessage response, TimeProvider timeProvider)
     {
         var options = new MapleResultHttpClientOptions { TimeProvider = timeProvider };
+
+        return ReadErrorAsync(response, options);
+    }
+
+    private static async Task<Error> ReadErrorAsync(HttpResponseMessage response, MapleResultHttpClientOptions options)
+    {
         var result = await response.ToResultAsync(options, CancellationToken);
         result.Error.ShouldNotBeNull();
 

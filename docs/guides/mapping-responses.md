@@ -1,6 +1,6 @@
 # Mapping Responses
 
-How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<T>`: the value of a successful response, the error of an error response, the problem details body (*RFC 9457*) that it reads, and what every error gets from the response. The rules follow *Reading problem details* of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of the core, so an error written by `Maple.Result.Extensions.AspNetCore` comes back equal.
+How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<T>`: the value of a successful response, the error of an error response, the problem details body (*RFC 9457*) that it reads, and what every error gets from the response. The rules follow *Reading problem details* of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of the core, so an error written by `Maple.Result.Extensions.AspNetCore` comes back equal, with the members that the options name.
 
 ## Contents
 * [The methods](#the-methods)
@@ -9,6 +9,8 @@ How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<
 * [The category of a status code](#the-category-of-a-status-code)
 * [Problem details](#problem-details)
 * [The errors of ASP.NET Core](#the-errors-of-aspnet-core)
+* [Members of the body](#members-of-the-body)
+* [The length of a text](#the-length-of-a-text)
 * [What every error gets](#what-every-error-gets)
 * [Headers of the response](#headers-of-the-response)
 * [The errors of this package](#the-errors-of-this-package)
@@ -107,22 +109,22 @@ Content-Type: application/problem+json
 }
 ```
 
-This response gives an error of the category `PermissionDenied` (from 403), with the type, title, detail and instance of the body, and the metadata `balance` (30) and `httpStatusCode` (403).
+This response gives an error of the category `PermissionDenied` (from 403), with the type, title, detail and instance of the body, and the metadata `httpStatusCode` (403). `balance` becomes metadata too (30) once the options name it ([Members of the body](#members-of-the-body)).
 
 Each member replaces a part of the error of the status code; a member that is missing, blank or of the wrong type leaves that part as it is:
 
 | Member | Read as |
 | --- | --- |
 | `type`, `instance` | An `ErrorUri` (`ErrorUri.TryParse`). A relative reference that does not start with `/` (e.g., `out-of-credit`) is resolved against the *URI* of the request (*RFC 3986*, section 5). A missing or invalid `type` is `about:blank`, and a missing or invalid `instance` is none. |
-| `title`, `detail` | As sent. A missing or blank `title` keeps the phrase of the status code. |
+| `title`, `detail` | As sent, cut to `MaxErrorTextLength` ([below](#the-length-of-a-text)). A missing or blank `title` keeps the phrase of the status code. |
 | `status` | Not read: the status code of the response decides the category. |
 | `errors` | The error details: the array of *RFC 9457* (items with `pointer`, `detail` and `detailTemplated`), or the object of ASP.NET Core ([below](#the-errors-of-aspnet-core)). An item without a detail is dropped, and an invalid pointer is dropped from its item (*RFC 6901*, section 7). |
 | `detailTemplated` | A `TemplatedMessage` from `templateId` and `params`. A template that the core rejects (e.g., a blank `templateId`) is dropped as a whole. |
-| Any other member | A metadata entry under its own name (e.g., `traceId`). |
+| Any other member | A metadata entry under its own name: `traceId`, the retry hint on some status codes, and the members that the options name ([below](#members-of-the-body)). |
 
 The value of a metadata entry is a plain .NET value: a `string`, a `bool`, `null`, a number, an `object?[]` for an array, or a `Dictionary<string, object?>` for an object. A whole number is an `int`, else a `long`, else a `decimal`; a number with a fraction or an exponent is a `decimal`, or a `double` where a decimal would lose it. Read a value with `error.TryGetMetadata<T>(key, out var value)`.
 
-A key that the core rejects (e.g., `Title`, a reserved member in another case, or a blank key) is dropped, and of two keys that differ only in case, the last one is kept. A body that is not a *JSON* object, or that is not valid *JSON*, leaves the error of the status code: reading problem details never throws.
+A key that the core rejects (e.g., `Title`, a reserved member in another case, or a blank key) is dropped, and of two keys that differ only in case, the last one that is stored is kept. A body that is not a *JSON* object, or that is not valid *JSON*, leaves the error of the status code: reading problem details never throws.
 
 ## The errors of ASP.NET Core
 `ValidationProblemDetails` of ASP.NET Core writes `errors` as an object, with the names of the .NET properties as the keys:
@@ -149,13 +151,67 @@ var options = new MapleResultHttpClientOptions { ErrorKeyNamingPolicy = JsonNami
 
 The pointers of the `errors` array of *RFC 9457* are pointers already: they are never changed.
 
+## Members of the body
+A member that is not a standard one becomes a metadata entry only in these cases:
+
+| Member | Stored |
+| --- | --- |
+| `traceId` | Always. ASP.NET Core adds it to its problem details: the identifier of the trace finds the request in the logs of the other service. |
+| `retryable`, `retryAfterSeconds`, `retryAfterDate` | On the status codes of `RetryAfterStatusCodes` only (408, 413, 429, 502, 503 and 504 by default), as the `Retry-After` header; see [Retry Hint](retry-hint.md#which-responses). |
+| `httpStatusCode`, `exceptionType`, `exceptionMessage`, `httpRequestError` | Never. They describe the call of this client: read from the body of another service (e.g., its own failed call to a third service), they would say that this call failed. |
+| Any other member | When an entry of `MapleResultHttpClientOptions.MetadataFromBody` accepts it. None by default. |
+
+The body of another service is not trusted, and the metadata goes wherever the error goes: into the logs, and into the problem details that a service writes when it passes the error on. A member that nobody asked for may carry what its service should have kept to itself. E.g., the developer exception page of ASP.NET Core, in the `Development` environment, answers with a member `exception` that has the stack trace and every header of the request, the `Authorization` and the `Cookie` of the caller included.
+
+Name the members that you read, or give a function over the name:
+
+```csharp
+var options = new MapleResultHttpClientOptions();
+options.MetadataFromBody.Add("balance", "accounts");
+options.MetadataFromBody.Add(name => name.StartsWith("x-", StringComparison.Ordinal));
+
+var result = await response.ToResultAsync(options, cancellationToken);
+if (result.TryGetError(out var error) && error.TryGetMetadata<int>("balance", out var balance))
+    Console.WriteLine($"The balance is {balance}.");
+```
+
+| Rule | What it means |
+| --- | --- |
+| Any entry | A member is stored when any entry accepts it, whatever the order of the entries. |
+| A name | Matches the member in any case; the entry keeps the spelling of the body. A member keeps its name as the key. |
+| A function | Gets the name of the member as the body spells it, never its value, and only for the members of the last row of the table above. An exception that it throws is not caught. |
+| Every member | `Add(_ => true)`, e.g., for a service of your own whose errors you read in full. Only the keys of this package and of the retry hint keep their rules. |
+| The value | A plain .NET value, as for any member, with its texts cut ([below](#the-length-of-a-text)). |
+
+`Add` checks a name when the application starts, not when a response is mapped. It throws an `ArgumentException` for a blank name, a name with white space at an end, a standard member (e.g., `title`), and the keys of the first three rows. The entries become read-only with their options; for a client of `IHttpClientFactory`, add them in `AddMapleResult`:
+
+```csharp
+services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
+    .AddMapleResult(options => options.MetadataFromBody.Add("orderId"));
+```
+
+A member that needs more (e.g., another key, or a value that is parsed) is read in `ConfigureError` from `context.Content`, the text of the body.
+
+## The length of a text
+Every text of an error body that becomes a part of the error is cut to `MapleResultHttpClientOptions.MaxErrorTextLength` characters, 2048 by default: the `title`, the `detail`, the detail of each item of `errors`, the parameters of a template, and every text inside a metadata value (e.g., `traceId`, or a text in an object of a member that the options name), at any depth.
+
+* A cut does not split a surrogate pair, and the white space that it leaves at the end is trimmed. A `title` or a `detail` that is blank after the cut counts as missing.
+* A text that is not cut is kept as sent, with its white space and its control characters (e.g., a line break in a detail).
+* Not cut: the identifiers (`type`, `instance`, a pointer, the identifier of a template, the names of members), the text of the body in `HttpErrorContext.Content`, and the value of a successful response.
+
+`null` turns the limit off:
+
+```csharp
+var options = new MapleResultHttpClientOptions { MaxErrorTextLength = null };
+```
+
 ## What every error gets
 After the body was mapped (by the problem details reader or by a `mapError` function), every error gets the entries about the response. They replace entries of the same keys, so a body cannot change them:
 
 | Metadata key | Value | Read with |
 | --- | --- | --- |
 | `httpStatusCode` (`HttpErrorMetadataKeys.HttpStatusCode`) | The status code of the response, an `int` (e.g., `404`). | `error.TryGetHttpStatusCode(out var statusCode)` |
-| `retryAfterSeconds`, `retryAfterDate` | The retry hint of a `Retry-After` header on 408, 413, 429, 502, 503 and 504. | `error.TryGetRetryAfter(out var retryAfter)` |
+| `retryAfterSeconds`, `retryAfterDate` | The retry hint of a `Retry-After` header on the status codes of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 and 504 by default). | `error.TryGetRetryAfter(out var retryAfter)` |
 | The keys of `MetadataFromHeaders` | The headers of the response that the options name, each a `string`; none by default. | `error.TryGetMetadata<string>(key, out var value)` |
 
 The retry hint is described in [Retry Hint](retry-hint.md), and the headers that the options name in [Headers of the response](#headers-of-the-response); [Response Headers](response-headers.md) lists the headers that are read by default. Then `MapleResultHttpClientOptions.ConfigureError` runs, last, so what it sets is kept. It runs for every error that `ToResultAsync` returns, also for the errors of this package.
@@ -225,8 +281,8 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 | --- | --- |
 | Which header | The first name of the entry, in its order, that has a value. A name ignores the case. It is looked up in the headers of the response and then in the headers of its content (where .NET keeps, e.g., `Allow` and `Content-Language`). Trailers and the headers of the request are not read. |
 | The value is text | A `string`, never a number or a `bool`. The lines of a header that was sent several times are joined with a comma and a space (*RFC 9110*, section 5.3). |
-| The value is not trusted | Control characters are removed, white space at both ends is trimmed, and the text is cut to `MaxHeaderMetadataLength` characters (1024 by default). A header without a value after that counts as missing. |
-| The header wins over the body | An entry replaces a member of the body with the same key, in any case. A header that is missing leaves the member of the body as it is. `ConfigureError` runs afterwards. |
+| The value is not trusted | Control characters are removed, white space at both ends is trimmed, and the text is cut to `MaxHeaderMetadataLength` characters (1024 by default; `null` for no limit). A header without a value after that counts as missing. |
+| The header wins over the body | An entry replaces a member of the body with the same key, in any case (a member that the options name in `MetadataFromBody`). A header that is missing leaves the member of the body as it is. `ConfigureError` runs afterwards. |
 | On every error | Also on the errors of this package, as `httpStatusCode`. |
 
 `Add` checks an entry when the application starts, not when a response is mapped. It throws an `ArgumentException` for:
@@ -237,6 +293,28 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 * **A key that another entry has,** in any case: name all its headers in one entry.
 
 A header whose value has to be parsed, or that matters only for some status codes, is read in `ConfigureError`, with `context.Response.Headers`.
+
+There is no function over the names of the headers, as `MetadataFromBody` has for the members of the body: a response carries many headers that servers, proxies and CDNs add, tokens and session data travel in headers on purpose, and the name of a header is no metadata key (see [the design decision](../design-decisions.md#only-the-headers-that-the-options-name-are-stored)). Headers with a prefix (e.g., `x-ms-`) are read in `ConfigureError`, which puts the rule into code of the application:
+
+```csharp
+var options = new MapleResultHttpClientOptions
+{
+    ConfigureError = (context, builder) =>
+    {
+        foreach (var (name, values) in context.Response.Headers)
+        {
+            if (name.StartsWith("x-ms-", StringComparison.OrdinalIgnoreCase)
+                && Error.IsValidMetadataKey(name)
+                && Truncate(string.Join(", ", values), 1024) is { } value)
+            {
+                builder.WithMetadata(name, value);
+            }
+        }
+    }
+};
+```
+
+`Truncate` is the helper of [Long texts](custom-error-bodies.md#long-texts). Unlike an entry of `MetadataFromHeaders`, the loop keeps control characters, and the key is the name of the header as the response spells it: in lower case over HTTP/2 and HTTP/3. It reads neither the headers of the content nor those of the request.
 
 ## The errors of this package
 Two failures on the side of the client have errors of their own, in `HttpClientErrors`. Their types are *tag* URIs (*RFC 4151*) and a contract: they never change. Compare the type to recognise them:

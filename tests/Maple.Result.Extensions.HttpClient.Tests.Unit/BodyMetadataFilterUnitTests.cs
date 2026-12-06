@@ -246,8 +246,9 @@ public class BodyMetadataFilterUnitTests
         exception.ShouldBeOfType<ArgumentNullException>().ParamName.ShouldBe("memberNames");
     }
 
+    // E.g., a list of names from the settings of the application that is empty.
     [Fact]
-    public void Add_NoName_ThrowsArgumentException()
+    public void Add_NoName_AddsNothing()
     {
         // Arrange
         var sut = new BodyMetadataFilter();
@@ -256,7 +257,8 @@ public class BodyMetadataFilterUnitTests
         var exception = Record.Exception(() => sut.Add(Array.Empty<string>()));
 
         // Assert
-        exception.ShouldBeOfType<ArgumentException>().ParamName.ShouldBe("memberNames");
+        exception.ShouldBeNull();
+        sut.Accepts("orderId").ShouldBeFalse();
     }
 
     [Theory]
@@ -271,11 +273,26 @@ public class BodyMetadataFilterUnitTests
         var sut = new BodyMetadataFilter();
 
         // Act
-        var exception = Record.Exception(() => sut.Add("balance", memberName!));
+        var exception = Record.Exception(() => sut.Add(memberName!));
 
         // Assert
         exception.ShouldBeOfType<ArgumentException>().ParamName.ShouldBe("memberNames");
-        sut.Accepts("balance").ShouldBeFalse();
+    }
+
+    // The names are validated and added one by one, so the sequence is read once.
+    [Fact]
+    public void Add_InvalidNameAfterAValidOne_KeepsTheValidOne()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+
+        // Act
+        var exception = Record.Exception(() => sut.Add("balance", "title", "accounts"));
+
+        // Assert
+        exception.ShouldBeOfType<ArgumentException>().ParamName.ShouldBe("memberNames");
+        sut.Accepts("balance").ShouldBeTrue();
+        sut.Accepts("accounts").ShouldBeFalse();
     }
 
     // A standard member is a field of the error, never metadata (the core reserves the names in any case).

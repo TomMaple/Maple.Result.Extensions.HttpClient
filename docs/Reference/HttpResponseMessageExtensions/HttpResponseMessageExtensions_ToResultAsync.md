@@ -156,11 +156,13 @@ var result = await response.ToResultAsync<Order, ApiError>(
             return;
 
         builder
-            .WithDetail(body.Message)
-            .WithMetadata("code", body.Code);
+            .WithDetail(Cut(body.Message))
+            .WithMetadata("code", Cut(body.Code));
     },
     cancellationToken: cancellationToken);
 ```
+
+`Cut` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](../../guides/custom-error-bodies.md#long-texts).
 
 
 ## ToResultAsync&lt;T, TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
@@ -221,13 +223,15 @@ private static readonly ErrorUri OrderLocked = ErrorUri.Tag("tag:example.com,202
 
 var result = await response.ToResultAsync<Order, ApiError>(
     (body, context) => body?.Code == "order.locked"
-        ? Error.Conflict(OrderLocked, "The order is locked.", body.Message)
+        ? Error.Conflict(OrderLocked, "The order is locked.", Cut(body.Message))
         : ErrorBuilder.Failure(ErrorUri.None, context.DefaultTitle)
             .WithCategory(context.DefaultCategory)
-            .WithDetail(body?.Message)
+            .WithDetail(Cut(body?.Message))
             .Build(),
     cancellationToken: cancellationToken);
 ```
+
+`Cut` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](../../guides/custom-error-bodies.md#long-texts).
 
 
 ## ToResultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)
@@ -351,12 +355,14 @@ var result = await response.ToResultAsync<ApiError>(
     (body, context, builder) =>
     {
         if (body is not null)
-            builder.WithDetail(body.Message);
-        else if (context.Content.Length > 0)
-            builder.WithMetadata("body", context.Content);
+            builder.WithDetail(Cut(body.Message));
+        else if (Cut(context.Content) is { } content)
+            builder.WithMetadata("body", content);
     },
     cancellationToken: cancellationToken);
 ```
+
+`Cut` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](../../guides/custom-error-bodies.md#long-texts).
 
 
 ## ToResultAsync&lt;TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
@@ -415,9 +421,11 @@ An exception that the function throws is not caught. The function is not called 
 ### Examples
 ```csharp
 var result = await response.ToResultAsync<ApiError>(
-    (body, context) => Error.Failure(ErrorUri.None, context.DefaultTitle, body?.Message),
+    (body, context) => Error.Failure(ErrorUri.None, context.DefaultTitle, Cut(body?.Message)),
     cancellationToken: cancellationToken);
 ```
+
+`Cut` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](../../guides/custom-error-bodies.md#long-texts).
 
 
 ## See Also

@@ -9,6 +9,7 @@ How to map an error body that is not problem details: the two styles of a `mapEr
 * [Which style?](#which-style)
 * [HttpErrorContext](#httperrorcontext)
 * [A body that is not a TError](#a-body-that-is-not-a-terror)
+* [Long texts](#long-texts)
 * [After the function](#after-the-function)
 * [Threads and the synchronization context](#threads-and-the-synchronization-context)
 
@@ -39,13 +40,13 @@ var result = await response.ToResultAsync<Order, ApiError>(
             return;
 
         builder
-            .WithDetail(body.Message)
-            .WithMetadata("code", body.Code);
+            .WithDetail(Cut(body.Message))
+            .WithMetadata("code", Cut(body.Code));
     },
     cancellationToken: cancellationToken);
 ```
 
-For a 409 response with the body above, the error has the category `Conflict`, the title “Conflict”, the detail of the body and the metadata `code` and `httpStatusCode`. `ToResultAsync<TError>(…)` does the same for a response without a value (a `Result`).
+For a 409 response with the body above, the error has the category `Conflict`, the title “Conflict”, the detail of the body and the metadata `code` and `httpStatusCode`. `Cut` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](#long-texts). `ToResultAsync<TError>(…)` does the same for a response without a value (a `Result`).
 
 ## Returning the error
 The other style returns the whole error. The function gets the body and the context, whose `DefaultCategory` and `DefaultTitle` are the category and the phrase of the status code:
@@ -55,10 +56,10 @@ private static readonly ErrorUri OrderLocked = ErrorUri.Tag("tag:example.com,202
 
 var result = await response.ToResultAsync<Order, ApiError>(
     (body, context) => body?.Code == "order.locked"
-        ? Error.Conflict(OrderLocked, "The order is locked.", body.Message)
+        ? Error.Conflict(OrderLocked, "The order is locked.", Cut(body.Message))
         : ErrorBuilder.Failure(ErrorUri.None, context.DefaultTitle)
             .WithCategory(context.DefaultCategory)
-            .WithDetail(body?.Message)
+            .WithDetail(Cut(body?.Message))
             .Build(),
     cancellationToken: cancellationToken);
 ```
@@ -93,13 +94,40 @@ A body that is empty, not *JSON*, or not a `TError` is not an error by itself: t
 (body, context, builder) =>
 {
     if (body is not null)
-        builder.WithDetail(body.Message);
-    else if (context.Content.Length > 0)
-        builder.WithMetadata("body", context.Content);
+        builder.WithDetail(Cut(body.Message));
+    else if (Cut(context.Content) is { } content)
+        builder.WithMetadata("body", content);
 }
 ```
 
+The raw text is not filtered: like a member of problem details that the options do not name ([Members of the body](mapping-responses.md#members-of-the-body)), it can hold what the other service should have kept to itself. Store it only for a service that you trust, and cut it.
+
 The function is not called for a success status code, and not when the content cannot be read: the result is the error `HttpClientErrors.UnreadableContent` then. A type that the `JsonSerializerOptions` have no metadata for throws a `NotSupportedException`; in a Native AOT application, name `TError` in the source-generated context (see [Native AOT](../../README.md#native-aot)).
+
+## Long texts
+The overloads without a function cut every text of a problem details body to `MaxErrorTextLength` characters ([The length of a text](mapping-responses.md#the-length-of-a-text)). The texts that a `mapError` function or `ConfigureError` sets are their own: the package does not change them. A body of another service is not trusted, so cut a text of the body before it goes into the error. A body can also send a blank text, which `WithTitle` and `WithDetail` of the core reject with an `ArgumentException`.
+
+The examples of these guides and of the reference use this helper:
+
+```csharp
+// Cuts a text of the body to at most maxLength characters, without splitting a surrogate pair,
+// and trims the white space that the cut leaves at the end. A blank text gives null,
+// which WithDetail and WithMetadata accept; for a title, keep the default when it is null.
+private static string? Cut(string? text, int maxLength = 2048)
+{
+    if (text is not null && text.Length > maxLength)
+    {
+        var length = char.IsHighSurrogate(text[maxLength - 1]) ? maxLength - 1 : maxLength;
+        text = text[..length].TrimEnd();
+    }
+
+    return string.IsNullOrWhiteSpace(text) ? null : text;
+}
+```
+
+2048 is the default of `MaxErrorTextLength`, so a body gives the same lengths with a function as without one. A function that follows options of its own passes their value, e.g., `Cut(body.Message, options.MaxErrorTextLength ?? int.MaxValue)`. A text that is not cut is kept as sent, with its control characters, as the reader of problem details keeps it.
+
+The `With…` methods of the core have no length of their own: see [the design decision](../design-decisions.md#the-length-of-a-text-is-an-option-of-the-reader-not-a-rule-of-the-error).
 
 ## After the function
 After the function, every error gets the entries about the response, which replace what the function stored under the same keys: the status code (`httpStatusCode`) and, on the status codes of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 and 504 by default), the retry hint of a `Retry-After` header (see [Retry Hint](retry-hint.md)). Then `MapleResultHttpClientOptions.ConfigureError` runs, last.

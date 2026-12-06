@@ -294,6 +294,28 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 
 A header whose value has to be parsed, or that matters only for some status codes, is read in `ConfigureError`, with `context.Response.Headers`.
 
+There is no function over the names of the headers, as `MetadataFromBody` has for the members of the body: a response carries many headers that servers, proxies and CDNs add, tokens and session data travel in headers on purpose, and the name of a header is no metadata key (see [the design decision](../design-decisions.md#only-the-headers-that-the-options-name-are-stored)). Headers with a prefix (e.g., `x-ms-`) are read in `ConfigureError`, which puts the rule into code of the application:
+
+```csharp
+var options = new MapleResultHttpClientOptions
+{
+    ConfigureError = (context, builder) =>
+    {
+        foreach (var (name, values) in context.Response.Headers)
+        {
+            if (name.StartsWith("x-ms-", StringComparison.OrdinalIgnoreCase)
+                && Error.IsValidMetadataKey(name)
+                && Cut(string.Join(", ", values), 1024) is { } value)
+            {
+                builder.WithMetadata(name, value);
+            }
+        }
+    }
+};
+```
+
+`Cut` is the helper of [Long texts](custom-error-bodies.md#long-texts). Unlike an entry of `MetadataFromHeaders`, the loop keeps control characters, and the key is the name of the header as the response spells it: in lower case over HTTP/2 and HTTP/3. It reads neither the headers of the content nor those of the request.
+
 ## The errors of this package
 Two failures on the side of the client have errors of their own, in `HttpClientErrors`. Their types are *tag* URIs (*RFC 4151*) and a contract: they never change. Compare the type to recognise them:
 

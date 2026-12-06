@@ -92,6 +92,15 @@ The keys of the `errors` object of ASP.NET Core are the names of the .NET proper
 ### The texts of an error body are cut, not cleaned
 Every text of an error body that becomes part of the error (the `title`, the `detail`, the details of `errors`, the parameters of a template, the texts in metadata) is cut to `MaxErrorTextLength` characters, 2048 by default, so a body cannot make every log line of the error megabytes long; `null` is no limit. Apart from the cut, a text is kept as sent: control characters are not removed, as a line break in a detail is meant, and escaping is a matter of the code that writes the text out (a logger, a page). The identifiers (`type`, `instance`, pointers) are not cut, as a cut one would be wrong, and the value of a successful response is never cut. A header is cleaned, as it is a single line by its format (see [A header is stored as text](#a-header-is-stored-as-text)).
 
+### The length of a text is an option of the reader, not a rule of the error
+`MaxErrorTextLength` and `MaxHeaderMetadataLength` limit what the package reads from a response, where the text of another service enters an error. The `With…` methods of the core have no length parameter, and they cut nothing by default:
+* The core never changes what it is given (it does not trim a detail either). A default would cut the texts of the application without a sign, and an error that a service writes on purpose would not come back equal.
+* The core has no global setting, so a default could only be changed on every call.
+* A value of `WithMetadata` can be any object, which the core cannot cut.
+* A parameter would add about ten overloads to `Error` and `ErrorBuilder` for what one helper does before the call.
+
+The texts that a `mapError` function or `ConfigureError` sets are not cut either: the function owns them. [Long texts](guides/custom-error-bodies.md#long-texts) shows a helper that cuts a text of the body, and the examples use it. The core decided the same for the *URI*s: [no maximum length in `ErrorUri`](https://github.com/TomMaple/Maple.Result/blob/main/docs/design-decisions.md#no-maximum-length-in-erroruri).
+
 ### A body of another service never throws
 A member that is missing, invalid or of the wrong type leaves that part of the error as the status code gives it; a body that is not *JSON* (e.g., the HTML page of a proxy) is not parsed. The error is built with the validating `ErrorBuilder` of the core, and what the core rejects is dropped, so the error that comes out is always valid.
 
@@ -118,7 +127,9 @@ An instance can be changed until it is first used or `MakeReadOnly()` is called,
 
 ## Headers
 ### Only the headers that the options name are stored
-No header is stored unless an entry of `MetadataFromHeaders` names it. There is no setting for all headers, no pattern and no function over the names: credentials travel under names that no list knows (e.g., `X-Api-Key`), so only a list of what to keep can be safe. See [Headers of the response](guides/mapping-responses.md#headers-of-the-response).
+No header is stored unless an entry of `MetadataFromHeaders` names it. There is no setting for all headers, no pattern and no function over the names: credentials travel under names that no list knows (e.g., `X-Api-Key`), so only a list of what to keep can be safe.
+
+`MetadataFromBody` takes a function over the names of the members, and headers do not, on purpose. The members of a problem details body are what the service wrote about the error. The headers of a response are mostly what servers, proxies and CDNs add about the connection (e.g., `Server`, `Via`, `Strict-Transport-Security`): a function that accepts all of them gives 15 to 30 entries on every error, and tells whoever reads a passed-on error what runs behind the service. Tokens and session data travel in headers on purpose (e.g., `X-Subject-Token` of OpenStack Keystone in a response), under names that the list of credential headers cannot know. And the name of a header is no metadata key: HTTP/2 and HTTP/3 send it in lower case, the `X-` prefix is deprecated (*RFC 6648*), and one key reads several headers. Headers with a prefix are read in `ConfigureError`, where the rule is code of the application; [Headers of the response](guides/mapping-responses.md#headers-of-the-response) shows how. See [Headers of the response](guides/mapping-responses.md#headers-of-the-response).
 
 ### Credentials are never stored
 `MetadataFromHeaders.Add` throws for `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `Authentication-Info` and `Proxy-Authentication-Info`, in any case, so the mistake is found when the application starts, not in a log. The metadata of an error is logged and written into problem details that other services read.

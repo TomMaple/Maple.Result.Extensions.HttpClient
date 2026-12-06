@@ -61,28 +61,28 @@ internal static class HeaderValueReader
     #region helper methods
 
     /// <summary>
-    ///     Appends the <paramref name="line" /> to the <paramref name="text" />, after a separator when the text has a line already:
+    ///     Appends the <paramref name="line" /> to the <paramref name="valueBuilder" />, after a separator when it has a line already:
     ///     without its control characters and without the white space at its ends. With a <paramref name="maxLength" />, it stops
-    ///     when the text is longer than it, so that the cut can tell a text that is longer from one that just fits. A line without a
-    ///     value appends nothing.
+    ///     when the value is longer than it, so that the cut can tell a value that is longer from one that just fits. A line without
+    ///     a value appends nothing.
     /// </summary>
-    private static void AppendLine(StringBuilder text, string line, int? maxLength)
+    private static void AppendLine(StringBuilder valueBuilder, string line, int? maxLength)
     {
         var trimmed = TrimLine(line);
         if (trimmed.IsEmpty)
             return;
 
-        if (text.Length > 0)
-            text.Append(LineSeparator);
+        if (valueBuilder.Length > 0)
+            valueBuilder.Append(LineSeparator);
 
         // White space between two other characters is kept; a control character is removed wherever it is.
         foreach (var character in trimmed)
         {
-            if (text.Length > maxLength)
+            if (valueBuilder.Length > maxLength)
                 return;
 
             if (!char.IsControl(character))
-                text.Append(character);
+                valueBuilder.Append(character);
         }
     }
 
@@ -99,16 +99,16 @@ internal static class HeaderValueReader
         if (!headers.TryGetValues(headerName, out var lines))
             return null;
 
-        var text = new StringBuilder();
+        var valueBuilder = new StringBuilder();
         foreach (var line in lines)
         {
-            AppendLine(text, line, maxLength);
-            if (text.Length > maxLength)
+            AppendLine(valueBuilder, line, maxLength);
+            if (valueBuilder.Length > maxLength)
                 break;
         }
 
         // The lines are trimmed, so only a cut can leave a high surrogate or white space at the end; TextTruncator removes both.
-        var value = TextTruncator.Truncate(text.ToString(), maxLength);
+        var value = TextTruncator.Truncate(valueBuilder.ToString(), maxLength);
 
         return value.Length > 0
             ? value

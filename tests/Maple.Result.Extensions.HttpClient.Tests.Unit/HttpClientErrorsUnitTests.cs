@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Http;
 using System.Text.Json;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
@@ -305,7 +306,7 @@ public class HttpClientErrorsUnitTests
         // Assert
         result.Metadata.Count.ShouldBe(2);
         result.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
-        result.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.HttpRequestError);
+        result.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpRequestError);
         result.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
     }
 

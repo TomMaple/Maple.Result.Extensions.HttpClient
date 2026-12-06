@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Http;
 using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
@@ -48,7 +49,7 @@ public class ErrorHttpExtensionsUnitTests
     public void TryGetHttpStatusCode_IntEntry_ReturnsTheStatusCode()
     {
         // Arrange
-        var error = CreateError(HttpErrorMetadataKeys.HttpStatusCode, 404);
+        var error = CreateError(HttpMetadataKeys.HttpStatusCode, 404);
 
         // Act
         var result = error.TryGetHttpStatusCode(out var statusCode);
@@ -95,7 +96,7 @@ public class ErrorHttpExtensionsUnitTests
     public void TryGetHttpStatusCode_WholeNumberOfAnotherType_ReturnsTheStatusCode(object value)
     {
         // Arrange
-        var error = CreateError(HttpErrorMetadataKeys.HttpStatusCode, value);
+        var error = CreateError(HttpMetadataKeys.HttpStatusCode, value);
 
         // Act
         var result = error.TryGetHttpStatusCode(out var statusCode);
@@ -120,7 +121,7 @@ public class ErrorHttpExtensionsUnitTests
     public void TryGetHttpStatusCode_WholeDecimalWithTrailingZeros_ReturnsTheStatusCode(decimal value)
     {
         // Arrange
-        var error = CreateError(HttpErrorMetadataKeys.HttpStatusCode, value);
+        var error = CreateError(HttpMetadataKeys.HttpStatusCode, value);
 
         // Act
         var result = error.TryGetHttpStatusCode(out var statusCode);
@@ -136,7 +137,7 @@ public class ErrorHttpExtensionsUnitTests
     public void TryGetHttpStatusCode_WholeNumberOfAByteType_ReturnsTheStatusCode(object value, HttpStatusCode expected)
     {
         // Arrange
-        var error = CreateError(HttpErrorMetadataKeys.HttpStatusCode, value);
+        var error = CreateError(HttpMetadataKeys.HttpStatusCode, value);
 
         // Act
         var result = error.TryGetHttpStatusCode(out var statusCode);
@@ -153,7 +154,7 @@ public class ErrorHttpExtensionsUnitTests
     public void TryGetHttpStatusCode_BoundaryOfTheRange_ReturnsTheStatusCode(int value)
     {
         // Arrange
-        var error = CreateError(HttpErrorMetadataKeys.HttpStatusCode, value);
+        var error = CreateError(HttpMetadataKeys.HttpStatusCode, value);
 
         // Act
         var result = error.TryGetHttpStatusCode(out var statusCode);
@@ -193,7 +194,7 @@ public class ErrorHttpExtensionsUnitTests
     public void TryGetHttpStatusCode_ValueThatIsNotAStatusCode_ReturnsFalse(object? value)
     {
         // Arrange
-        var error = CreateError(HttpErrorMetadataKeys.HttpStatusCode, value);
+        var error = CreateError(HttpMetadataKeys.HttpStatusCode, value);
 
         // Act
         var result = error.TryGetHttpStatusCode(out var statusCode);

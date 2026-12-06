@@ -11,6 +11,7 @@
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
+using Maple.Results.Http;
 using System.Net;
 using System.Net.Mime;
 using System.Text;
@@ -204,7 +205,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         // Assert
         error.Category.ShouldBe(ErrorCategory.NotFound);
         error.Metadata.Keys.ShouldNotContain("status");
-        error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(404);
+        error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
     }
 
     #endregion
@@ -826,7 +827,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response);
 
         // Assert
-        error.Metadata.Keys.ShouldBe(["traceId", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
+        error.Metadata.Keys.ShouldBe(["traceId", HttpMetadataKeys.HttpStatusCode], ignoreOrder: true);
         error.TryGetMetadata<string>("traceId", out var traceId).ShouldBeTrue();
         traceId.ShouldBe("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00");
     }
@@ -855,7 +856,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldBe(["traceId", "balance", "price", "reason", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
+        error.Metadata.Keys.ShouldBe(["traceId", "balance", "price", "reason", HttpMetadataKeys.HttpStatusCode], ignoreOrder: true);
         error.TryGetMetadata<int>("balance", out var balance).ShouldBeTrue();
         balance.ShouldBe(30);
         error.TryGetMetadata<decimal>("price", out var price).ShouldBeTrue();
@@ -876,7 +877,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldBe(["orderId", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
+        error.Metadata.Keys.ShouldBe(["orderId", HttpMetadataKeys.HttpStatusCode], ignoreOrder: true);
         error.Metadata["orderId"].ShouldBe(42);
     }
 
@@ -892,7 +893,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldBe(["x-order", "x-line", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
+        error.Metadata.Keys.ShouldBe(["x-order", "x-line", HttpMetadataKeys.HttpStatusCode], ignoreOrder: true);
     }
 
     // The function decides only about the members that no other rule decides.
@@ -960,8 +961,8 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldBe(["debugToken", "innererror", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
-        error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(400);
+        error.Metadata.Keys.ShouldBe(["debugToken", "innererror", HttpMetadataKeys.HttpStatusCode], ignoreOrder: true);
+        error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(400);
     }
 
     // The problem details of the developer exception page of ASP.NET Core in Development (measured with .NET 10 on 2026-12-05): the
@@ -993,7 +994,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response);
 
         // Assert
-        error.Metadata.Keys.ShouldBe(["traceId", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
+        error.Metadata.Keys.ShouldBe(["traceId", HttpMetadataKeys.HttpStatusCode], ignoreOrder: true);
         error.Title.ShouldBe("System.InvalidOperationException");
         error.Detail.ShouldBe("The order cannot be saved.");
     }
@@ -1044,7 +1045,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
 
         // Assert
         error.Metadata.Count.ShouldBe(1);
-        error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.HttpStatusCode);
+        error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
     }
 
     // The keys of the metadata are compared ignoring case (so are the lookups of Keys): the last member is kept, with its spelling.
@@ -1058,7 +1059,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response);
 
         // Assert
-        error.Metadata.Keys.ShouldBe(["TraceId", HttpErrorMetadataKeys.HttpStatusCode], ignoreOrder: true);
+        error.Metadata.Keys.ShouldBe(["TraceId", HttpMetadataKeys.HttpStatusCode], ignoreOrder: true);
         error.Metadata["TraceId"].ShouldBe("second");
     }
 
@@ -1076,8 +1077,8 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
 
         // Assert
         error.Metadata.Count.ShouldBe(1);
-        error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.HttpStatusCode);
-        error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(404);
+        error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
+        error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
         error.TryGetHttpStatusCode(out var statusCode).ShouldBeTrue();
         statusCode.ShouldBe(HttpStatusCode.NotFound);
     }
@@ -1349,7 +1350,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        var errorWithoutTheStatusCode = error.WithoutMetadata(HttpErrorMetadataKeys.HttpStatusCode);
+        var errorWithoutTheStatusCode = error.WithoutMetadata(HttpMetadataKeys.HttpStatusCode);
         errorWithoutTheStatusCode.ShouldBe(expected.WithoutMetadata("retryable"));
     }
 
@@ -1387,7 +1388,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
             .WithInstanceUri(ErrorUri.Relative("/signup/requests/4815162342"))
             .AddErrorDetail(new ErrorDetail("/email", "The email address is required.", new TemplatedMessage("signup.email.required")))
             .AddErrorDetail(new ErrorDetail("/age", "The age must be at least 18.", new TemplatedMessage("signup.age.min", ("min", 18))))
-            .WithMetadata(HttpErrorMetadataKeys.HttpStatusCode, 400)
+            .WithMetadata(HttpMetadataKeys.HttpStatusCode, 400)
             .Build();
 
         using var httpClient = CreateHttpClient(HttpStatusCode.BadRequest, Body);
@@ -1435,7 +1436,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
             .Failure(ErrorUri.Locator("https://example.net/validation-error"), "Your request is not valid.")
             .AddErrorDetail(new ErrorDetail("#/age", "must be a positive integer"))
             .AddErrorDetail(new ErrorDetail("#/profile/color", "must be 'green', 'red' or 'blue'"))
-            .WithMetadata(HttpErrorMetadataKeys.HttpStatusCode, 422)
+            .WithMetadata(HttpMetadataKeys.HttpStatusCode, 422)
             .Build();
 
         using var httpClient = CreateHttpClient(HttpStatusCode.UnprocessableContent, Body, "application/problem+json");
@@ -1472,7 +1473,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
             .AddErrorDetail(new ErrorDetail("/Email", "The Email field is required."))
             .AddErrorDetail(new ErrorDetail("/Items/0/Quantity", "The field Quantity must be between 1 and 100."))
             .WithMetadata("traceId", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00")
-            .WithMetadata(HttpErrorMetadataKeys.HttpStatusCode, 400)
+            .WithMetadata(HttpMetadataKeys.HttpStatusCode, 400)
             .Build();
 
         using var httpClient = CreateHttpClient(HttpStatusCode.BadRequest, Body, "application/problem+json");

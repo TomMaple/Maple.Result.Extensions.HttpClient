@@ -11,6 +11,7 @@
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
+using Maple.Results.Http;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -466,8 +467,8 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Metadata.Count.ShouldBe(1);
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(204);
+        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
+        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(204);
     }
 
     // The body of a chunked response: that it is empty is known only after it is read, so the serializer reports it.
@@ -561,8 +562,8 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         result.Error.Metadata.Count.ShouldBe(2);
         result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
         result.Error.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe("System.Text.Json.JsonException");
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(201);
+        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
+        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(201);
     }
 
     // The message of the JsonException names the type of the caller and can echo the payload: the detail is a fixed text with the

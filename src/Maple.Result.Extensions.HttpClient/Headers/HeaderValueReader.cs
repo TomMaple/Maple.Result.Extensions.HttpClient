@@ -8,13 +8,14 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 
-namespace Maple.Results.Extensions.HttpClient.Helpers;
+namespace Maple.Results.Extensions.HttpClient.Headers;
 
 /// <summary>
 ///     Reads the value of a header of a response as text that is safe to store: without control characters, trimmed and not longer

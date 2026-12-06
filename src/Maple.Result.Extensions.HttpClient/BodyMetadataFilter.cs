@@ -8,7 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-using Maple.Results.Extensions.HttpClient.Helpers;
+using Maple.Results.Extensions.HttpClient.ProblemDetails;
 using Maple.Results.Extensions.Resilience.Abstractions;
 using System;
 using System.Collections.Frozen;

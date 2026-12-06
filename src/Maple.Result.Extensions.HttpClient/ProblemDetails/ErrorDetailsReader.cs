@@ -8,11 +8,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Http;
 using System.Collections.Generic;
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient.Helpers;
+namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 
 /// <summary>
 ///     Reads the <c>errors</c> member of problem details into error details.

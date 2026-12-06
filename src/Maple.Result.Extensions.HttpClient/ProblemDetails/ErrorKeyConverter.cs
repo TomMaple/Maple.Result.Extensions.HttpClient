@@ -13,7 +13,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient.Helpers;
+namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 
 /// <summary>
 ///     Turns a key of the <c>errors</c> object of ASP.NET Core (<c>ValidationProblemDetails</c>) into a JSON Pointer (<i>RFC 6901</i>).

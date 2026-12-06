@@ -13,7 +13,7 @@ using System;
 using System.Net;
 using System.Net.Http;
 
-namespace Maple.Results.Extensions.HttpClient.Helpers;
+namespace Maple.Results.Extensions.HttpClient.Headers;
 
 /// <summary>
 ///     The <c>Retry-After</c> header of an error response, read before its content: a delay with the time the response was received,

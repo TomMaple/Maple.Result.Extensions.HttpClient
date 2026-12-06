@@ -10,7 +10,7 @@
 
 using System.Net.Http;
 
-namespace Maple.Results.Extensions.HttpClient.Helpers;
+namespace Maple.Results.Extensions.HttpClient.Headers;
 
 /// <summary>
 ///     Stores the headers of a response that the options name in the metadata of an error.

@@ -12,7 +12,7 @@ using System;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
-namespace Maple.Results.Extensions.HttpClient.Helpers;
+namespace Maple.Results.Extensions.HttpClient.Content;
 
 /// <summary>
 ///     Reads the types of the caller through the metadata of the <see cref="JsonSerializerOptions" />, without reflection of its own, so

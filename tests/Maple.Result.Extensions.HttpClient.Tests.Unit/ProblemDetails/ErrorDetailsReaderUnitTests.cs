@@ -8,10 +8,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-using Maple.Results.Extensions.HttpClient.Helpers;
+using Maple.Results.Extensions.HttpClient.ProblemDetails;
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Helpers;
+namespace Maple.Results.Extensions.HttpClient.Tests.Unit.ProblemDetails;
 
 /// <summary>
 /// The errors member of problem details on its own; the rules of each shape are tested through ToResultAsync

@@ -12,7 +12,7 @@ using Maple.Results.Http;
 using System.Collections.Generic;
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient.Helpers;
+namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 
 /// <summary>
 ///     Reads a <c>detailTemplated</c> object of problem details, of the error or of an item of <c>errors</c>.

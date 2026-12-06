@@ -8,12 +8,13 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient.Helpers;
+namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 
 /// <summary>
 ///     Turns a <i>JSON</i> value into a plain .NET value, for the metadata and the template parameters of an error.

@@ -17,7 +17,7 @@ using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Maple.Results.Extensions.HttpClient.Helpers;
+namespace Maple.Results.Extensions.HttpClient.Content;
 
 /// <summary>
 ///     Reads the content of a response as text or as <i>JSON</i>, in the character set that its <c>Content-Type</c> header names.

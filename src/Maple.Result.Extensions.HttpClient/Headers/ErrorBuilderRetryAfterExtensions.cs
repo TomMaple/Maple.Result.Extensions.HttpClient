@@ -10,7 +10,7 @@
 
 using Maple.Results.Extensions.Resilience.Abstractions;
 
-namespace Maple.Results.Extensions.HttpClient.Helpers;
+namespace Maple.Results.Extensions.HttpClient.Headers;
 
 /// <summary>
 ///     Extension methods of <see cref="ErrorBuilder" /> that store the <c>Retry-After</c> header of a response as the retry hint, with the

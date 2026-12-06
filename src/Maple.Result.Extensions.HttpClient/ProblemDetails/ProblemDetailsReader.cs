@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Extensions.Resilience.Abstractions;
 using Maple.Results.Http;
 using System;
@@ -16,7 +17,7 @@ using System.Net.Http;
 using System.Net.Mime;
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient.Helpers;
+namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 
 /// <summary>
 ///     Reads a problem details body (<i>RFC 9457</i>) into the builder of an error, as <i>Reading problem details</i> of

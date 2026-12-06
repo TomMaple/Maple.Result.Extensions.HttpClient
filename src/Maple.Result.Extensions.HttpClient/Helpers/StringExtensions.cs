@@ -34,20 +34,22 @@ internal static class StringExtensions
         /// </remarks>
         internal string Truncate(int? maxLength)
         {
-            // Not "text.Length <= maxLength": a comparison with null is false, and null means no limit.
-            if (!(text.Length > maxLength))
-                return text;
+            // A comparison with null is false, and null means no limit.
+            if (text.Length > maxLength)
+            {
+                var length = maxLength.Value;
 
-            var length = maxLength.Value;
+                // A cut inside a surrogate pair leaves a high surrogate without its low one, which is not valid text.
+                if (char.IsHighSurrogate(text[length - 1]))
+                    length--;
 
-            // A cut inside a surrogate pair leaves a high surrogate without its low one, which is not valid text.
-            if (char.IsHighSurrogate(text[length - 1]))
-                length--;
+                while (length > 0 && char.IsWhiteSpace(text[length - 1]))
+                    length--;
 
-            while (length > 0 && char.IsWhiteSpace(text[length - 1]))
-                length--;
+                return text[..length];
+            }
 
-            return text[..length];
+            return text;
         }
     }
 }

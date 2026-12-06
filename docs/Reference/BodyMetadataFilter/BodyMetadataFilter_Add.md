@@ -16,7 +16,7 @@ Names and functions can be mixed: a member is stored when any entry accepts it, 
 
 
 ## Add(Func&lt;String, Boolean&gt;)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/BodyMetadataFilter.cs#L118" target="_blank">BodyMetadataFilter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/BodyMetadataFilter.cs#L115" target="_blank">BodyMetadataFilter.cs</a>
 
 Adds a function that tells whether a member is stored, from its name, e.g., `name => name.StartsWith("order")`, or `_ => true` for every member.
 
@@ -56,14 +56,14 @@ public void Add(params IEnumerable<string> memberNames);
 
 ### Parameters
 #### `memberNames` [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)&lt;[String](https://learn.microsoft.com/dotnet/api/system.string)&gt;
-The names of the members, given one by one or as a collection, which is read once; the names ignore the case. A name that is added twice is kept once.
+The names of the members, given one by one or as a collection, which is read once; the names ignore the case. A name that is added twice is kept once, and no name adds nothing. The names are checked and added one by one: when one is not valid, the names before it stay added.
 
 ### Exceptions
 #### [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception)
 `memberNames` is `null`.
 
 #### [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception)
-`memberNames` is empty, or one of the names is `null`, empty or white space, starts or ends with white space, matches (in any case) a member of problem details (e.g., `type`, `title`, `status`), or is a key that the package reads itself or never reads from a body: `traceId`, a key of the retry hint (`retryable`, `retryAfterSeconds`, `retryAfterDate`) or a key of [HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md).
+One of the names is `null`, empty or white space, starts or ends with white space, matches (in any case) a member of problem details (e.g., `type`, `title`, `status`), or is a key that the package reads itself or never reads from a body: `traceId`, a key of the retry hint (`retryable`, `retryAfterSeconds`, `retryAfterDate`) or a key of [HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md).
 
 #### [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
 The options of the filter are read-only.

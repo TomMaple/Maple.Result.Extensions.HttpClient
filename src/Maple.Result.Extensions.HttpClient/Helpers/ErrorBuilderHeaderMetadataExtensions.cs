@@ -31,12 +31,11 @@ internal static class ErrorBuilderHeaderMetadataExtensions
         internal ErrorBuilder WithHeaderMetadata(HttpResponseMessage response, MapleResultHttpClientOptions options)
         {
             var entries = options.MetadataFromHeaders;
-            var maxLength = options.MaxHeaderMetadataLength;
 
             for (var index = 0; index < entries.Count; index++)
             {
                 var (metadataKey, headerNames) = entries.GetEntry(index);
-                var headerValue = HeaderValueReader.Read(response, headerNames, maxLength);
+                var headerValue = HeaderValueReader.Read(response, headerNames, options.MaxHeaderMetadataLength);
                 if (headerValue is not null)
                     builder.WithMetadata(metadataKey, headerValue);
             }

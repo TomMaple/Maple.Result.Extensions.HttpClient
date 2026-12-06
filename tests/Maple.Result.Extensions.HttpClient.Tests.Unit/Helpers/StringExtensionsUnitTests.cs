@@ -15,7 +15,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Helpers;
 /// <summary>
 /// Cuts a text of an error body to MaxErrorTextLength (#55).
 /// </summary>
-public class TextTruncatorUnitTests
+public class StringExtensionsUnitTests
 {
     #region Truncate
 
@@ -29,7 +29,7 @@ public class TextTruncatorUnitTests
         const string Text = "abc def ";
 
         // Act
-        var result = TextTruncator.Truncate(Text, maxLength);
+        var result = Text.Truncate(maxLength);
 
         // Assert
         result.ShouldBeSameAs(Text);
@@ -42,7 +42,7 @@ public class TextTruncatorUnitTests
     public void Truncate_TextLongerThanTheLimit_ReturnsItsStart(int maxLength, string expected)
     {
         // Act
-        var result = TextTruncator.Truncate("abc defgh", maxLength);
+        var result = "abc defgh".Truncate(maxLength);
 
         // Assert
         result.ShouldBe(expected);
@@ -54,7 +54,7 @@ public class TextTruncatorUnitTests
     public void Truncate_CutLeavesWhiteSpaceAtTheEnd_TrimsIt(int maxLength, string expected)
     {
         // Act
-        var result = TextTruncator.Truncate("abc   def", maxLength);
+        var result = "abc   def".Truncate(maxLength);
 
         // Assert
         result.ShouldBe(expected);
@@ -64,7 +64,7 @@ public class TextTruncatorUnitTests
     public void Truncate_CutInsideASurrogatePair_DropsTheHighSurrogate()
     {
         // Act
-        var result = TextTruncator.Truncate("ab😀c", 3);
+        var result = "ab😀c".Truncate(3);
 
         // Assert
         result.ShouldBe("ab");
@@ -74,7 +74,7 @@ public class TextTruncatorUnitTests
     public void Truncate_CutAfterASurrogatePair_KeepsThePair()
     {
         // Act
-        var result = TextTruncator.Truncate("ab😀c", 4);
+        var result = "ab😀c".Truncate(4);
 
         // Assert
         result.ShouldBe("ab😀");
@@ -86,7 +86,7 @@ public class TextTruncatorUnitTests
     public void Truncate_NothingLeftAfterTheCut_ReturnsAnEmptyText(string text, int maxLength)
     {
         // Act
-        var result = TextTruncator.Truncate(text, maxLength);
+        var result = text.Truncate(maxLength);
 
         // Assert
         result.ShouldBeEmpty();
@@ -97,7 +97,7 @@ public class TextTruncatorUnitTests
     public void Truncate_ControlCharacterBeforeTheCut_IsKept()
     {
         // Act
-        var result = TextTruncator.Truncate("ab\u0007cd", 3);
+        var result = "ab\u0007cd".Truncate(3);
 
         // Assert
         result.ShouldBe("ab\u0007");

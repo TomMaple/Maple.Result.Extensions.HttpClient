@@ -8,11 +8,11 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-using Maple.Results.Extensions.HttpClient.Helpers;
+using Maple.Results.Extensions.HttpClient.ProblemDetails;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using System.Net;
 
-namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Helpers;
+namespace Maple.Results.Extensions.HttpClient.Tests.Unit.ProblemDetails;
 
 /// <summary>
 /// The reader on its own; the rules of each member are tested through ToResultAsync (HttpResponseMessageExtensionsProblemDetailsUnitTests).

@@ -18,7 +18,7 @@ namespace Maple.Results.Extensions.HttpClient.Helpers;
 ///     A cut does not split a surrogate pair, and the white space that it leaves at the end is trimmed. A text that is not cut is
 ///     returned as it is, with its white space and its control characters.
 /// </remarks>
-internal static class TextCutter
+internal static class TextTruncator
 {
     /// <summary>
     ///     Returns the <paramref name="text" />, or its start of at most <paramref name="maxLength" /> characters when it is longer.
@@ -26,7 +26,7 @@ internal static class TextCutter
     /// <param name="text">The text.</param>
     /// <param name="maxLength">The greatest length, or <see langword="null" /> for no limit.</param>
     /// <returns>The same instance when the text is not cut; otherwise its start, which is empty when only white space is left.</returns>
-    internal static string Cut(string text, int? maxLength)
+    internal static string Truncate(string text, int? maxLength)
     {
         if (maxLength is not { } limit || text.Length <= limit)
             return text;

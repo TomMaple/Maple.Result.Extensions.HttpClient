@@ -115,8 +115,8 @@ internal static class HeaderValueReader
                 break;
         }
 
-        // The lines are trimmed, so only a cut can leave a high surrogate or white space at the end; TextCutter removes both.
-        var value = TextCutter.Cut(text.ToString(), maxLength);
+        // The lines are trimmed, so only a cut can leave a high surrogate or white space at the end; TextTruncator removes both.
+        var value = TextTruncator.Truncate(text.ToString(), maxLength);
 
         return value.Length > 0
             ? value

@@ -13,7 +13,6 @@ using Maple.Results.Extensions.Resilience.Abstractions;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Maple.Results.Extensions.HttpClient;
 
@@ -79,14 +78,15 @@ public sealed class BodyMetadataFilter
     /// </summary>
     /// <param name="memberNames">
     ///     The names of the members, given one by one or as a collection, which is read once; the names ignore the case. A name that is
-    ///     added twice is kept once.
+    ///     added twice is kept once, and no name adds nothing. The names are checked and added one by one: when one is not valid, the
+    ///     names before it stay added.
     /// </param>
     /// <exception cref="ArgumentNullException">If <paramref name="memberNames" /> is <see langword="null" />.</exception>
     /// <exception cref="ArgumentException">
-    ///     If <paramref name="memberNames" /> is empty, or one of the names is <see langword="null" />, empty or white space, starts or ends
-    ///     with white space, matches (in any case) a member of problem details (e.g., <c>type</c>, <c>title</c>, <c>status</c>), or is a
-    ///     key that the package reads itself or never reads from a body: <c>traceId</c>, a key of the retry hint (<c>retryable</c>,
-    ///     <c>retryAfterSeconds</c>, <c>retryAfterDate</c>) or a key of <see cref="HttpErrorMetadataKeys" />.
+    ///     If one of the names is <see langword="null" />, empty or white space, starts or ends with white space, matches (in any case) a
+    ///     member of problem details (e.g., <c>type</c>, <c>title</c>, <c>status</c>), or is a key that the package reads itself or never
+    ///     reads from a body: <c>traceId</c>, a key of the retry hint (<c>retryable</c>, <c>retryAfterSeconds</c>, <c>retryAfterDate</c>)
+    ///     or a key of <see cref="HttpErrorMetadataKeys" />.
     /// </exception>
     /// <exception cref="InvalidOperationException">If the options of the filter are read-only.</exception>
     public void Add(params IEnumerable<string> memberNames)
@@ -94,14 +94,11 @@ public sealed class BodyMetadataFilter
         ArgumentNullException.ThrowIfNull(memberNames);
         EnsureMutable();
 
-        var names = memberNames.ToArray();
-        if (names.Length == 0)
-            throw new ArgumentException("An entry needs the name of at least one member.", nameof(memberNames));
-
-        foreach (var name in names)
+        foreach (var name in memberNames)
+        {
             ValidateMemberName(name, nameof(memberNames));
-
-        _names.UnionWith(names);
+            _names.Add(name);
+        }
     }
 
     /// <summary>

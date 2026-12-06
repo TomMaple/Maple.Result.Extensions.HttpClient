@@ -91,7 +91,7 @@ internal static class HeaderValueReader
     /// </summary>
     private static bool IsLongerThan(StringBuilder text, int? maxLength)
     {
-        return maxLength is { } limit && text.Length > limit;
+        return text.Length > maxLength;
     }
 
     /// <summary>

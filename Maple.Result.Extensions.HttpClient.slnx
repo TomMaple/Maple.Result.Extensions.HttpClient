@@ -44,6 +44,10 @@
     <File Path="docs/Reference/HttpErrorMetadataKeys.md" />
     <File Path="docs/Reference/namespace.md" />
   </Folder>
+  <Folder Name="/docs/Reference/BodyMetadataFilter/">
+    <File Path="docs/Reference/BodyMetadataFilter/BodyMetadataFilter.md" />
+    <File Path="docs/Reference/BodyMetadataFilter/BodyMetadataFilter_Add.md" />
+  </Folder>
   <Folder Name="/docs/Reference/ErrorHttpExtensions/">
     <File Path="docs/Reference/ErrorHttpExtensions/ErrorHttpExtensions.md" />
     <File Path="docs/Reference/ErrorHttpExtensions/ErrorHttpExtensions_TryGetHttpStatusCode.md" />
@@ -86,10 +90,20 @@
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_JsonSerializerOptions.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MakeReadOnly.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorTextLength.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxHeaderMetadataLength.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MetadataFromBody.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MetadataFromHeaders.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_RequestOptionsKey.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_TimeProvider.md" />
+  </Folder>
+  <Folder Name="/docs/Reference/RetryAfterStatusCodeCollection/">
+    <File Path="docs/Reference/RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection.md" />
+    <File Path="docs/Reference/RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection_Add.md" />
+    <File Path="docs/Reference/RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection_Contains.md" />
+    <File Path="docs/Reference/RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection_Count.md" />
+    <File Path="docs/Reference/RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection_GetEnumerator.md" />
   </Folder>
   <Folder Name="/root/">
     <File Path=".editorconfig" />

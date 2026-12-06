@@ -189,7 +189,8 @@ In 0.12, the title of an error without a problem details title was the body itse
 | `type`, `instance` | only `http`, `https` and `tag` URIs | any *URI* reference (`ErrorUri.TryParse`); a relative one that does not start with `/` is resolved against the *URI* of the request |
 | `detailTemplated` | `messageId` and `params` | `templateId` and `params`, the format of the core |
 | `errors` object of ASP.NET Core | the key as the pointer (e.g., `Items[0].Name`) | the key converted to a *JSON Pointer* (`/Items/0/Name`), with an optional naming policy |
-| Other members (e.g., `traceId`) | dropped | metadata entries |
+| `title`, `detail` | as sent | as sent, cut to `MaxErrorTextLength` characters (2048 by default) |
+| Other members (e.g., `traceId`) | dropped | metadata entries: `traceId`, the retry hint on the status codes of `RetryAfterStatusCodes`, and the members that `MetadataFromBody` names |
 
 **Why:** the reader follows *Reading problem details* of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of the core, so an error written by the packages of the family comes back equal. The core 3.0 rejects a pointer that is not a *JSON Pointer*.
 
@@ -230,10 +231,10 @@ In 0.12, any exception while an error was mapped, including one of your mapper, 
 **Why:** a bug in a mapper should fail where it is, not hide as an error of the server, and a dropped connection is transient, not a failure of the caller.
 
 ## New features
-* **Error metadata:** every error has the status code of the response (`httpStatusCode`, read with `error.TryGetHttpStatusCode(out var statusCode)`), and the extension members of problem details become metadata.
+* **Error metadata:** every error has the status code of the response (`httpStatusCode`, read with `error.TryGetHttpStatusCode(out var statusCode)`), and `traceId` and the extension members of problem details that `MetadataFromBody` names become metadata; see [Members of the body](guides/mapping-responses.md#members-of-the-body).
 * **Options per request and per client:** `MapleResultHttpClientOptions` on a request (`RequestOptionsKey`) or for a client of `IHttpClientFactory` (`AddMapleResult`); `MapStatus`, `ErrorKeyNamingPolicy` and `ConfigureError`.
 * **Headers of the response:** `MapleResultHttpClientOptions.MetadataFromHeaders` stores the headers that you name (e.g., `X-Request-ID`) in the metadata of the error; see [Headers of the response](guides/mapping-responses.md#headers-of-the-response).
-* **Retry hint:** the `Retry-After` header of 408, 413, 429, 502, 503 and 504 in the format of `Maple.Result.Extensions.Resilience.Abstractions`; see [Retry Hint](guides/retry-hint.md).
+* **Retry hint:** the `Retry-After` header of 408, 413, 429, 502, 503 and 504 (and of the codes that `RetryAfterStatusCodes` adds) in the format of `Maple.Result.Extensions.Resilience.Abstractions`; see [Retry Hint](guides/retry-hint.md).
 * **Native AOT and trimming:** no reflection of its own; with a source-generated `JsonSerializerContext` for your types; see [Native AOT](../README.md#native-aot).
 * **Cancellation:** a `CancellationToken` on every overload.
 

@@ -26,9 +26,12 @@ An instance is created with its parameterless constructor and the default settin
 | [IncludeExceptionMessage](MapleResultHttpClientOptions_IncludeExceptionMessage.md) | Gets or sets a value that tells whether an error of `HttpClientErrors` stores the message of its exception, under `HttpErrorMetadataKeys.ExceptionMessage`. |
 | [JsonSerializerOptions](MapleResultHttpClientOptions_JsonSerializerOptions.md) | Gets or sets the options that read the content of a response as *JSON*: the value of a successful result and the body of an error as a type of the caller. |
 | [MapStatus](MapleResultHttpClientOptions_MapStatus.md) | Gets or sets a function that chooses the category of an error from the status code of the response. |
+| [MaxErrorTextLength](MapleResultHttpClientOptions_MaxErrorTextLength.md) | Gets or sets the greatest length of a text that is read from the body of an error, in characters; a longer text is cut. |
 | [MaxHeaderMetadataLength](MapleResultHttpClientOptions_MaxHeaderMetadataLength.md) | Gets or sets the greatest length of a value that an entry of `MetadataFromHeaders` stores, in characters; a longer value is cut. |
+| [MetadataFromBody](MapleResultHttpClientOptions_MetadataFromBody.md) | Gets the members of a problem details body that are stored in the metadata of its error, e.g., `orderId`. |
 | [MetadataFromHeaders](MapleResultHttpClientOptions_MetadataFromHeaders.md) | Gets the headers of a response that are stored in the metadata of its error, e.g., the identifier that the server gave the request. |
 | [RequestOptionsKey](MapleResultHttpClientOptions_RequestOptionsKey.md) | Gets the key under which an instance is stored in the options of a request, for the responses of that request. |
+| [RetryAfterStatusCodes](MapleResultHttpClientOptions_RetryAfterStatusCodes.md) | Gets the status codes of an error response whose retry hint is read: its `Retry-After` header and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body. |
 | [TimeProvider](MapleResultHttpClientOptions_TimeProvider.md) | Gets or sets the clock that gives the time when a response was received, from which a delay of its `Retry-After` header counts. |
 
 ## Methods
@@ -48,7 +51,9 @@ var result = await response.ToResultAsync<Order>(Options, cancellationToken);
 ```
 
 ## See Also
+* [BodyMetadataFilter](../BodyMetadataFilter/BodyMetadataFilter.md)
 * [HeaderMetadataCollection](../HeaderMetadataCollection/HeaderMetadataCollection.md)
 * [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md)
 * [MapleResultHttpClientBuilderExtensions](../MapleResultHttpClientBuilderExtensions/MapleResultHttpClientBuilderExtensions.md)
+* [RetryAfterStatusCodeCollection](../RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection.md)
 * [Options and dependency injection](../../guides/options-and-dependency-injection.md)

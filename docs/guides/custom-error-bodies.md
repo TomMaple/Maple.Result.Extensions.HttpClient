@@ -102,7 +102,7 @@ A body that is empty, not *JSON*, or not a `TError` is not an error by itself: t
 The function is not called for a success status code, and not when the content cannot be read: the result is the error `HttpClientErrors.UnreadableContent` then. A type that the `JsonSerializerOptions` have no metadata for throws a `NotSupportedException`; in a Native AOT application, name `TError` in the source-generated context (see [Native AOT](../../README.md#native-aot)).
 
 ## After the function
-After the function, every error gets the entries about the response, which replace what the function stored under the same keys: the status code (`httpStatusCode`) and, on 408, 413, 429, 502, 503 and 504, the retry hint of a `Retry-After` header (see [Retry Hint](retry-hint.md)). Then `MapleResultHttpClientOptions.ConfigureError` runs, last.
+After the function, every error gets the entries about the response, which replace what the function stored under the same keys: the status code (`httpStatusCode`) and, on the status codes of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 and 504 by default), the retry hint of a `Retry-After` header (see [Retry Hint](retry-hint.md)). Then `MapleResultHttpClientOptions.ConfigureError` runs, last.
 
 An exception that the function throws is not caught: it is a bug of the function, not a failure of the response.
 

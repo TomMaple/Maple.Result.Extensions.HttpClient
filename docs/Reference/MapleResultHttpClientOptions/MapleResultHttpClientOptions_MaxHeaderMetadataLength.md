@@ -2,18 +2,18 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L220" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L258" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Gets or sets the greatest length of a value that an entry of [MetadataFromHeaders](MapleResultHttpClientOptions_MetadataFromHeaders.md) stores, in characters (`char` values); a longer value is cut.
 
 ```csharp
-public int MaxHeaderMetadataLength { get; set; }
+public int? MaxHeaderMetadataLength { get; set; }
 ```
 
 ### Property Value
-[Int32](https://learn.microsoft.com/dotnet/api/system.int32)
+[Nullable](https://learn.microsoft.com/dotnet/api/system.nullable-1)&lt;[Int32](https://learn.microsoft.com/dotnet/api/system.int32)&gt;
 
-The length; the default is 1024.
+The length, or `null` for no limit; the default is 1024.
 
 ### Exceptions
 #### [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception)

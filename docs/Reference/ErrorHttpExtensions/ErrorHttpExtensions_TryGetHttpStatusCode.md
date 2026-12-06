@@ -2,9 +2,9 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorHttpExtensions.cs#L52" target="_blank">ErrorHttpExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorHttpExtensions.cs#L53" target="_blank">ErrorHttpExtensions.cs</a>
 
-Gets the HTTP status code of the response that the error was mapped from, stored under [HttpErrorMetadataKeys.HttpStatusCode](../HttpErrorMetadataKeys.md).
+Gets the HTTP status code of the response that the error was mapped from, stored under [HttpMetadataKeys.HttpStatusCode](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Http/HttpMetadataKeys.md) of the core.
 
 ```csharp
 public static bool TryGetHttpStatusCode(this Error error, out HttpStatusCode statusCode);

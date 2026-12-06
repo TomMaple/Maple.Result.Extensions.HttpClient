@@ -27,7 +27,7 @@ The overloads differ in two ways:
 
 **The error of a status code** has the category that [MapStatus](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md) or [GetDefaultCategory(HttpStatusCode)](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_GetDefaultCategory.md) gives, the type `about:blank` ([ErrorUri.None](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri_None.md)) and the phrase of the status code as its title (e.g., “Not Found”; never the reason phrase of the response). The overloads without a function read a problem details body into it, as [Mapping responses](../../guides/mapping-responses.md#problem-details) describes; a body that is not problem details is not read, and is never used as the title.
 
-**What every error gets.** After the body was mapped, the status code of the response is stored in the metadata ([HttpErrorMetadataKeys.HttpStatusCode](../HttpErrorMetadataKeys.md), read with [TryGetHttpStatusCode(Error, HttpStatusCode)](../ErrorHttpExtensions/ErrorHttpExtensions_TryGetHttpStatusCode.md)). On the status codes of [RetryAfterStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md) (408, 413, 429, 502, 503 and 504 by default), a `Retry-After` header becomes the retry hint of the error, in the format of *Maple.Result.Extensions.Resilience.Abstractions* (read with [TryGetRetryAfter](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_TryGetRetryAfter.md)): a delay (e.g., `120`) is stored with when the wait ends, counted from when the response was received (see [TimeProvider](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_TimeProvider.md)), and a date as it is. Both replace the entries of their keys that the body or the function stored. On any other status code the header adds nothing, as a hint makes an error retryable (see [Retry hint](../../guides/retry-hint.md#why-not-on-every-status-code)). [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md) runs last, for every error.
+**What every error gets.** After the body was mapped, the status code of the response is stored in the metadata ([HttpMetadataKeys.HttpStatusCode](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Http/HttpMetadataKeys.md) of the core, read with [TryGetHttpStatusCode(Error, HttpStatusCode)](../ErrorHttpExtensions/ErrorHttpExtensions_TryGetHttpStatusCode.md)). On the status codes of [RetryAfterStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md) (408, 413, 429, 502, 503 and 504 by default), a `Retry-After` header becomes the retry hint of the error, in the format of *Maple.Result.Extensions.Resilience.Abstractions* (read with [TryGetRetryAfter](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_TryGetRetryAfter.md)): a delay (e.g., `120`) is stored with when the wait ends, counted from when the response was received (see [TimeProvider](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_TimeProvider.md)), and a date as it is. Both replace the entries of their keys that the body or the function stored. On any other status code the header adds nothing, as a hint makes an error retryable (see [Retry hint](../../guides/retry-hint.md#why-not-on-every-status-code)). [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md) runs last, for every error.
 
 **The value of a `Result<T>`.** The content of a response with a success status code is read as *JSON* with [JsonSerializerOptions](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_JsonSerializerOptions.md), whatever its media type. Only when `T` is `String` and the media type is a text one (`text/*`), the content is the value as it is. A successful result always has a value: a response without content, the *JSON* value `null` and content that cannot be read as a `T` give the error [HttpClientErrors.InvalidSuccessContent](../HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md); when the content could not be deserialized, the type of the exception is in its metadata ([HttpErrorMetadataKeys.ExceptionType](../HttpErrorMetadataKeys.md)).
 
@@ -37,7 +37,7 @@ The overloads differ in two ways:
 
 
 ## ToResultAsync(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L176" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L177" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result`: a success for a success status code, otherwise the error of the status code, read from a problem details body (*RFC 9457*) when the response has one.
 
@@ -96,7 +96,7 @@ var result = await response.ToResultAsync(cancellationToken: cancellationToken);
 
 
 ## ToResultAsync&lt;T, TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L308" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L309" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>`: the content read as `T` for a success status code; the error of an error response is the error of the status code, changed by a function that gets the body read as `TError`.
 
@@ -166,7 +166,7 @@ var result = await response.ToResultAsync<Order, ApiError>(
 
 
 ## ToResultAsync&lt;T, TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L406" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L407" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>`: the content read as `T` for a success status code; the error of an error response is the one that a function returns for the body read as `TError`.
 
@@ -235,7 +235,7 @@ var result = await response.ToResultAsync<Order, ApiError>(
 
 
 ## ToResultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L216" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L217" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>`: the content read as `T` for a success status code, otherwise the error of the status code.
 
@@ -297,7 +297,7 @@ else
 
 
 ## ToResultAsync&lt;TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L279" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L280" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result`; the error of an error response is the error of the status code, changed by a function that gets the body read as `TError`.
 
@@ -345,7 +345,7 @@ The content of the `response` has to be read and was disposed.
 ### Remarks
 The body is read as *JSON* with [JsonSerializerOptions](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_JsonSerializerOptions.md). A body that is empty or not a `TError` is not an error by itself: the function gets `null` (the default value of a value type) and can read the text in [HttpErrorContext.Content](../HttpErrorContext/HttpErrorContext_Content.md).
 
-After the function, the status code of the response is stored in the metadata ([HttpErrorMetadataKeys.HttpStatusCode](../HttpErrorMetadataKeys.md)), and the retry hint of a `Retry-After` header on the status codes of [RetryAfterStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md) (as for the overload without a function); they replace what the function stored under those keys. Then [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md) runs.
+After the function, the status code of the response is stored in the metadata ([HttpMetadataKeys.HttpStatusCode](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Http/HttpMetadataKeys.md)), and the retry hint of a `Retry-After` header on the status codes of [RetryAfterStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md) (as for the overload without a function); they replace what the function stored under those keys. Then [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md) runs.
 
 An exception that the function throws is not caught. The function is not called for a success status code, nor when the content cannot be read: the result is the error [HttpClientErrors.UnreadableContent](../HttpClientErrors/HttpClientErrors.UnreadableContent.md) then.
 
@@ -366,7 +366,7 @@ var result = await response.ToResultAsync<ApiError>(
 
 
 ## ToResultAsync&lt;TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L378" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L379" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result`; the error of an error response is the one that a function returns for the body read as `TError`.
 
@@ -414,7 +414,7 @@ The content of the `response` has to be read and was disposed.
 ### Remarks
 The body is read as *JSON* with [JsonSerializerOptions](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_JsonSerializerOptions.md). A body that is empty or not a `TError` is not an error by itself: the function gets `null` (the default value of a value type) and can read the text in [HttpErrorContext.Content](../HttpErrorContext/HttpErrorContext_Content.md).
 
-The result has a copy of the returned error with the status code of the response in its metadata ([HttpErrorMetadataKeys.HttpStatusCode](../HttpErrorMetadataKeys.md)) and the retry hint of a `Retry-After` header on the status codes of [RetryAfterStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md) (as for the overload without a function), which replace entries of those keys, changed by [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md). The category is the one of the returned error.
+The result has a copy of the returned error with the status code of the response in its metadata ([HttpMetadataKeys.HttpStatusCode](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Http/HttpMetadataKeys.md)) and the retry hint of a `Retry-After` header on the status codes of [RetryAfterStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md) (as for the overload without a function), which replace entries of those keys, changed by [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md). The category is the one of the returned error.
 
 An exception that the function throws is not caught. The function is not called for a success status code, nor when the content cannot be read: the result is the error [HttpClientErrors.UnreadableContent](../HttpClientErrors/HttpClientErrors.UnreadableContent.md) then.
 

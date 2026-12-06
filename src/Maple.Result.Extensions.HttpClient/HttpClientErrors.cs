@@ -9,6 +9,7 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Helpers;
+using Maple.Results.Http;
 using System;
 using System.Globalization;
 using System.Net.Http;
@@ -134,7 +135,7 @@ public static class HttpClientErrors
     ///     <para>
     ///         The detail is a fixed text for the <see cref="HttpRequestError" /> of the exception (e.g., “The response ended before it was
     ///         complete.” for <see cref="HttpRequestError.ResponseEnded" />), whose name is stored under
-    ///         <see cref="HttpErrorMetadataKeys.HttpRequestError" />; an exception without one gives no detail. The message of the
+    ///         <see cref="HttpMetadataKeys.HttpRequestError" />; an exception without one gives no detail. The message of the
     ///         exception is not the detail, as it can name the host and the port: it is stored under
     ///         <see cref="HttpErrorMetadataKeys.ExceptionMessage" /> only with
     ///         <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
@@ -170,7 +171,7 @@ public static class HttpClientErrors
 
             return builder
                 .WithDetail(detail)
-                .WithMetadata(HttpErrorMetadataKeys.HttpRequestError, requestErrorName);
+                .WithMetadata(HttpMetadataKeys.HttpRequestError, requestErrorName);
         }
     }
 

@@ -8,14 +8,24 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Http;
+
 namespace Maple.Results.Extensions.HttpClient;
 
 /// <summary>
-///     The keys of the <see cref="Error.Metadata" /> entries that this package adds to an error mapped from an HTTP response.
+///     The keys of the <see cref="Error.Metadata" /> entries that this package adds to an error for content that could not be read or
+///     deserialized (see <see cref="HttpClientErrors" />).
 /// </summary>
 /// <remarks>
-///     The keys and the types of their values are a contract, so they never change: when an error is written as problem details
-///     (<i>RFC 9457</i>), each entry is a member of that object, which other services and clients read.
+///     <para>
+///         The keys and the types of their values are a contract, so they never change: when an error is written as problem details
+///         (<i>RFC 9457</i>), each entry is a member of that object, which other services and clients read.
+///     </para>
+///     <para>
+///         The keys that describe an HTTP call are those of the core, shared by the packages that write and read HTTP:
+///         <see cref="HttpMetadataKeys.HttpStatusCode" /> on every error mapped from a response, and
+///         <see cref="HttpMetadataKeys.HttpRequestError" /> on <see cref="HttpClientErrors.UnreadableContent" />.
+///     </para>
 /// </remarks>
 public static class HttpErrorMetadataKeys
 {
@@ -31,17 +41,4 @@ public static class HttpErrorMetadataKeys
     ///     deserialized (see <see cref="HttpClientErrors" />).
     /// </summary>
     public const string ExceptionType = "exceptionType";
-
-    /// <summary>
-    ///     <c>httpRequestError</c>: the name of the <see cref="System.Net.Http.HttpRequestError" /> value of the exception (a
-    ///     <see cref="string" />, e.g., <c>ResponseEnded</c>), on the error <see cref="HttpClientErrors.UnreadableContent" /> when the
-    ///     exception has one other than <see cref="System.Net.Http.HttpRequestError.Unknown" />.
-    /// </summary>
-    public const string HttpRequestError = "httpRequestError";
-
-    /// <summary>
-    ///     <c>httpStatusCode</c>: the status code of the response (an <see cref="int" />, e.g., <c>404</c>), on every error mapped from a
-    ///     response. Read it with <see cref="ErrorHttpExtensions.TryGetHttpStatusCode" />.
-    /// </summary>
-    public const string HttpStatusCode = "httpStatusCode";
 }

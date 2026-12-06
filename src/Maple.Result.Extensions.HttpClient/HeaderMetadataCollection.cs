@@ -9,6 +9,7 @@
  */
 
 using Maple.Results.Extensions.Resilience.Abstractions;
+using Maple.Results.Http;
 using System;
 using System.Buffers;
 using System.Collections;
@@ -75,8 +76,8 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     {
         HttpErrorMetadataKeys.ExceptionMessage,
         HttpErrorMetadataKeys.ExceptionType,
-        HttpErrorMetadataKeys.HttpRequestError,
-        HttpErrorMetadataKeys.HttpStatusCode,
+        HttpMetadataKeys.HttpRequestError,
+        HttpMetadataKeys.HttpStatusCode,
         ResilienceMetadataKeys.RetryAfterDate,
         ResilienceMetadataKeys.RetryAfterSeconds,
         ResilienceMetadataKeys.Retryable

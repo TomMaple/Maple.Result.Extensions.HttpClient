@@ -35,7 +35,7 @@ namespace Maple.Results.Extensions.HttpClient.Helpers;
 ///     </para>
 ///     <para>
 ///         A member that is not a standard one becomes metadata only when a rule of <see cref="IsStored" /> keeps it, and every text that
-///         becomes a part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="TextTruncator" />).
+///         becomes a part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
 ///     </para>
 /// </remarks>
 internal static class ProblemDetailsReader
@@ -128,7 +128,7 @@ internal static class ProblemDetailsReader
         if (element is not { ValueKind: JsonValueKind.String } value)
             return null;
 
-        var text = TextTruncator.Truncate(value.GetString()!, maxLength);
+        var text = value.GetString()!.Truncate(maxLength);
 
         return string.IsNullOrWhiteSpace(text)
             ? null

@@ -30,7 +30,7 @@ internal static class JsonValueConverter
     /// <param name="element">The element.</param>
     /// <param name="maxLength">
     ///     The greatest length of a text, at any depth (<see cref="MapleResultHttpClientOptions.MaxErrorTextLength" />), or
-    ///     <see langword="null" /> for no limit; see <see cref="TextTruncator" />. The names of an object are not cut.
+    ///     <see langword="null" /> for no limit; see <see cref="StringExtensions" />. The names of an object are not cut.
     /// </param>
     /// <returns>
     ///     A <see cref="string" />, a <see cref="bool" />, <see langword="null" />, a number (see <see cref="ConvertNumber" />), an
@@ -41,7 +41,7 @@ internal static class JsonValueConverter
     {
         return element.ValueKind switch
         {
-            JsonValueKind.String => TextTruncator.Truncate(element.GetString()!, maxLength),
+            JsonValueKind.String => element.GetString()!.Truncate(maxLength),
             JsonValueKind.True => true,
             JsonValueKind.False => false,
             JsonValueKind.Number => ConvertNumber(element, maxLength),
@@ -102,7 +102,7 @@ internal static class JsonValueConverter
         if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var doubleValue) && double.IsFinite(doubleValue))
             return doubleValue;
 
-        return TextTruncator.Truncate(text, maxLength);
+        return text.Truncate(maxLength);
     }
 
     private static Dictionary<string, object?> ConvertObject(JsonElement element, int? maxLength)

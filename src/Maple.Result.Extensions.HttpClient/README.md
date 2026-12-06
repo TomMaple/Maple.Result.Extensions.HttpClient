@@ -49,11 +49,11 @@ var result = await response.ToResultAsync<Order, ApiError>(
     (body, context, builder) =>
     {
         if (body is not null)
-            builder.WithDetail(Cut(body.Message));
+            builder.WithDetail(Truncate(body.Message));
     },
     cancellationToken: cancellationToken);
 ```
-`Cut` keeps a text of the body within a length; see [Long texts](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/custom-error-bodies.md#long-texts).
+`Truncate` keeps a text of the body within a length; see [Long texts](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/custom-error-bodies.md#long-texts).
 
 Set the options once for a client of `IHttpClientFactory`:
 ```csharp

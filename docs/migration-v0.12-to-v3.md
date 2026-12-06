@@ -126,11 +126,11 @@ var result = await response.ToResultAsync<Order, ApiError>((body, statusCode, bu
 var result = await response.ToResultAsync<Order, ApiError>((body, context, builder) =>
 {
     if (body is not null)
-        builder.WithDetail(Cut(body.Message));
+        builder.WithDetail(Truncate(body.Message));
 }, cancellationToken: cancellationToken);
 ```
 
-`Cut` keeps a text of the body within a length, and turns a blank one into `null`, which `WithDetail` accepts; see [Long texts](guides/custom-error-bodies.md#long-texts).
+`Truncate` keeps a text of the body within a length, and turns a blank one into `null`, which `WithDetail` accepts; see [Long texts](guides/custom-error-bodies.md#long-texts).
 
 See [Custom Error Bodies](guides/custom-error-bodies.md).
 

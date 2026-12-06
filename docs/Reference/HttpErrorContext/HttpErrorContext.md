@@ -31,14 +31,14 @@ var result = await response.ToResultAsync<Order, ApiError>(
     (body, context, builder) =>
     {
         if (body is not null)
-            builder.WithDetail(Cut(body.Message));
-        else if (Cut(context.Content) is { } content)
+            builder.WithDetail(Truncate(body.Message));
+        else if (Truncate(context.Content) is { } content)
             builder.WithMetadata("body", content);
     },
     cancellationToken: cancellationToken);
 ```
 
-`Cut` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](../../guides/custom-error-bodies.md#long-texts).
+`Truncate` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](../../guides/custom-error-bodies.md#long-texts).
 
 ## See Also
 * [HttpResponseMessageExtensions.ToResultAsync](../HttpResponseMessageExtensions/HttpResponseMessageExtensions_ToResultAsync.md)

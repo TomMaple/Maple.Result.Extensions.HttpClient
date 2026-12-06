@@ -305,7 +305,7 @@ var options = new MapleResultHttpClientOptions
         {
             if (name.StartsWith("x-ms-", StringComparison.OrdinalIgnoreCase)
                 && Error.IsValidMetadataKey(name)
-                && Cut(string.Join(", ", values), 1024) is { } value)
+                && Truncate(string.Join(", ", values), 1024) is { } value)
             {
                 builder.WithMetadata(name, value);
             }
@@ -314,7 +314,7 @@ var options = new MapleResultHttpClientOptions
 };
 ```
 
-`Cut` is the helper of [Long texts](custom-error-bodies.md#long-texts). Unlike an entry of `MetadataFromHeaders`, the loop keeps control characters, and the key is the name of the header as the response spells it: in lower case over HTTP/2 and HTTP/3. It reads neither the headers of the content nor those of the request.
+`Truncate` is the helper of [Long texts](custom-error-bodies.md#long-texts). Unlike an entry of `MetadataFromHeaders`, the loop keeps control characters, and the key is the name of the header as the response spells it: in lower case over HTTP/2 and HTTP/3. It reads neither the headers of the content nor those of the request.
 
 ## The errors of this package
 Two failures on the side of the client have errors of their own, in `HttpClientErrors`. Their types are *tag* URIs (*RFC 4151*) and a contract: they never change. Compare the type to recognise them:

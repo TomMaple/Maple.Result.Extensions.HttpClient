@@ -40,13 +40,13 @@ var result = await response.ToResultAsync<Order, ApiError>(
             return;
 
         builder
-            .WithDetail(Cut(body.Message))
-            .WithMetadata("code", Cut(body.Code));
+            .WithDetail(Truncate(body.Message))
+            .WithMetadata("code", Truncate(body.Code));
     },
     cancellationToken: cancellationToken);
 ```
 
-For a 409 response with the body above, the error has the category `Conflict`, the title “Conflict”, the detail of the body and the metadata `code` and `httpStatusCode`. `Cut` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](#long-texts). `ToResultAsync<TError>(…)` does the same for a response without a value (a `Result`).
+For a 409 response with the body above, the error has the category `Conflict`, the title “Conflict”, the detail of the body and the metadata `code` and `httpStatusCode`. `Truncate` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](#long-texts). `ToResultAsync<TError>(…)` does the same for a response without a value (a `Result`).
 
 ## Returning the error
 The other style returns the whole error. The function gets the body and the context, whose `DefaultCategory` and `DefaultTitle` are the category and the phrase of the status code:
@@ -56,10 +56,10 @@ private static readonly ErrorUri OrderLocked = ErrorUri.Tag("tag:example.com,202
 
 var result = await response.ToResultAsync<Order, ApiError>(
     (body, context) => body?.Code == "order.locked"
-        ? Error.Conflict(OrderLocked, "The order is locked.", Cut(body.Message))
+        ? Error.Conflict(OrderLocked, "The order is locked.", Truncate(body.Message))
         : ErrorBuilder.Failure(ErrorUri.None, context.DefaultTitle)
             .WithCategory(context.DefaultCategory)
-            .WithDetail(Cut(body?.Message))
+            .WithDetail(Truncate(body?.Message))
             .Build(),
     cancellationToken: cancellationToken);
 ```
@@ -94,8 +94,8 @@ A body that is empty, not *JSON*, or not a `TError` is not an error by itself: t
 (body, context, builder) =>
 {
     if (body is not null)
-        builder.WithDetail(Cut(body.Message));
-    else if (Cut(context.Content) is { } content)
+        builder.WithDetail(Truncate(body.Message));
+    else if (Truncate(context.Content) is { } content)
         builder.WithMetadata("body", content);
 }
 ```
@@ -113,7 +113,7 @@ The examples of these guides and of the reference use this helper:
 // Cuts a text of the body to at most maxLength characters, without splitting a surrogate pair,
 // and trims the white space that the cut leaves at the end. A blank text gives null,
 // which WithDetail and WithMetadata accept; for a title, keep the default when it is null.
-private static string? Cut(string? text, int maxLength = 2048)
+private static string? Truncate(string? text, int maxLength = 2048)
 {
     if (text is not null && text.Length > maxLength)
     {
@@ -125,7 +125,7 @@ private static string? Cut(string? text, int maxLength = 2048)
 }
 ```
 
-2048 is the default of `MaxErrorTextLength`, so a body gives the same lengths with a function as without one. A function that follows options of its own passes their value, e.g., `Cut(body.Message, options.MaxErrorTextLength ?? int.MaxValue)`. A text that is not cut is kept as sent, with its control characters, as the reader of problem details keeps it.
+2048 is the default of `MaxErrorTextLength`, so a body gives the same lengths with a function as without one. A function that follows options of its own passes their value, e.g., `Truncate(body.Message, options.MaxErrorTextLength ?? int.MaxValue)`. A text that is not cut is kept as sent, with its control characters, as the reader of problem details keeps it.
 
 The `With…` methods of the core have no length of their own: see [the design decision](../design-decisions.md#the-length-of-a-text-is-an-option-of-the-reader-not-a-rule-of-the-error).
 

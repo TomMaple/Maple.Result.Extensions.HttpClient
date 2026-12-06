@@ -34,7 +34,7 @@ namespace Maple.Results.Extensions.HttpClient.Helpers;
 ///         exception of the naming policy or of a function of <see cref="MapleResultHttpClientOptions.MetadataFromBody" /> of the caller.
 ///     </para>
 ///     <para>
-///         A member that is not a standard one becomes metadata only when a rule of <see cref="IsStored" /> keeps it, and every text that
+///         A member that is not a standard one becomes metadata only when a rule of <see cref="ShouldStore" /> keeps it, and every text that
 ///         becomes a part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
 ///     </para>
 /// </remarks>
@@ -106,13 +106,13 @@ internal static class ProblemDetailsReader
     #region helper methods
 
     /// <summary>
-    ///     Adds an extension member to the metadata, under its own name, when <see cref="IsStored" /> keeps it; a key that the core rejects
+    ///     Adds an extension member to the metadata, under its own name, when <see cref="ShouldStore" /> keeps it; a key that the core rejects
     ///     (e.g., blank, with white space at the ends, or a reserved member in another case such as <c>Title</c>) is dropped first.
     /// </summary>
     private static void AddMetadata(ErrorBuilder builder, JsonProperty member, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
     {
         var name = member.Name;
-        if (!Error.IsValidMetadataKey(name) || !IsStored(name, statusCode, options))
+        if (!Error.IsValidMetadataKey(name) || !ShouldStore(name, statusCode, options))
             return;
 
         var value = JsonValueConverter.ConvertToValue(member.Value, options.MaxErrorTextLength);
@@ -148,7 +148,7 @@ internal static class ProblemDetailsReader
     ///     a key of <see cref="HttpErrorMetadataKeys" /> never, as it describes the call of this client; any other member when
     ///     <see cref="MapleResultHttpClientOptions.MetadataFromBody" /> accepts it. The names are compared ignoring the case.
     /// </summary>
-    private static bool IsStored(string memberName, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
+    private static bool ShouldStore(string memberName, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
     {
         if (string.Equals(memberName, TraceIdMember, StringComparison.OrdinalIgnoreCase))
             return true;

@@ -49,8 +49,8 @@
       },
       "Maple.Result": {
         "type": "Transitive",
-        "resolved": "3.0.0-rc.4",
-        "contentHash": "vTTMudyXQWS0JgC6SVdRUDe0RV+sfaOpw7giW28BFBHJV0aU8vZyYL31JLVNZdB/xPn0QGjNpESTkPtFXOoFyw=="
+        "resolved": "3.0.0-rc.5",
+        "contentHash": "L5TY4NDITVjVCebpEFyYbD/pt9MsemN/EJa8g349+BZjWAzNnMFuVK/pNj6zcsJHoHmdVf11jlIcyacBWEd/OA=="
       },
       "Maple.Result.Extensions.Resilience.Abstractions": {
         "type": "Transitive",
@@ -324,7 +324,7 @@
       "maple.result.extensions.httpclient": {
         "type": "Project",
         "dependencies": {
-          "Maple.Result": "[3.0.0-rc.4, )",
+          "Maple.Result": "[3.0.0-rc.5, )",
           "Maple.Result.Extensions.Resilience.Abstractions": "[3.0.0-rc.2, )",
           "Microsoft.Extensions.Http": "[10.0.15, )"
         }

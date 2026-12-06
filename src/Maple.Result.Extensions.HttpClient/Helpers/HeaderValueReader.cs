@@ -78,20 +78,12 @@ internal static class HeaderValueReader
         // White space between two other characters is kept; a control character is removed wherever it is.
         foreach (var character in trimmed)
         {
-            if (IsLongerThan(text, maxLength))
+            if (text.Length > maxLength)
                 return;
 
             if (!char.IsControl(character))
                 text.Append(character);
         }
-    }
-
-    /// <summary>
-    ///     Returns whether the <paramref name="text" /> is longer than the <paramref name="maxLength" />; never when there is no limit.
-    /// </summary>
-    private static bool IsLongerThan(StringBuilder text, int? maxLength)
-    {
-        return text.Length > maxLength;
     }
 
     /// <summary>
@@ -111,7 +103,7 @@ internal static class HeaderValueReader
         foreach (var line in lines)
         {
             AppendLine(text, line, maxLength);
-            if (IsLongerThan(text, maxLength))
+            if (text.Length > maxLength)
                 break;
         }
 

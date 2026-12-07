@@ -27,6 +27,16 @@ public class HttpClientErrorsUnitTests
                 "tag:mapledev.engineer,2026-03-03:result.httpClient.invalidSuccessContent"
             },
             {
+                nameof(HttpClientErrors.RequestFailed),
+                HttpClientErrors.RequestFailed.Uri,
+                "tag:mapledev.engineer,2026-03-03:result.httpClient.requestFailed"
+            },
+            {
+                nameof(HttpClientErrors.RequestTimedOut),
+                HttpClientErrors.RequestTimedOut.Uri,
+                "tag:mapledev.engineer,2026-03-03:result.httpClient.requestTimedOut"
+            },
+            {
                 nameof(HttpClientErrors.UnreadableContent),
                 HttpClientErrors.UnreadableContent.Uri,
                 "tag:mapledev.engineer,2026-03-03:result.httpClient.unreadableContent"
@@ -89,6 +99,16 @@ public class HttpClientErrorsUnitTests
                 nameof(HttpClientErrors.InvalidSuccessContent),
                 HttpClientErrors.InvalidSuccessContent.Title,
                 "The HTTP response content could not be deserialized."
+            },
+            {
+                nameof(HttpClientErrors.RequestFailed),
+                HttpClientErrors.RequestFailed.Title,
+                "The HTTP request failed without a response."
+            },
+            {
+                nameof(HttpClientErrors.RequestTimedOut),
+                HttpClientErrors.RequestTimedOut.Title,
+                "The HTTP request timed out."
             },
             {
                 nameof(HttpClientErrors.UnreadableContent),

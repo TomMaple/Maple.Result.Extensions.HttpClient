@@ -34,6 +34,11 @@ internal sealed class MapleResultHttpHandler(MapleResultHttpClientOptions option
     #endregion
 
     /// <summary>
+    ///     Gets the options that the handler sets on a request without options; a later registration of the client starts from them.
+    /// </summary>
+    internal MapleResultHttpClientOptions Options => options;
+
+    /// <summary>
     ///     Gets the key of the time when the response of a request arrived, in the options of the request.
     /// </summary>
     internal static HttpRequestOptionsKey<DateTimeOffset> ReceivedAtKey { get; } = new(ReceivedAtKeyName);

@@ -141,6 +141,16 @@ public sealed class BodyMetadataFilter
     }
 
     /// <summary>
+    ///     Adds the names and the functions of the <paramref name="source" /> filter, which were checked when they were added, to the new
+    ///     filter of a copy of the options (see <see cref="MapleResultHttpClientOptions.Copy" />).
+    /// </summary>
+    internal void CopyFrom(BodyMetadataFilter source)
+    {
+        _names.UnionWith(source._names);
+        _predicates.AddRange(source._predicates);
+    }
+
+    /// <summary>
     ///     Returns whether the package decides about the member itself, so that no entry is asked: <c>traceId</c>, a key of the retry hint
     ///     or a key of <see cref="HttpErrorMetadataKeys" />, in any case.
     /// </summary>

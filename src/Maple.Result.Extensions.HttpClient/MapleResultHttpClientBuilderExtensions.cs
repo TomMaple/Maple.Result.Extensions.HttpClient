@@ -65,7 +65,7 @@ public static class MapleResultHttpClientBuilderExtensions
         ///     </para>
         ///     <para>
         ///         The last call for a client wins, also over a call in <c>ConfigureHttpClientDefaults</c>: its handler replaces the one of
-        ///         an earlier call, where the last call adds it. The options of the calls are not merged.
+        ///         an earlier call, where the last call adds it. These options replace those of an earlier call as a whole.
         ///     </para>
         /// </remarks>
         /// <exception cref="ArgumentNullException">If the <paramref name="builder" /> is <see langword="null" />.</exception>
@@ -73,7 +73,7 @@ public static class MapleResultHttpClientBuilderExtensions
         {
             ArgumentNullException.ThrowIfNull(builder);
 
-            return ReplaceHandler(builder, serviceProvider =>
+            return ReplaceHandler(builder, (serviceProvider, _) =>
             {
                 var timeProvider = GetTimeProvider(serviceProvider);
                 return new MapleResultHttpHandler(MapleResultHttpClientOptions.Default, timeProvider);
@@ -81,10 +81,12 @@ public static class MapleResultHttpClientBuilderExtensions
         }
 
         /// <summary>
-        ///     Maps the responses of the client with new options that the <paramref name="configure" /> function sets.
+        ///     Maps the responses of the client with options that the <paramref name="configure" /> function sets, starting from those of an
+        ///     earlier call for the client (e.g., in <c>ConfigureHttpClientDefaults</c>).
         /// </summary>
         /// <param name="configure">
-        ///     The function that sets the options; it runs once (for each service provider), when the first client is created.
+        ///     The function that sets the options, on a copy of the options of an earlier call for the client or on new options; it runs
+        ///     once (for each service provider), when the first client is created.
         /// </param>
         /// <returns>The <paramref name="builder" />, to chain further calls.</returns>
         /// <exception cref="ArgumentNullException">
@@ -98,7 +100,9 @@ public static class MapleResultHttpClientBuilderExtensions
         ///     </para>
         ///     <para>
         ///         The last call for a client wins, also over a call in <c>ConfigureHttpClientDefaults</c>: its handler replaces the one of
-        ///         an earlier call, where the last call adds it. The options of the calls are not merged.
+        ///         an earlier call, where the last call adds it. The function starts from a copy of the options of the earlier call (or from
+        ///         new options), so it sets only what differs, adds to the collections, and can call a function of the earlier options
+        ///         (e.g., <see cref="MapleResultHttpClientOptions.MapStatus" />). The options of the earlier call stay unchanged.
         ///     </para>
         /// </remarks>
         public IHttpClientBuilder AddMapleResult(Action<MapleResultHttpClientOptions> configure)
@@ -106,7 +110,18 @@ public static class MapleResultHttpClientBuilderExtensions
             ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(configure);
 
-            return builder.AddMapleResult(_ => CreateOptions(configure));
+            // A singleton of this registration only, as for a function that returns the options.
+            var serviceKey = new object();
+            builder.Services.AddKeyedSingleton(serviceKey, (_, _) => new ConfiguredOptions(configure));
+
+            return ReplaceHandler(builder, (serviceProvider, earlierHandler) =>
+            {
+                var configuredOptions = serviceProvider.GetRequiredKeyedService<ConfiguredOptions>(serviceKey);
+                var options = configuredOptions.GetOrCreate(earlierHandler?.Options);
+                var timeProvider = GetTimeProvider(serviceProvider);
+
+                return new MapleResultHttpHandler(options, timeProvider);
+            });
         }
 
         /// <summary>
@@ -129,7 +144,7 @@ public static class MapleResultHttpClientBuilderExtensions
         ///     </para>
         ///     <para>
         ///         The last call for a client wins, also over a call in <c>ConfigureHttpClientDefaults</c>: its handler replaces the one of
-        ///         an earlier call, where the last call adds it. The options of the calls are not merged.
+        ///         an earlier call, where the last call adds it. These options replace those of an earlier call as a whole.
         ///     </para>
         /// </remarks>
         public IHttpClientBuilder AddMapleResult(Func<IServiceProvider, MapleResultHttpClientOptions> createOptions)
@@ -142,7 +157,7 @@ public static class MapleResultHttpClientBuilderExtensions
             var serviceKey = new object();
             builder.Services.AddKeyedSingleton(serviceKey, (serviceProvider, _) => CreateReadOnlyOptions(serviceProvider, createOptions));
 
-            return ReplaceHandler(builder, serviceProvider =>
+            return ReplaceHandler(builder, (serviceProvider, _) =>
             {
                 var options = serviceProvider.GetRequiredKeyedService<MapleResultHttpClientOptions>(serviceKey);
                 var timeProvider = GetTimeProvider(serviceProvider);
@@ -153,14 +168,6 @@ public static class MapleResultHttpClientBuilderExtensions
     }
 
     #region helper methods
-
-    private static MapleResultHttpClientOptions CreateOptions(Action<MapleResultHttpClientOptions> configure)
-    {
-        var options = new MapleResultHttpClientOptions();
-        configure(options);
-
-        return options;
-    }
 
     private static MapleResultHttpClientOptions CreateReadOnlyOptions(IServiceProvider serviceProvider,
         Func<IServiceProvider, MapleResultHttpClientOptions> createOptions)
@@ -186,16 +193,19 @@ public static class MapleResultHttpClientBuilderExtensions
     /// <summary>
     ///     Adds the handler of a registration in place of the handler of an earlier one, so a client has one handler and the last
     ///     registration wins, e.g., the one of the client after <c>ConfigureHttpClientDefaults</c>, whose configuration runs first. The
-    ///     handler is added where the last registration is called.
+    ///     handler is added where the last registration is called, and is created with the handler of the earlier one (or
+    ///     <see langword="null" />), whose options a function that sets the options starts from.
     /// </summary>
-    private static IHttpClientBuilder ReplaceHandler(IHttpClientBuilder builder, Func<IServiceProvider, MapleResultHttpHandler> createHandler)
+    private static IHttpClientBuilder ReplaceHandler(IHttpClientBuilder builder,
+        Func<IServiceProvider, MapleResultHttpHandler?, MapleResultHttpHandler> createHandler)
     {
         return builder.ConfigureAdditionalHttpMessageHandlers((handlers, serviceProvider) =>
         {
-            if (handlers.OfType<MapleResultHttpHandler>().FirstOrDefault() is { } earlierHandler)
+            var earlierHandler = handlers.OfType<MapleResultHttpHandler>().FirstOrDefault();
+            if (earlierHandler is not null)
                 handlers.Remove(earlierHandler);
 
-            handlers.Add(createHandler(serviceProvider));
+            handlers.Add(createHandler(serviceProvider, earlierHandler));
         });
     }
 

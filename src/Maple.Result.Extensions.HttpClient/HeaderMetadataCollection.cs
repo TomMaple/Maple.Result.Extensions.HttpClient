@@ -157,6 +157,16 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     #region internal methods
 
     /// <summary>
+    ///     Adds the entries of the <paramref name="source" /> collection, which were checked when they were added, to the new collection
+    ///     of a copy of the options (see <see cref="MapleResultHttpClientOptions.Copy" />); their lists of names are read-only, so they
+    ///     are shared.
+    /// </summary>
+    internal void CopyFrom(HeaderMetadataCollection source)
+    {
+        _entries.AddRange(source._entries);
+    }
+
+    /// <summary>
     ///     Returns the entry at the <paramref name="index" />, without the enumerator that a <see langword="foreach" /> over the
     ///     interface allocates.
     /// </summary>

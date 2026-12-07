@@ -120,6 +120,15 @@ public sealed class RetryAfterStatusCodeCollection : IReadOnlyCollection<HttpSta
     #region internal methods
 
     /// <summary>
+    ///     Adds the status codes of the <paramref name="source" /> collection, which were checked when they were added, to the new
+    ///     collection of a copy of the options (see <see cref="MapleResultHttpClientOptions.Copy" />).
+    /// </summary>
+    internal void CopyFrom(RetryAfterStatusCodeCollection source)
+    {
+        _statusCodes.UnionWith(source._statusCodes);
+    }
+
+    /// <summary>
     ///     Makes the collection read-only, with its options; calling it again does nothing.
     /// </summary>
     internal void MakeReadOnly()

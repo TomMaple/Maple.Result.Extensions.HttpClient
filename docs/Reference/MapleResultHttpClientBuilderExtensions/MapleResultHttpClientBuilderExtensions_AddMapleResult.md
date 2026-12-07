@@ -13,11 +13,11 @@ Maps the responses of a client of [IHttpClientFactory](https://learn.microsoft.c
 | [AddMapleResult(IHttpClientBuilder)](#addmapleresultihttpclientbuilder) | Maps the responses of the client with [Default](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md). |
 
 ## Remarks
-Each overload adds a message handler that stores the options on each request under [RequestOptionsKey](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RequestOptionsKey.md), unless the request has options there already, and notes when the response arrives, from which a delay of its `Retry-After` header counts. The options are created once (for each service provider), when the first client is created, and are made read-only. Call one overload once for a client: with more, the options of the first one are used, as its handler runs first.
+Each overload adds a message handler, in place of the one of an earlier call, that stores the options on each request under [RequestOptionsKey](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RequestOptionsKey.md), unless the request has options there already, and notes when the response arrives, from which a delay of its `Retry-After` header counts. The options are created once (for each service provider), when the first client is created, and are made read-only. With more than one call for a client, the last one wins, also over one in `ConfigureHttpClientDefaults`, and the options are not merged (see [Options and Dependency Injection](../../guides/options-and-dependency-injection.md#the-defaults-of-every-client)).
 
 
 ## AddMapleResult(IHttpClientBuilder, Action&lt;MapleResultHttpClientOptions&gt;)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L91" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L104" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
 
 Maps the responses of the client with new options that the `configure` function sets.
 
@@ -43,6 +43,8 @@ The `builder` or the `configure` function is `null`.
 ### Remarks
 The function runs when a client is created, not here: an exception that it throws is thrown then, and so is an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) if the options cannot be made read-only (see [MakeReadOnly()](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MakeReadOnly.md)).
 
+The last call for a client wins, also over a call in `ConfigureHttpClientDefaults`: its handler replaces the one of an earlier call, where the last call adds it. The options of the calls are not merged.
+
 ### Examples
 ```csharp
 services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
@@ -51,7 +53,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 
 
 ## AddMapleResult(IHttpClientBuilder, Func&lt;IServiceProvider, MapleResultHttpClientOptions&gt;)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L115" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L135" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
 
 Maps the responses of the client with the options that the `createOptions` function returns, e.g., options built from other services.
 
@@ -77,6 +79,8 @@ The `builder` or the `createOptions` function is `null`.
 ### Remarks
 When a client is created, an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) is thrown if the function returns `null`, or if the options cannot be made read-only (see [MakeReadOnly()](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MakeReadOnly.md)).
 
+The last call for a client wins, also over a call in `ConfigureHttpClientDefaults`: its handler replaces the one of an earlier call, where the last call adds it. The options of the calls are not merged.
+
 ### Examples
 ```csharp
 services.AddHttpClient<OrdersClient>()
@@ -85,7 +89,7 @@ services.AddHttpClient<OrdersClient>()
 
 
 ## AddMapleResult(IHttpClientBuilder)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L65" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientBuilderExtensions.cs#L72" target="_blank">MapleResultHttpClientBuilderExtensions.cs</a>
 
 Maps the responses of the client with [Default](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md).
 
@@ -107,6 +111,8 @@ The `builder` is `null`.
 
 ### Remarks
 Without this method, a response of the client is mapped with the same options; the method states the choice where the client is registered. Its handler still notes when the response arrives, with the `TimeProvider` of the service provider.
+
+The last call for a client wins, also over a call in `ConfigureHttpClientDefaults`: its handler replaces the one of an earlier call, where the last call adds it. The options of the calls are not merged. After `AddMapleResult` with options in `ConfigureHttpClientDefaults`, this method gives one client the default options again.
 
 ### Examples
 ```csharp

@@ -92,7 +92,30 @@ public sealed class OrdersClient(HttpClient httpClient)
 
 The options of a registration are created once for each service provider, when the first client is created, and are made read-only. `IHttpClientFactory` creates the handlers of a client again when their lifetime ends; each of them gets the same options.
 
-A request that already has options under `RequestOptionsKey` keeps them, so a caller can still change the options of one request, and an `options` argument of `ToResultAsync` wins over both. Call `AddMapleResult` once for a client: with more calls, the options of the first one are used, as its handler runs first.
+A request that already has options under `RequestOptionsKey` keeps them, so a caller can still change the options of one request, and an `options` argument of `ToResultAsync` wins over both.
+
+### The defaults of every client
+`AddMapleResult` in `ConfigureHttpClientDefaults` gives every client the same options, and a client that needs others calls it again. With more than one `AddMapleResult` for a client, the last one wins: the configuration of the defaults runs first, and the handler of a later call replaces the one of an earlier call, so a client has one handler, where the last call adds it among the handlers of the client.
+
+The options are not merged: the options of a client replace those of the defaults as a whole. A method that sets the common settings, called from both, keeps them in one place:
+
+```csharp
+services.ConfigureHttpClientDefaults(builder => builder.AddMapleResult(SetCommonOptions));
+
+services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
+    .AddMapleResult(options =>
+    {
+        SetCommonOptions(options);
+        options.MapStatus = statusCode => statusCode == HttpStatusCode.NotFound ? ErrorCategory.Failure : null;
+    });
+
+static void SetCommonOptions(MapleResultHttpClientOptions options)
+{
+    options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase;
+}
+```
+
+A 404 of `OrdersClient` is `Failure`; every other client maps it to `NotFound`, the category of the core. `AddMapleResult()` gives one client `MapleResultHttpClientOptions.Default` again.
 
 ## Forwarding headers
 The handler of `AddMapleResult` adds no header to a request. To copy headers from the request that a service received to the requests that it sends (e.g., a correlation identifier), use [Microsoft.AspNetCore.HeaderPropagation](https://www.nuget.org/packages/Microsoft.AspNetCore.HeaderPropagation) on the same client:

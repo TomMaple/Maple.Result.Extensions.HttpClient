@@ -9,6 +9,7 @@
  */
 
 using System.Net;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
@@ -69,6 +70,89 @@ public class MapleResultHttpClientOptionsUnitTests
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();
         sut.ConfigureError.ShouldBeNull();
+    }
+
+    #endregion
+
+    #region Copy
+
+    // A setting that Copy leaves out would be lost by a client that starts from the options of ConfigureHttpClientDefaults: the test
+    // reads every public property, and fails for a new one that it does not set.
+    [Fact]
+    public void Copy_EveryProperty_HasTheValueOfTheOriginal()
+    {
+        // Arrange
+        var sut = CreateOptionsWithEverySetting();
+        sut.MakeReadOnly();
+        var fresh = new MapleResultHttpClientOptions();
+        var properties = typeof(MapleResultHttpClientOptions).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+
+        // Act
+        var copy = sut.Copy();
+
+        // Assert
+        foreach (var property in properties.Where(property => property.CanWrite))
+        {
+            property.GetValue(sut).ShouldNotBe(property.GetValue(fresh), $"The test does not set {property.Name}.");
+            property.GetValue(copy).ShouldBe(property.GetValue(sut), property.Name);
+        }
+
+        properties
+            .Where(property => !property.CanWrite)
+            .Select(property => property.Name)
+            .ShouldBe(
+                [
+                    nameof(MapleResultHttpClientOptions.MetadataFromBody),
+                    nameof(MapleResultHttpClientOptions.MetadataFromHeaders),
+                    nameof(MapleResultHttpClientOptions.RetryAfterStatusCodes)
+                ],
+                ignoreOrder: true);
+
+        copy.MetadataFromBody.Accepts("orderId").ShouldBeTrue();
+        copy.MetadataFromBody.Accepts("x-balance").ShouldBeTrue();
+        copy.MetadataFromBody.Accepts("customerId").ShouldBeFalse();
+        copy.MetadataFromHeaders.ShouldBe(sut.MetadataFromHeaders);
+        copy.RetryAfterStatusCodes.ShouldBe(sut.RetryAfterStatusCodes);
+    }
+
+    [Fact]
+    public void Copy_ReadOnlyOptions_CanBeChanged()
+    {
+        // Arrange
+        var sut = CreateOptionsWithEverySetting();
+        sut.MakeReadOnly();
+        var copy = sut.Copy();
+
+        // Act
+        var exception = Record.Exception(() =>
+        {
+            copy.MaxErrorTextLength = 10;
+            copy.MetadataFromBody.Add("customerId");
+            copy.MetadataFromHeaders.Add("requestId", "X-Request-ID");
+            copy.RetryAfterStatusCodes.Add(HttpStatusCode.InternalServerError);
+        });
+
+        // Assert
+        exception.ShouldBeNull();
+        copy.MaxErrorTextLength.ShouldBe(10);
+    }
+
+    [Fact]
+    public void Copy_AddToTheCollectionsOfTheCopy_LeavesTheOriginalUnchanged()
+    {
+        // Arrange
+        var sut = CreateOptionsWithEverySetting();
+        var copy = sut.Copy();
+
+        // Act
+        copy.MetadataFromBody.Add("customerId");
+        copy.MetadataFromHeaders.Add("requestId", "X-Request-ID");
+        copy.RetryAfterStatusCodes.Add(HttpStatusCode.InternalServerError);
+
+        // Assert
+        sut.MetadataFromBody.Accepts("customerId").ShouldBeFalse();
+        sut.MetadataFromHeaders.Count.ShouldBe(1);
+        sut.RetryAfterStatusCodes.ShouldNotContain(HttpStatusCode.InternalServerError);
     }
 
     #endregion
@@ -1040,6 +1124,35 @@ public class MapleResultHttpClientOptionsUnitTests
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();
         sut.TimeProvider.ShouldBeNull();
+    }
+
+    #endregion
+
+    #region helper methods
+
+    /// <summary>
+    /// Options with every setting changed from its default, and an entry in each collection.
+    /// </summary>
+    private static MapleResultHttpClientOptions CreateOptionsWithEverySetting()
+    {
+        var options = new MapleResultHttpClientOptions
+        {
+            ConfigureError = (_, builder) => builder.WithMetadata("traceId", "abc"),
+            ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase,
+            IncludeExceptionMessage = true,
+            JsonSerializerOptions = new JsonSerializerOptions(JsonSerializerOptions.Web),
+            MapStatus = _ => ErrorCategory.Conflict,
+            MaxErrorTextLength = 100,
+            MaxHeaderMetadataLength = 50,
+            TimeProvider = TimeProvider.System
+        };
+
+        options.MetadataFromBody.Add("orderId");
+        options.MetadataFromBody.Add(name => name.StartsWith("x-", StringComparison.Ordinal));
+        options.MetadataFromHeaders.Add("correlationId", "X-Correlation-ID");
+        options.RetryAfterStatusCodes.Add(HttpStatusCode.Locked);
+
+        return options;
     }
 
     #endregion

@@ -432,6 +432,31 @@ public sealed class MapleResultHttpClientOptions
     #region internal methods
 
     /// <summary>
+    ///     Returns new options that can be changed, with the settings and the entries of these options; the collections are new
+    ///     instances, and the <see cref="JsonSerializerOptions" />, the functions and the <see cref="TimeProvider" /> are shared.
+    /// </summary>
+    internal MapleResultHttpClientOptions Copy()
+    {
+        var copy = new MapleResultHttpClientOptions
+        {
+            ConfigureError = ConfigureError,
+            ErrorKeyNamingPolicy = ErrorKeyNamingPolicy,
+            IncludeExceptionMessage = IncludeExceptionMessage,
+            JsonSerializerOptions = JsonSerializerOptions,
+            MapStatus = MapStatus,
+            MaxErrorTextLength = MaxErrorTextLength,
+            MaxHeaderMetadataLength = MaxHeaderMetadataLength,
+            TimeProvider = TimeProvider
+        };
+
+        copy.MetadataFromBody.CopyFrom(MetadataFromBody);
+        copy.MetadataFromHeaders.CopyFrom(MetadataFromHeaders);
+        copy.RetryAfterStatusCodes.CopyFrom(RetryAfterStatusCodes);
+
+        return copy;
+    }
+
+    /// <summary>
     ///     Returns the category of the <paramref name="statusCode" />: the one that <see cref="MapStatus" /> chooses, or the one of
     ///     <see cref="GetDefaultCategory" />.
     /// </summary>

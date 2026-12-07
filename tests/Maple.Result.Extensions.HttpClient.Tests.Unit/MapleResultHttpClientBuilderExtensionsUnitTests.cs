@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Handlers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.Resilience.Abstractions;
@@ -418,6 +419,290 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
 
     #endregion
 
+    #region two registrations (the last one wins)
+
+    // ConfigureHttpClientDefaults runs before the configuration of a client, so the registration of the client comes last.
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClient_RequestHasTheOptionsOfTheClient()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase),
+            builder => builder.AddMapleResult(options => options.MapStatus = MapNotFoundToFailure));
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        var options = GetRequestOptions(response);
+        options.MapStatus.ShouldBe(MapNotFoundToFailure);
+
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
+        result.Error.ShouldNotBeNull();
+        result.Error.Category.ShouldBe(ErrorCategory.Failure);
+    }
+
+    // The function of the client changes a copy of the options of the defaults, so it sets only what differs.
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClientWithConfigure_StartsFromTheOptionsOfTheDefaults()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase),
+            builder => builder.AddMapleResult(options => options.MapStatus = MapNotFoundToFailure));
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        var options = GetRequestOptions(response);
+        options.ErrorKeyNamingPolicy.ShouldBeSameAs(JsonNamingPolicy.CamelCase);
+        options.MapStatus.ShouldBe(MapNotFoundToFailure);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClientWithConfigure_AddsToTheCollectionsOfTheDefaults()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options =>
+            {
+                options.MetadataFromBody.Add("orderId");
+                options.MetadataFromHeaders.Add("correlationId", "X-Correlation-ID");
+            }),
+            builder => builder.AddMapleResult(options =>
+            {
+                options.MetadataFromBody.Add("customerId");
+                options.MetadataFromHeaders.Add("requestId", "X-Request-ID");
+            }));
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        var options = GetRequestOptions(response);
+        options.MetadataFromBody.Accepts("orderId").ShouldBeTrue();
+        options.MetadataFromBody.Accepts("customerId").ShouldBeTrue();
+        options.MetadataFromHeaders.Select(entry => entry.Key).ShouldBe(["correlationId", "requestId"]);
+    }
+
+    // The function sees the MapStatus of the defaults, so it can fall back to it.
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClientWithConfigure_CanCallTheMapStatusOfTheDefaults()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options => options.MapStatus = statusCode => statusCode == HttpStatusCode.Conflict
+                ? ErrorCategory.Validation
+                : null),
+            builder => builder.AddMapleResult(options =>
+            {
+                var mapStatusOfTheDefaults = options.MapStatus;
+                options.MapStatus = statusCode => MapNotFoundToFailure(statusCode) ?? mapStatusOfTheDefaults?.Invoke(statusCode);
+            }));
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        var options = GetRequestOptions(response);
+        options.GetCategory(HttpStatusCode.NotFound).ShouldBe(ErrorCategory.Failure);
+        options.GetCategory(HttpStatusCode.Conflict).ShouldBe(ErrorCategory.Validation);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClientWithConfigure_LeavesTheOptionsOfTheDefaultsUnchanged()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.ConfigureHttpClientDefaults(builder => builder
+            .ConfigurePrimaryHttpMessageHandler(() => new StaticResponseHandler(CreateNotFoundResponse))
+            .AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase));
+
+        services
+            .AddHttpClient(ClientName)
+            .AddMapleResult(options => options.MapStatus = MapNotFoundToFailure);
+
+        services.AddHttpClient(OtherClientName);
+        await using var serviceProvider = services.BuildServiceProvider();
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+        using var otherResponse = await CreateClient(serviceProvider, OtherClientName).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        var otherOptions = GetRequestOptions(otherResponse);
+        otherOptions.ErrorKeyNamingPolicy.ShouldBeSameAs(JsonNamingPolicy.CamelCase);
+        otherOptions.MapStatus.ShouldBeNull();
+        GetRequestOptions(response).ShouldNotBeSameAs(otherOptions);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClientWithConfigureAndManyRequests_CallsEachFunctionOnce()
+    {
+        // Arrange
+        var defaultsCalls = 0;
+        var clientCalls = 0;
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(_ => { Interlocked.Increment(ref defaultsCalls); }),
+            builder => builder.AddMapleResult(_ => { Interlocked.Increment(ref clientCalls); }));
+
+        // Act
+        var options = new List<MapleResultHttpClientOptions>();
+        for (var i = 0; i < 3; i++)
+        {
+            using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+            options.Add(GetRequestOptions(response));
+        }
+
+        // Assert
+        defaultsCalls.ShouldBe(1);
+        clientCalls.ShouldBe(1);
+        options.Distinct().Count().ShouldBe(1);
+    }
+
+    // A function that returns the options gives all of them, as AddMapleResult() does with the default options.
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClientWithCreateOptions_RequestHasTheOptionsOfTheFunction()
+    {
+        // Arrange
+        var clientOptions = new MapleResultHttpClientOptions { MapStatus = MapNotFoundToFailure };
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase),
+            builder => builder.AddMapleResult(_ => clientOptions));
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        var options = GetRequestOptions(response);
+        options.ShouldBeSameAs(clientOptions);
+        options.ErrorKeyNamingPolicy.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClientWithoutOptions_RequestHasTheDefaultOptions()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options => options.MapStatus = MapNotFoundToFailure),
+            builder => builder.AddMapleResult());
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        var options = GetRequestOptions(response);
+        options.ShouldBeSameAs(MapleResultHttpClientOptions.Default);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_DefaultsOnly_RequestHasTheOptionsOfTheDefaults()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options => options.MapStatus = MapNotFoundToFailure),
+            _ => { });
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        var options = GetRequestOptions(response);
+        options.MapStatus.ShouldBe(MapNotFoundToFailure);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_TwoCallsWithConfigureForOneClient_TheSecondStartsFromTheFirst()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProvider(builder => builder
+            .AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase)
+            .AddMapleResult(options => options.MapStatus = MapNotFoundToFailure));
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        var options = GetRequestOptions(response);
+        options.MapStatus.ShouldBe(MapNotFoundToFailure);
+        options.ErrorKeyNamingPolicy.ShouldBeSameAs(JsonNamingPolicy.CamelCase);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClient_ClientHasOneHandler()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase),
+            builder => builder.AddMapleResult(options => options.MapStatus = MapNotFoundToFailure));
+
+        // Act
+        var handlerTypes = GetHandlerTypes(serviceProvider);
+
+        // Assert
+        handlerTypes.Count(type => type == typeof(MapleResultHttpHandler)).ShouldBe(1);
+    }
+
+    // The handler is where the last call put it, among the handlers of the client.
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClientWithAnotherHandler_HandlerIsWhereTheClientAddedIt()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase),
+            builder => builder
+                .AddHttpMessageHandler(() => new PassThroughHandler())
+                .AddMapleResult(options => options.MapStatus = MapNotFoundToFailure));
+
+        // Act
+        var handlerTypes = GetHandlerTypes(serviceProvider);
+
+        // Assert
+        handlerTypes
+            .Where(type => type == typeof(MapleResultHttpHandler) || type == typeof(PassThroughHandler))
+            .ShouldBe([typeof(PassThroughHandler), typeof(MapleResultHttpHandler)]);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClientAndRequestWithOptions_KeepsTheOptionsOfTheRequest()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase),
+            builder => builder.AddMapleResult(options => options.MapStatus = MapNotFoundToFailure));
+        var requestOptions = new MapleResultHttpClientOptions();
+        using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
+        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, requestOptions);
+
+        // Act
+        using var response = await CreateClient(serviceProvider).SendAsync(request, CancellationToken);
+
+        // Assert
+        var options = GetRequestOptions(response);
+        options.ShouldBeSameAs(requestOptions);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_DefaultsAndClientAndOptionsOfToResultAsync_MapsWithTheOptionsOfToResultAsync()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase),
+            builder => builder.AddMapleResult(options => options.MapStatus = MapNotFoundToFailure));
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+        var options = new MapleResultHttpClientOptions { MapStatus = _ => ErrorCategory.Conflict };
+
+        // Act
+        var result = await response.ToResultAsync(options, CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.Category.ShouldBe(ErrorCategory.Conflict);
+    }
+
+    #endregion
+
     #region the time of receipt (Retry-After)
 
     // The handler notes the time when the response arrives; a delay of Retry-After counts from it, not from the call of ToResultAsync.
@@ -629,6 +914,40 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         return services.BuildServiceProvider();
     }
 
+    /// <summary>
+    /// The services with AddMapleResult in ConfigureHttpClientDefaults and a client whose primary handler answers 404.
+    /// </summary>
+    private static ServiceProvider CreateServiceProviderWithDefaults(Action<IHttpClientBuilder> addDefaults, Action<IHttpClientBuilder> addClient)
+    {
+        var services = new ServiceCollection();
+        services.ConfigureHttpClientDefaults(addDefaults);
+
+        var builder = services
+            .AddHttpClient(ClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new StaticResponseHandler(CreateNotFoundResponse));
+
+        addClient(builder);
+
+        return services.BuildServiceProvider();
+    }
+
+    /// <summary>
+    /// The types of the handlers of a client, from the outermost; the factory adds handlers of its own (e.g., for logging).
+    /// </summary>
+    private static List<Type> GetHandlerTypes(IServiceProvider serviceProvider, string name = ClientName)
+    {
+        var handlerFactory = serviceProvider.GetRequiredService<IHttpMessageHandlerFactory>();
+        var handlerTypes = new List<Type>();
+        var handler = handlerFactory.CreateHandler(name);
+        while (handler is DelegatingHandler delegatingHandler)
+        {
+            handlerTypes.Add(delegatingHandler.GetType());
+            handler = delegatingHandler.InnerHandler;
+        }
+
+        return handlerTypes;
+    }
+
     private static HttpResponseMessage CreateValidationProblemResponse()
     {
         return ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, """{ "errors": { "Items[0].Name": [ "Required." ] } }""");
@@ -653,6 +972,8 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
     #endregion
 
     #region test types
+
+    private sealed class PassThroughHandler : DelegatingHandler;
 
     private sealed class OrdersClient(System.Net.Http.HttpClient httpClient)
     {

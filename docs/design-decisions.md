@@ -125,8 +125,10 @@ An enum is read as *JSON*: a number, or a name in quotes with `JsonStringEnumCon
 ### No global setting
 The settings are an options object, `MapleResultHttpClientOptions`, passed per call, set on a request, or registered for a client with `AddMapleResult`. 0.12 had a static setting that changed every call in the process, also those of libraries that the application uses. Create an instance once (e.g., in a static field) and reuse it.
 
-### The last registration of a client wins
-`AddMapleResult` in `ConfigureHttpClientDefaults` and again for a client gives the client its own options, as `ConfigureHttpClient` does in .NET, and as the settings of a client win over the defaults in Flurl and Riptide: the general settings first, then the specific ones. The handler of the last call replaces the one of an earlier call (`ConfigureAdditionalHttpMessageHandlers`), so a client has one handler, which notes the time of the response once. The options are not merged: a registration is one read-only instance, and a merge by property would need to know which properties were set.
+### The last registration of a client wins, and builds on the earlier one
+`AddMapleResult` in `ConfigureHttpClientDefaults` and again for a client gives the client its own options, as `ConfigureHttpClient` does in .NET, and as the settings of a client win over the defaults in Flurl and Riptide: the general settings first, then the specific ones. The handler of the last call replaces the one of an earlier call (`ConfigureAdditionalHttpMessageHandlers`), so a client has one handler, which notes the time of the response once.
+
+A function that sets the options starts from a copy of the options of the earlier call, as a `Configure` of the options of .NET runs after `ConfigureAll` on the same instance: the client sets only what differs. Two finished instances are not merged property by property, as that would need to know which properties were set (a limit of 2048 and `false` are also the defaults), and a rule for each collection and each function. `AddMapleResult()` and a function that returns the options replace the earlier options as a whole, which is also how a client drops an entry of the defaults.
 
 ### The options become read-only once used
 An instance can be changed until it is first used or `MakeReadOnly()` is called, as `JsonSerializerOptions` can. A read-only instance is safe to share between threads and requests, and no call sees a setting change half-way.

@@ -97,25 +97,32 @@ A request that already has options under `RequestOptionsKey` keeps them, so a ca
 ### The defaults of every client
 `AddMapleResult` in `ConfigureHttpClientDefaults` gives every client the same options, and a client that needs others calls it again. With more than one `AddMapleResult` for a client, the last one wins: the configuration of the defaults runs first, and the handler of a later call replaces the one of an earlier call, so a client has one handler, where the last call adds it among the handlers of the client.
 
-The options are not merged: the options of a client replace those of the defaults as a whole. A method that sets the common settings, called from both, keeps them in one place:
+A function that sets the options starts from a copy of the options of the earlier call, so the client sets only what differs:
 
 ```csharp
-services.ConfigureHttpClientDefaults(builder => builder.AddMapleResult(SetCommonOptions));
+services.ConfigureHttpClientDefaults(builder => builder.AddMapleResult(options =>
+{
+    options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase;
+    options.MapStatus = statusCode => statusCode == HttpStatusCode.UnprocessableEntity ? ErrorCategory.Validation : null;
+    options.MetadataFromHeaders.Add("requestId", "X-Request-ID");
+}));
 
 services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("https://orders.example.com"))
     .AddMapleResult(options =>
     {
-        SetCommonOptions(options);
-        options.MapStatus = statusCode => statusCode == HttpStatusCode.NotFound ? ErrorCategory.Failure : null;
+        var mapStatusOfTheDefaults = options.MapStatus;
+        options.MapStatus = statusCode => statusCode == HttpStatusCode.NotFound
+            ? ErrorCategory.Failure
+            : mapStatusOfTheDefaults?.Invoke(statusCode);
+        options.MetadataFromBody.Add("orderId");
     });
-
-static void SetCommonOptions(MapleResultHttpClientOptions options)
-{
-    options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase;
-}
 ```
 
-A 404 of `OrdersClient` is `Failure`; every other client maps it to `NotFound`, the category of the core. `AddMapleResult()` gives one client `MapleResultHttpClientOptions.Default` again.
+`OrdersClient` maps a 404 to `Failure` and a 422 to `Validation`, as the defaults do, and keeps their naming policy and their header. Every other client has the options of the defaults, which the function of a client does not change.
+
+* **A setting** replaces the one of the defaults. **A function** of the defaults (`MapStatus`, `ConfigureError`) runs only if the new one calls it, as above.
+* **The collections** (`MetadataFromBody`, `MetadataFromHeaders`, `RetryAfterStatusCodes`) keep the entries of the defaults, and the function adds to them. An entry cannot be removed: a client that needs fewer starts again with `AddMapleResult()` or with a function that returns the options, which replace those of the defaults as a whole.
+* **The `JsonSerializerOptions`** of the defaults are read-only: assign new ones to change them, e.g., `new JsonSerializerOptions(options.JsonSerializerOptions) { … }`.
 
 ## Forwarding headers
 The handler of `AddMapleResult` adds no header to a request. To copy headers from the request that a service received to the requests that it sends (e.g., a correlation identifier), use [Microsoft.AspNetCore.HeaderPropagation](https://www.nuget.org/packages/Microsoft.AspNetCore.HeaderPropagation) on the same client:

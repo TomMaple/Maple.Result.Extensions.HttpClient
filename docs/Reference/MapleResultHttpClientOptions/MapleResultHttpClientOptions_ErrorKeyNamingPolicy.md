@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L106" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L107" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Gets or sets the naming policy that changes the names in the keys of the `errors` object of ASP.NET Core (`ValidationProblemDetails`) when they are turned into JSON Pointers, e.g., [JsonNamingPolicy.CamelCase](https://learn.microsoft.com/dotnet/api/system.text.json.jsonnamingpolicy.camelcase).
 

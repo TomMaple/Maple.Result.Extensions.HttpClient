@@ -14,7 +14,7 @@ namespace Maple.Results.Extensions.HttpClient;
 
 /// <summary>
 ///     The keys of the <see cref="Error.Metadata" /> entries that this package adds to an error for content that could not be read or
-///     deserialized (see <see cref="HttpClientErrors" />).
+///     deserialized, or for a request without a response (see <see cref="HttpClientErrors" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -24,7 +24,8 @@ namespace Maple.Results.Extensions.HttpClient;
 ///     <para>
 ///         The keys that describe an HTTP call are those of the core, shared by the packages that write and read HTTP:
 ///         <see cref="HttpMetadataKeys.HttpStatusCode" /> on every error mapped from a response, and
-///         <see cref="HttpMetadataKeys.HttpRequestError" /> on <see cref="HttpClientErrors.UnreadableContent" />.
+///         <see cref="HttpMetadataKeys.HttpRequestError" /> on <see cref="HttpClientErrors.UnreadableContent" /> and
+///         <see cref="HttpClientErrors.RequestFailed" />.
 ///     </para>
 /// </remarks>
 public static class HttpErrorMetadataKeys
@@ -38,7 +39,8 @@ public static class HttpErrorMetadataKeys
     /// <summary>
     ///     <c>exceptionType</c>: the full name of the type of the exception (a <see cref="string" />, e.g.,
     ///     <c>System.Text.Json.JsonException</c>), on an error that this package creates for content that could not be read or
-    ///     deserialized (see <see cref="HttpClientErrors" />).
+    ///     deserialized, or for a request without a response (see <see cref="HttpClientErrors" /> and
+    ///     <see cref="HttpResponseMessageTaskExtensions" />).
     /// </summary>
     public const string ExceptionType = "exceptionType";
 }

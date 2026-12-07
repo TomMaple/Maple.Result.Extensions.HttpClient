@@ -23,8 +23,12 @@ using var response = await httpClient.GetAsync($"orders/{id}", cancellationToken
 var order = await response.ToResultAsync<Order>(cancellationToken: cancellationToken);
 ```
 
-### A failure before there is a response stays an exception
-No connection, a name that cannot be resolved, a TLS failure or the timeout of the client throw the exception of `HttpClient`, as there is no response to map. Catch `HttpRequestException` (and the `TaskCanceledException` of the timeout) around the send.
+### A failure before there is a response is an error on the task of the request
+Called on a response, `ToResultAsync` has nothing to map when there is none: no connection, a name that cannot be resolved, a TLS failure or the timeout of the client throw the exception of `HttpClient`. Called on the task of the request (`await httpClient.GetAsync(…).ToResultAsync()`), an `HttpRequestException` becomes `RequestFailed` and the timeout becomes `RequestTimedOut`, as Refit, RestSharp and the result packages with send helpers on `HttpClient` turn these failures into a value too. The response is then disposed, as the caller never gets it. No send helpers on `HttpClient`: the task keeps every way to send a request.
+
+Only these two are recognised, by type and by the inner `TimeoutException` that `HttpClient` documents. Every other exception propagates, also every other cancellation and the rejections of a resilience pipeline (an open circuit, a rate limiter): a hook for them is investigated in TomMaple/Maple.Result.Extensions.Resilience#33, and recognising Polly by the names of its types would tie the package to it.
+
+The detail is a fixed text for each `HttpRequestError`, as the message of the exception names the host and the port. Three kinds store `retryable: false`, as .NET reports them only for a cause that the same request meets again. The handler of `AddMapleResult` remembers the options of the request for an exception that passes through it (from an exception filter, so the exception is not caught), so that an error without a response gets the options of its client, as one with a response does.
 
 ### A cancellation is never an error
 An `OperationCanceledException` of the caller’s `cancellationToken` propagates: the caller asked to stop, and an error would be handled as a failure of the service.
@@ -32,8 +36,8 @@ An `OperationCanceledException` of the caller’s `cancellationToken` propagates
 ### The response is not disposed
 The caller owns the response and disposes it (`using var response = …`), as with any `HttpResponseMessage`. The package may not be the last code that reads it, e.g., its headers.
 
-### Only a failure of the content becomes an error
-Content that cannot be read (the connection drops after the headers) is the error `HttpClientErrors.UnreadableContent`, and content of a successful response that is not a value is `HttpClientErrors.InvalidSuccessContent`. Everything else stays an exception:
+### Only a failure of the content or of the request becomes an error
+Content that cannot be read (the connection drops after the headers) is the error `HttpClientErrors.UnreadableContent`, and content of a successful response that is not a value is `HttpClientErrors.InvalidSuccessContent`; on the task of a request, a failure without a response is `RequestFailed` or `RequestTimedOut` (above). Everything else stays an exception:
 
 * **An exception of a function of the caller** (`mapError`, `MapStatus`, `ConfigureError`): it is a bug in the code of the caller, and as an error it would look like a failure of the server and hide the bug. In 0.12, a catch-all turned it into a deserialization error.
 * **A disposed response** (`ObjectDisposedException`): a bug in the code of the caller.

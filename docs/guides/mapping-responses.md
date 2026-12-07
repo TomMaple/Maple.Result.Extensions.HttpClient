@@ -30,6 +30,8 @@ How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<
 
 Every overload takes optional `MapleResultHttpClientOptions` and a `CancellationToken`; see [Options and Dependency Injection](options-and-dependency-injection.md). The `mapError` functions are described in [Custom Error Bodies](custom-error-bodies.md).
 
+The same overloads exist for the task of a request (`await httpClient.GetAsync(…).ToResultAsync()`): they also map a failure without a response (no connection, the timeout of the client), and dispose the response; see [Requests Without a Response](requests-without-a-response.md).
+
 ```csharp
 using Maple.Results;
 using Maple.Results.Extensions.HttpClient;
@@ -318,7 +320,7 @@ var options = new MapleResultHttpClientOptions
 `Truncate` is the helper of [Long texts](custom-error-bodies.md#long-texts). Unlike an entry of `MetadataFromHeaders`, the loop keeps control characters, and the key is the name of the header as the response spells it: in lower case over HTTP/2 and HTTP/3. It reads neither the headers of the content nor those of the request.
 
 ## The errors of this package
-Two failures on the side of the client have errors of their own, in `HttpClientErrors`. Their types are *tag* URIs (*RFC 4151*) and a contract: they never change. Compare the type to recognise them:
+Two failures of the content have errors of their own, in `HttpClientErrors`; two more are for a request without a response (`RequestFailed` and `RequestTimedOut`, see [Requests Without a Response](requests-without-a-response.md)). Their types are *tag* URIs (*RFC 4151*) and a contract: they never change. Compare the type to recognise them:
 
 ```csharp
 if (error.TypeUri == HttpClientErrors.UnreadableContent.Uri)
@@ -350,10 +352,10 @@ Every key that the package sets, with the constant of its name. The keys and the
 
 | Key | Constant | When |
 | --- | --- | --- |
-| `httpStatusCode` | `HttpMetadataKeys.HttpStatusCode` (core, `Maple.Results.Http`) | On every error mapped from a response ([What every error gets](#what-every-error-gets)). |
-| `httpRequestError` | `HttpMetadataKeys.HttpRequestError` (core) | On `UnreadableContent` ([The errors of this package](#the-errors-of-this-package)). |
+| `httpStatusCode` | `HttpMetadataKeys.HttpStatusCode` (core, `Maple.Results.Http`) | On every error mapped from a response ([What every error gets](#what-every-error-gets)), and on the error of a status code without a response ([Requests Without a Response](requests-without-a-response.md#a-status-code-without-a-response)). |
+| `httpRequestError` | `HttpMetadataKeys.HttpRequestError` (core) | On `UnreadableContent` ([The errors of this package](#the-errors-of-this-package)) and `RequestFailed` ([Requests Without a Response](requests-without-a-response.md#requestfailed)). |
 | `traceId` | `HttpMetadataKeys.TraceId` (core) | When a problem details body has it ([Members of the body](#members-of-the-body)). |
-| `retryable`, `retryAfterSeconds`, `retryAfterDate` | `ResilienceMetadataKeys` (*Maple.Result.Extensions.Resilience.Abstractions*) | The retry hint, on the status codes of `RetryAfterStatusCodes` ([Retry Hint](retry-hint.md)). |
+| `retryable`, `retryAfterSeconds`, `retryAfterDate` | `ResilienceMetadataKeys` (*Maple.Result.Extensions.Resilience.Abstractions*) | The retry hint, on the status codes of `RetryAfterStatusCodes` ([Retry Hint](retry-hint.md)); `retryable: false` on three kinds of `RequestFailed`. |
 | `exceptionType`, `exceptionMessage` | `HttpErrorMetadataKeys` (this package) | On the errors of this package ([The errors of this package](#the-errors-of-this-package)). |
 
 The keys of `MetadataFromHeaders` and the members that `MetadataFromBody` names are yours.
@@ -377,7 +379,7 @@ Only a failure of the content becomes an error (see [The errors of this package]
 * `InvalidOperationException`: a `mapError` function returned `null`, `MapStatus` returned a value that is not a category, or the `JsonSerializerOptions` have no resolver where reflection-based serialization is disabled.
 * An exception of a `mapError` function, of `MapStatus`, of `ConfigureError` or of the naming policy.
 
-A failure before there is a response (e.g., no connection, a timeout of `HttpClient`) stays the exception of `HttpClient`: `ToResultAsync` is called only once the response is there.
+A failure before there is a response (e.g., no connection, a timeout of `HttpClient`) stays the exception of `HttpClient` when `ToResultAsync` is called on the response. Called on the task of the request, it becomes an error; see [Requests Without a Response](requests-without-a-response.md).
 
 ## The response and its content
 The content is read to its end once. The body of an error response and a value read as text are buffered, so the caller can read them again afterwards. A value read as *JSON* is read from the stream of the content, which is disposed: content that was buffered (the default of `HttpClient`) can still be read, and content of a request sent with `HttpCompletionOption.ResponseHeadersRead` cannot. Inside a `mapError` function or `ConfigureError`, use `HttpErrorContext.Content` instead of reading the content again.

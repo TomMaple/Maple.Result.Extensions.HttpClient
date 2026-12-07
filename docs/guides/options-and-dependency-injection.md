@@ -48,6 +48,8 @@ A `ToResultAsync` method uses, in this order:
 1. else the instance stored on the request of the response under `MapleResultHttpClientOptions.RequestOptionsKey`;
 1. else `MapleResultHttpClientOptions.Default`.
 
+For a request without a response, called on its task, the second step is the options that the handler of `AddMapleResult` remembered for the exception; see [Requests Without a Response](requests-without-a-response.md#the-options).
+
 ## For one call
 Pass the options to `ToResultAsync`:
 

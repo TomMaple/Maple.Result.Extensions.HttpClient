@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Http;
 using System;
 using System.Globalization;
 using System.Net;
@@ -35,7 +36,7 @@ public static class ErrorHttpExtensions
     {
         /// <summary>
         ///     Gets the HTTP status code of the response that the error was mapped from, stored under
-        ///     <see cref="HttpErrorMetadataKeys.HttpStatusCode" />.
+        ///     <see cref="HttpMetadataKeys.HttpStatusCode" />.
         /// </summary>
         /// <param name="statusCode">The status code if the error has one; otherwise, the default value (<c>0</c>).</param>
         /// <returns><see langword="true" /> if the error has a status code; otherwise, <see langword="false" />.</returns>
@@ -55,7 +56,7 @@ public static class ErrorHttpExtensions
 
             statusCode = default;
 
-            if (!error.Metadata.TryGetValue(HttpErrorMetadataKeys.HttpStatusCode, out var value))
+            if (!error.Metadata.TryGetValue(HttpMetadataKeys.HttpStatusCode, out var value))
                 return false;
 
             if (!TryGetInteger(value, out var number))

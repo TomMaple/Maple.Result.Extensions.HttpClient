@@ -14,6 +14,7 @@ How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<
 * [What every error gets](#what-every-error-gets)
 * [Headers of the response](#headers-of-the-response)
 * [The errors of this package](#the-errors-of-this-package)
+* [The metadata keys](#the-metadata-keys)
 * [Exceptions](#exceptions)
 * [The response and its content](#the-response-and-its-content)
 
@@ -210,7 +211,7 @@ After the body was mapped (by the problem details reader or by a `mapError` func
 
 | Metadata key | Value | Read with |
 | --- | --- | --- |
-| `httpStatusCode` (`HttpErrorMetadataKeys.HttpStatusCode`) | The status code of the response, an `int` (e.g., `404`). | `error.TryGetHttpStatusCode(out var statusCode)` |
+| `httpStatusCode` | The status code of the response, an `int` (e.g., `404`). | `error.TryGetHttpStatusCode(out var statusCode)` |
 | `retryAfterSeconds`, `retryAfterDate` | The retry hint of a `Retry-After` header on the status codes of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 and 504 by default). | `error.TryGetRetryAfter(out var retryAfter)` |
 | The keys of `MetadataFromHeaders` | The headers of the response that the options name, each a `string`; none by default. | `error.TryGetMetadata<string>(key, out var value)` |
 
@@ -343,6 +344,28 @@ if (error.TypeUri == HttpClientErrors.UnreadableContent.Uri)
 | `UnreadableContent` | A text for its `HttpRequestError`, e.g., “The response ended before it was complete.” for `ResponseEnded`; none when the exception has no `HttpRequestError` |
 
 The message of a `JsonException` names your .NET type (“…could not be converted to Acme.Internal.OrderDto…”) and can repeat a part of the content, and the message of an exception of `HttpClient` can name the host and the port. The detail travels: into the logs, and into the problem details of a service that passes the error on. To see the message while you debug, set `MapleResultHttpClientOptions.IncludeExceptionMessage`: the errors of this package then store it under `exceptionMessage`, which travels with the metadata in the same way.
+
+## The metadata keys
+Every key that the package sets, with the constant of its name. The keys and the types of their values never change: when an error is written as problem details, each entry is a member that other services and clients read.
+
+| Key | Constant | When |
+| --- | --- | --- |
+| `httpStatusCode` | `HttpMetadataKeys.HttpStatusCode` (core, `Maple.Results.Http`) | On every error mapped from a response ([What every error gets](#what-every-error-gets)). |
+| `httpRequestError` | `HttpMetadataKeys.HttpRequestError` (core) | On `UnreadableContent` ([The errors of this package](#the-errors-of-this-package)). |
+| `traceId` | `HttpMetadataKeys.TraceId` (core) | When a problem details body has it ([Members of the body](#members-of-the-body)). |
+| `retryable`, `retryAfterSeconds`, `retryAfterDate` | `ResilienceMetadataKeys` (*Maple.Result.Extensions.Resilience.Abstractions*) | The retry hint, on the status codes of `RetryAfterStatusCodes` ([Retry Hint](retry-hint.md)). |
+| `exceptionType`, `exceptionMessage` | `HttpErrorMetadataKeys` (this package) | On the errors of this package ([The errors of this package](#the-errors-of-this-package)). |
+
+The keys of `MetadataFromHeaders` and the members that `MetadataFromBody` names are yours.
+
+```csharp
+using Maple.Results.Http;
+
+if (error.TryGetMetadata<string>(HttpMetadataKeys.TraceId, out var traceId))
+{
+    logger.LogWarning("The other service traced the request as {TraceId}.", traceId);
+}
+```
 
 ## Exceptions
 Only a failure of the content becomes an error (see [The errors of this package](#the-errors-of-this-package)). These are not caught:

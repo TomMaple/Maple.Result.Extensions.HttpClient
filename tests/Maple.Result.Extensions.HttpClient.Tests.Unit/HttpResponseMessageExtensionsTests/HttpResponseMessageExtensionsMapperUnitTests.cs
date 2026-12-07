@@ -10,6 +10,7 @@
 
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
+using Maple.Results.Http;
 using System.Net;
 using System.Text.Json;
 
@@ -62,8 +63,8 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         result.Error.Title.ShouldBe("Not Found");
         result.Error.Detail.ShouldBeNull();
         result.Error.Metadata.Count.ShouldBe(1);
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
+        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
     }
 
     [Fact]
@@ -87,8 +88,8 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         result.Error.Title.ShouldBe("The order is not here.");
         result.Error.Metadata.Keys.ShouldContain("code");
         result.Error.Metadata["code"].ShouldBe("E42");
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
+        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
     }
 
     [Fact]
@@ -254,8 +255,8 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Metadata.Count.ShouldBe(1);
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
+        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
     }
 
     [Fact]
@@ -335,7 +336,7 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.NotFound);
         result.Error.Title.ShouldBe("The order is not here.");
-        result.Error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
     }
 
     [Fact]
@@ -377,8 +378,8 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         result.Error.Title.ShouldBe("The order is not here.");
         result.Error.Detail.ShouldBe("Order 42.");
         result.Error.Metadata.Count.ShouldBe(1);
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
+        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
     }
 
     // The category of the returned error is kept: the function decides everything but the entries about the response.
@@ -470,8 +471,8 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         result.Error.Metadata.Count.ShouldBe(2);
         result.Error.Metadata.Keys.ShouldContain("code");
         result.Error.Metadata["code"].ShouldBe("E42");
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
+        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
     }
 
     [Fact]
@@ -562,7 +563,7 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(OrderNotFound);
         result.Error.Title.ShouldBe("The order is not here.");
-        result.Error.Metadata[HttpErrorMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
     }
 
     [Fact]

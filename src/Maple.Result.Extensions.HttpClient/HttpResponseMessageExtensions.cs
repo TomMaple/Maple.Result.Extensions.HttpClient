@@ -12,6 +12,7 @@ using Maple.Results.Extensions.HttpClient.Content;
 using Maple.Results.Extensions.HttpClient.Headers;
 using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Extensions.HttpClient.Mappers;
+using Maple.Results.Http;
 using System;
 using System.IO;
 using System.Net.Http;
@@ -148,7 +149,7 @@ public static class HttpResponseMessageExtensions
         ///         part of it, stays. To read an error body in another format, use an overload with a <c>mapError</c> function.
         ///     </para>
         ///     <para>
-        ///         Every error has the status code of the response in its metadata (<see cref="HttpErrorMetadataKeys.HttpStatusCode" />, read with
+        ///         Every error has the status code of the response in its metadata (<see cref="HttpMetadataKeys.HttpStatusCode" />, read with
         ///         <see cref="ErrorHttpExtensions.TryGetHttpStatusCode" />). On the status codes of
         ///         <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (408, 413, 429, 502, 503 and 504 by default), a
         ///         <c>Retry-After</c> header becomes the retry hint of the error, in the format of
@@ -252,7 +253,7 @@ public static class HttpResponseMessageExtensions
         ///     </para>
         ///     <para>
         ///         After the function, the status code of the response is stored in the metadata
-        ///         (<see cref="HttpErrorMetadataKeys.HttpStatusCode" />), and the retry hint of a <c>Retry-After</c> header on the status codes
+        ///         (<see cref="HttpMetadataKeys.HttpStatusCode" />), and the retry hint of a <c>Retry-After</c> header on the status codes
         ///         of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (as for the overload without a function); they replace
         ///         what the function stored under those keys. Then <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs.
         ///     </para>
@@ -349,7 +350,7 @@ public static class HttpResponseMessageExtensions
         ///     </para>
         ///     <para>
         ///         The result has a copy of the returned error with the status code of the response in its metadata
-        ///         (<see cref="HttpErrorMetadataKeys.HttpStatusCode" />) and the retry hint of a <c>Retry-After</c> header on the status codes
+        ///         (<see cref="HttpMetadataKeys.HttpStatusCode" />) and the retry hint of a <c>Retry-After</c> header on the status codes
         ///         of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (as for the overload without a function), which
         ///         replace entries of those keys, changed by <see cref="MapleResultHttpClientOptions.ConfigureError" />. The category is the
         ///         one of the returned error.
@@ -427,7 +428,7 @@ public static class HttpResponseMessageExtensions
     private static Error BuildError(ErrorBuilder builder, HttpErrorContext context, MapleResultHttpClientOptions options, RetryAfterHeader? retryAfter)
     {
         var statusCode = (int)context.StatusCode;
-        builder.WithMetadata(HttpErrorMetadataKeys.HttpStatusCode, statusCode);
+        builder.WithMetadata(HttpMetadataKeys.HttpStatusCode, statusCode);
         if (retryAfter is { } header)
             builder.WithRetryAfter(header);
 

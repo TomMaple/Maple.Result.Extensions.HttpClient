@@ -26,7 +26,7 @@ namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 ///         pointer).
 ///     </para>
 ///     <para>
-///         A key in any other syntax (e.g., <c>Items[x]</c>) is one name. The names are escaped by <see cref="ErrorDetail.Pointer" />,
+///         A key in any other syntax (e.g., <c>Items[x]</c>) is one name. The names are escaped by <see cref="ErrorDetail.Pointer(ReadOnlySpan{object})" />,
 ///         so the pointer is always valid.
 ///     </para>
 /// </remarks>

@@ -169,7 +169,8 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	  what the code happens to do.
 
 ## Compatibility
-1. The metadata keys of `HttpErrorMetadataKeys`, the types of their values, and the types and titles of the errors of
+1. The metadata keys that the package sets (those of `HttpErrorMetadataKeys` and the HTTP keys of the core,
+   `HttpMetadataKeys`), the types of their values, and the types and titles of the errors of
    `HttpClientErrors` are a contract with other packages and with non-.NET clients that read a serialized error: they
    never change. A new key is an addition.
 1. The status mapping and the reading of problem details follow the

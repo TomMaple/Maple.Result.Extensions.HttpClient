@@ -83,6 +83,9 @@ A member that is not a standard one becomes metadata only when an entry of `Meta
 ### The keys of this package are never read from a body
 `httpStatusCode`, `exceptionType`, `exceptionMessage` and `httpRequestError` describe the call of this client, so a member of that name is dropped, whatever the options say: read from another service (e.g., its own failed call), it would say that this call failed. The keys get no prefix to tell them apart from the members of a body: a key is part of the format that other packages read, and RFC 9457 (section 4) recommends names of letters, digits and `_` only, starting with a letter. The members of the retry hint (`retryable`, `retryAfterSeconds`, `retryAfterDate`) are read on the status codes of `RetryAfterStatusCodes` only, as the header is: a hint makes any error retryable.
 
+### The HTTP keys are the core’s
+`httpStatusCode`, `httpRequestError` and `traceId` are named by `HttpMetadataKeys` of the core (`Maple.Results.Http`), not by this package: the packages that write problem details (e.g., *Maple.Result.Extensions.AspNetCore*) treat the same keys in a special way, and they do not reference this package. Only the constants are in the core; what this package stores under them, and what it reads from a body, are decided here. `exceptionType` and `exceptionMessage` are not about HTTP, so they stay in `HttpErrorMetadataKeys`.
+
 ### The values are plain .NET values
 A member that becomes metadata is stored under its own name, as `string`, `bool`, `int`, `long`, `decimal`, `double`, `null`, an array or a dictionary, never a `JsonElement`: `TryGetMetadata<T>` of the core does not convert, and the serializer packages cannot store a `JsonElement`. When two members differ only in case, the last one in the document is kept, as the core reads them.
 

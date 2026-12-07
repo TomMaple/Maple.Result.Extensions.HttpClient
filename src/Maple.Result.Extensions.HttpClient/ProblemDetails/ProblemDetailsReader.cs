@@ -49,11 +49,6 @@ internal static class ProblemDetailsReader
     // The characters of a URI besides letters, digits, % and # (RFC 3986, section 2): unreserved, sub-delims, ":", "@", "/" and "?".
     private const string UriCharacters = "-._~!$&'()*+,;=:@/?";
 
-    /// <summary>
-    ///     The member in which ASP.NET Core writes the identifier of the trace of a request; it is always read.
-    /// </summary>
-    internal const string TraceIdMember = "traceId";
-
     #endregion
 
     /// <summary>
@@ -151,7 +146,7 @@ internal static class ProblemDetailsReader
     /// </summary>
     private static bool ShouldStore(string memberName, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
     {
-        if (string.Equals(memberName, TraceIdMember, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(memberName, HttpMetadataKeys.TraceId, StringComparison.OrdinalIgnoreCase))
             return true;
 
         // A hint makes any error retryable, so it is read only where the Retry-After header is.

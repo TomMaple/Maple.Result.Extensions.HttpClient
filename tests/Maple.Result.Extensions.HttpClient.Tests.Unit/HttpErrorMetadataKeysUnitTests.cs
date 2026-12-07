@@ -8,6 +8,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using System.Reflection;
+
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 
 /// <summary>
@@ -20,9 +22,21 @@ public class HttpErrorMetadataKeysUnitTests
         {
             { nameof(HttpErrorMetadataKeys.ExceptionMessage), HttpErrorMetadataKeys.ExceptionMessage, "exceptionMessage" },
             { nameof(HttpErrorMetadataKeys.ExceptionType), HttpErrorMetadataKeys.ExceptionType, "exceptionType" },
-            { nameof(HttpErrorMetadataKeys.HttpRequestError), HttpErrorMetadataKeys.HttpRequestError, "httpRequestError" },
-            { nameof(HttpErrorMetadataKeys.HttpStatusCode), HttpErrorMetadataKeys.HttpStatusCode, "httpStatusCode" },
         };
+
+    // httpStatusCode, httpRequestError and traceId are keys of the core (Maple.Results.Http.HttpMetadataKeys), defined once for the
+    // packages that write and read HTTP.
+    [Fact]
+    public void Fields_Type_AreOnlyTheKeysOfThisPackage()
+    {
+        // Act
+        var result = typeof(HttpErrorMetadataKeys)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Select(field => field.Name);
+
+        // Assert
+        result.ShouldBe([nameof(HttpErrorMetadataKeys.ExceptionMessage), nameof(HttpErrorMetadataKeys.ExceptionType)], ignoreOrder: true);
+    }
 
     [Theory]
     [MemberData(nameof(Keys))]

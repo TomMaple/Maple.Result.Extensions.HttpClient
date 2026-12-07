@@ -8,8 +8,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-using Maple.Results.Extensions.HttpClient.ProblemDetails;
 using Maple.Results.Extensions.Resilience.Abstractions;
+using Maple.Results.Http;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -57,9 +57,9 @@ public sealed class BodyMetadataFilter
     {
         HttpErrorMetadataKeys.ExceptionMessage,
         HttpErrorMetadataKeys.ExceptionType,
-        HttpErrorMetadataKeys.HttpRequestError,
-        HttpErrorMetadataKeys.HttpStatusCode,
-        ProblemDetailsReader.TraceIdMember,
+        HttpMetadataKeys.HttpRequestError,
+        HttpMetadataKeys.HttpStatusCode,
+        HttpMetadataKeys.TraceId,
         ResilienceMetadataKeys.RetryAfterDate,
         ResilienceMetadataKeys.RetryAfterSeconds,
         ResilienceMetadataKeys.Retryable

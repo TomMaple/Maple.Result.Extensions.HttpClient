@@ -13,6 +13,7 @@ using Maple.Results.Extensions.HttpClient.Headers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.Resilience.Abstractions;
+using Maple.Results.Http;
 using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
@@ -436,7 +437,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldBe([HttpErrorMetadataKeys.HttpStatusCode]);
+        error.Metadata.Keys.ShouldBe([HttpMetadataKeys.HttpStatusCode]);
         error.IsRetryable().ShouldBeFalse();
     }
 

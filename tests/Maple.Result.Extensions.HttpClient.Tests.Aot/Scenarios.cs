@@ -10,6 +10,7 @@
 
 using Maple.Results.Extensions.HttpClient.Tests.Aot.TestingInfrastructure;
 using Maple.Results.Extensions.Resilience.Abstractions;
+using Maple.Results.Http;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Text.Json;
@@ -232,7 +233,7 @@ internal static class Scenarios
             .AddErrorDetail(new ErrorDetail("/orderId", "No order has this number.", new TemplatedMessage("order.notFound", ("orderId", 42))))
             .WithDetailTemplated(new TemplatedMessage("order.notFound.detail", ("orderId", 42), ("retryAfter", 1.5m)))
             .WithMetadata("traceId", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
-            .WithMetadata(HttpErrorMetadataKeys.HttpStatusCode, 404)
+            .WithMetadata(HttpMetadataKeys.HttpStatusCode, 404)
             .Build();
 
         // Act
@@ -324,7 +325,7 @@ internal static class Scenarios
         Expect.True(result.TryGetError(out var error));
         Expect.Equal(HttpClientErrors.UnreadableContent.Uri, error.TypeUri);
         Expect.Equal(ErrorCategory.Unavailable, error.Category);
-        Expect.True(error.TryGetMetadata<string>(HttpErrorMetadataKeys.HttpRequestError, out var requestError));
+        Expect.True(error.TryGetMetadata<string>(HttpMetadataKeys.HttpRequestError, out var requestError));
         Expect.Equal(nameof(HttpRequestError.ResponseEnded), requestError);
     }
 

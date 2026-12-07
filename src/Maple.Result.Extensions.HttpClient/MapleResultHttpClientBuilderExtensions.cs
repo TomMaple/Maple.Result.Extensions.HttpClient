@@ -11,6 +11,7 @@
 using Maple.Results.Extensions.HttpClient;
 using Maple.Results.Extensions.HttpClient.Handlers;
 using System;
+using System.Linq;
 
 // The namespace of the other extension methods of IHttpClientBuilder, so that no using directive is needed where clients are registered.
 // ReSharper disable once CheckNamespace
@@ -57,16 +58,22 @@ public static class MapleResultHttpClientBuilderExtensions
         /// </summary>
         /// <returns>The <paramref name="builder" />, to chain further calls.</returns>
         /// <remarks>
-        ///     Without this method, a response of the client is mapped with the same options; the method states the choice where the
-        ///     client is registered. Its handler also notes when the response arrives, with the <see cref="TimeProvider" /> of the service
-        ///     provider, so a delay of <c>Retry-After</c> counts from then rather than from the call of <c>ToResultAsync</c>.
+        ///     <para>
+        ///         Without this method, a response of the client is mapped with the same options; the method states the choice where the
+        ///         client is registered. Its handler also notes when the response arrives, with the <see cref="TimeProvider" /> of the
+        ///         service provider, so a delay of <c>Retry-After</c> counts from then rather than from the call of <c>ToResultAsync</c>.
+        ///     </para>
+        ///     <para>
+        ///         The last call for a client wins, also over a call in <c>ConfigureHttpClientDefaults</c>: its handler replaces the one of
+        ///         an earlier call, where the last call adds it. The options of the calls are not merged.
+        ///     </para>
         /// </remarks>
         /// <exception cref="ArgumentNullException">If the <paramref name="builder" /> is <see langword="null" />.</exception>
         public IHttpClientBuilder AddMapleResult()
         {
             ArgumentNullException.ThrowIfNull(builder);
 
-            return builder.AddHttpMessageHandler(serviceProvider =>
+            return ReplaceHandler(builder, serviceProvider =>
             {
                 var timeProvider = GetTimeProvider(serviceProvider);
                 return new MapleResultHttpHandler(MapleResultHttpClientOptions.Default, timeProvider);
@@ -84,9 +91,15 @@ public static class MapleResultHttpClientBuilderExtensions
         ///     If the <paramref name="builder" /> or the <paramref name="configure" /> function is <see langword="null" />.
         /// </exception>
         /// <remarks>
-        ///     The function runs when a client is created, not here: an exception that it throws is thrown then, and so is an
-        ///     <see cref="InvalidOperationException" /> if the options cannot be made read-only (see
-        ///     <see cref="MapleResultHttpClientOptions.MakeReadOnly" />).
+        ///     <para>
+        ///         The function runs when a client is created, not here: an exception that it throws is thrown then, and so is an
+        ///         <see cref="InvalidOperationException" /> if the options cannot be made read-only (see
+        ///         <see cref="MapleResultHttpClientOptions.MakeReadOnly" />).
+        ///     </para>
+        ///     <para>
+        ///         The last call for a client wins, also over a call in <c>ConfigureHttpClientDefaults</c>: its handler replaces the one of
+        ///         an earlier call, where the last call adds it. The options of the calls are not merged.
+        ///     </para>
         /// </remarks>
         public IHttpClientBuilder AddMapleResult(Action<MapleResultHttpClientOptions> configure)
         {
@@ -109,8 +122,15 @@ public static class MapleResultHttpClientBuilderExtensions
         ///     If the <paramref name="builder" /> or the <paramref name="createOptions" /> function is <see langword="null" />.
         /// </exception>
         /// <remarks>
-        ///     When a client is created, an <see cref="InvalidOperationException" /> is thrown if the function returns
-        ///     <see langword="null" />, or if the options cannot be made read-only (see <see cref="MapleResultHttpClientOptions.MakeReadOnly" />).
+        ///     <para>
+        ///         When a client is created, an <see cref="InvalidOperationException" /> is thrown if the function returns
+        ///         <see langword="null" />, or if the options cannot be made read-only (see
+        ///         <see cref="MapleResultHttpClientOptions.MakeReadOnly" />).
+        ///     </para>
+        ///     <para>
+        ///         The last call for a client wins, also over a call in <c>ConfigureHttpClientDefaults</c>: its handler replaces the one of
+        ///         an earlier call, where the last call adds it. The options of the calls are not merged.
+        ///     </para>
         /// </remarks>
         public IHttpClientBuilder AddMapleResult(Func<IServiceProvider, MapleResultHttpClientOptions> createOptions)
         {
@@ -122,7 +142,7 @@ public static class MapleResultHttpClientBuilderExtensions
             var serviceKey = new object();
             builder.Services.AddKeyedSingleton(serviceKey, (serviceProvider, _) => CreateReadOnlyOptions(serviceProvider, createOptions));
 
-            return builder.AddHttpMessageHandler(serviceProvider =>
+            return ReplaceHandler(builder, serviceProvider =>
             {
                 var options = serviceProvider.GetRequiredKeyedService<MapleResultHttpClientOptions>(serviceKey);
                 var timeProvider = GetTimeProvider(serviceProvider);
@@ -161,6 +181,22 @@ public static class MapleResultHttpClientBuilderExtensions
     private static TimeProvider GetTimeProvider(IServiceProvider serviceProvider)
     {
         return serviceProvider.GetService<TimeProvider>() ?? TimeProvider.System;
+    }
+
+    /// <summary>
+    ///     Adds the handler of a registration in place of the handler of an earlier one, so a client has one handler and the last
+    ///     registration wins, e.g., the one of the client after <c>ConfigureHttpClientDefaults</c>, whose configuration runs first. The
+    ///     handler is added where the last registration is called.
+    /// </summary>
+    private static IHttpClientBuilder ReplaceHandler(IHttpClientBuilder builder, Func<IServiceProvider, MapleResultHttpHandler> createHandler)
+    {
+        return builder.ConfigureAdditionalHttpMessageHandlers((handlers, serviceProvider) =>
+        {
+            if (handlers.OfType<MapleResultHttpHandler>().FirstOrDefault() is { } earlierHandler)
+                handlers.Remove(earlierHandler);
+
+            handlers.Add(createHandler(serviceProvider));
+        });
     }
 
     #endregion

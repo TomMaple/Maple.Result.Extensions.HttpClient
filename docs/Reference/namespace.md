@@ -11,12 +11,15 @@ using Maple.Results.Extensions.HttpClient;
 | [BodyMetadataFilter](BodyMetadataFilter/BodyMetadataFilter.md) | The members of a problem details body that are stored in the metadata of its error: names, functions over the name, or both. |
 | [ErrorHttpExtensions](ErrorHttpExtensions/ErrorHttpExtensions.md) | Extension methods of [Error](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error.md) that read what this package stores about the HTTP response of an error. |
 | [HeaderMetadataCollection](HeaderMetadataCollection/HeaderMetadataCollection.md) | The headers of a response that are stored in the metadata of its error: each entry has the key of the metadata and the names of one or more headers. |
-| [HttpClientErrors](HttpClientErrors/HttpClientErrors.md) | The errors that this package creates itself, when the content of a response cannot be turned into a result. |
+| [HttpClientErrors](HttpClientErrors/HttpClientErrors.md) | The errors that this package creates itself, when the content of a response cannot be turned into a result or a request ends without a response. |
 | [HttpClientErrors.InvalidSuccessContent](HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md) | The error of a response with a success status code whose content is not a value of the expected type. |
+| [HttpClientErrors.RequestFailed](HttpClientErrors/HttpClientErrors.RequestFailed.md) | The error of a request that ended without a response, with an `HttpRequestException`. |
+| [HttpClientErrors.RequestTimedOut](HttpClientErrors/HttpClientErrors.RequestTimedOut.md) | The error of a request that ended without a response, with the timeout of the client. |
 | [HttpClientErrors.UnreadableContent](HttpClientErrors/HttpClientErrors.UnreadableContent.md) | The error of a response whose content could not be read. |
 | [HttpErrorContext](HttpErrorContext/HttpErrorContext.md) | What a function that maps or configures an error may need about the response, besides its body read as a type. |
-| [HttpErrorMetadataKeys](HttpErrorMetadataKeys.md) | The keys of the [Metadata](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Metadata.md) entries that this package adds to an error for content that could not be read or deserialized (see [HttpClientErrors](HttpClientErrors/HttpClientErrors.md)). |
+| [HttpErrorMetadataKeys](HttpErrorMetadataKeys.md) | The keys of the [Metadata](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Metadata.md) entries that this package adds to an error for content that could not be read or deserialized, or for a request without a response (see [HttpClientErrors](HttpClientErrors/HttpClientErrors.md)). |
 | [HttpResponseMessageExtensions](HttpResponseMessageExtensions/HttpResponseMessageExtensions.md) | Extension methods that map an `HttpResponseMessage` to a `Result` or a `Result<T>`. |
+| [HttpResponseMessageTaskExtensions](HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions.md) | Extension methods that map the task of a request to a `Result` or a `Result<T>`: its response, and a failure without a response. |
 | [MapleResultHttpClientOptions](MapleResultHttpClientOptions/MapleResultHttpClientOptions.md) | The settings of the mapping of an `HttpResponseMessage` to a result. |
 | [RetryAfterStatusCodeCollection](RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection.md) | The status codes of an error response whose retry hint is read: its `Retry-After` header, and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body. |
 
@@ -32,5 +35,6 @@ The extension methods of [IHttpClientBuilder](https://learn.microsoft.com/dotnet
 * [Custom error bodies](../guides/custom-error-bodies.md)
 * [Options and dependency injection](../guides/options-and-dependency-injection.md)
 * [Retry hint](../guides/retry-hint.md)
+* [Requests without a response](../guides/requests-without-a-response.md)
 * [Maple.Results namespace](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/namespace.md), in the core package
 * [Maple.Results.Extensions.Resilience.Abstractions namespace](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/namespace.md), for the retry hint

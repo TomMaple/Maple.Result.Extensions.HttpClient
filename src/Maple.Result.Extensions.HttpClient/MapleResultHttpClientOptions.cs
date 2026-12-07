@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Handlers;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
@@ -478,6 +479,19 @@ public sealed class MapleResultHttpClientOptions
         }
 
         return category;
+    }
+
+    /// <summary>
+    ///     Returns the options of a call for a request without a response, read-only: the <paramref name="options" /> argument; without
+    ///     one, the options of the request that the handler of <c>AddMapleResult</c> remembered for the <paramref name="exception" /> or one
+    ///     of its inner exceptions; without those, <see cref="Default" />.
+    /// </summary>
+    internal static MapleResultHttpClientOptions Resolve(Exception exception, MapleResultHttpClientOptions? options)
+    {
+        options ??= ExceptionOptions.Find(exception) ?? Default;
+        options.MakeReadOnly();
+
+        return options;
     }
 
     /// <summary>

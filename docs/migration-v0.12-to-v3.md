@@ -258,5 +258,6 @@ In 0.12, any exception while an error was mapped, including one of your mapper, 
 * [Mapping Responses](guides/mapping-responses.md)
 * [Custom Error Bodies](guides/custom-error-bodies.md)
 * [Options and Dependency Injection](guides/options-and-dependency-injection.md)
+* [Requests Without a Response](guides/requests-without-a-response.md)
 * [Response Headers](guides/response-headers.md)
 * [Retry Hint](guides/retry-hint.md)

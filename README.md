@@ -102,6 +102,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 * **[Options and dependency injection](docs/guides/options-and-dependency-injection.md)** — `MapleResultHttpClientOptions` (the JSON options, `MapStatus`, `ErrorKeyNamingPolicy`, `MetadataFromBody`, `MaxErrorTextLength`, `MetadataFromHeaders`, `RetryAfterStatusCodes`, `ConfigureError`, `TimeProvider`) per call, per request or per client with `AddMapleResult`.
 * **[Members of the body](docs/guides/mapping-responses.md#members-of-the-body)** — `MetadataFromBody`: the members of a problem details body that you name, or a function over the name, as metadata of the error; `traceId` and the retry hint are read without it.
 * **[Headers of the response](docs/guides/mapping-responses.md#headers-of-the-response)** — `MetadataFromHeaders`: the headers that you name (e.g., a request identifier) as metadata of the error; none by default, and never one with credentials.
+* **[Requests without a response](docs/guides/requests-without-a-response.md)** — `ToResultAsync` on the task of a request (`httpClient.GetAsync(…).ToResultAsync()`): a failure without a response becomes `RequestFailed` (with a fixed detail for each `HttpRequestError`) or `RequestTimedOut`, and the response is disposed.
 * **[Retry hint](docs/guides/retry-hint.md)** — the `Retry-After` header of 408, 413, 429, 502, 503 and 504 (and of the codes that `RetryAfterStatusCodes` adds), stored in the format of the Resilience abstractions.
 * **Native AOT and trimming** — no reflection of its own; see [Native AOT](#native-aot).
 
@@ -182,16 +183,17 @@ A body that is not problem details can be a whole HTML page of a proxy, and the 
 A retry hint makes any error retryable for the resilience packages, so it is read only where waiting and repeating the request is what `Retry-After` means: 413, 429 and 503 by the RFCs, and 408, 502 and 504, whose errors are retryable anyway. On a 3xx code the header times a redirect, and on 409 or 412 the same request fails again. A service that sends a hint on another code on purpose is named in `RetryAfterStatusCodes`. See [Retry Hint](docs/guides/retry-hint.md#why-not-on-every-status-code).
 
 ### Why does an exception of my function propagate instead of becoming an error?
-An exception of a `mapError` function, of `MapStatus` or of `ConfigureError` is a bug in the code of the caller, not a failure of the service: turned into an error, it would look like an error of the server and hide the bug. Only a failure of the content becomes an error: content that cannot be read (`HttpClientErrors.UnreadableContent`), as the connection can drop after the headers, and content of a successful response that is not a value (`HttpClientErrors.InvalidSuccessContent`).
+An exception of a `mapError` function, of `MapStatus` or of `ConfigureError` is a bug in the code of the caller, not a failure of the service: turned into an error, it would look like an error of the server and hide the bug. Only a failure of the content becomes an error: content that cannot be read (`HttpClientErrors.UnreadableContent`), as the connection can drop after the headers, and content of a successful response that is not a value (`HttpClientErrors.InvalidSuccessContent`); on the task of a request, a failure without a response too (`RequestFailed`, `RequestTimedOut`).
 
 ### Does the package send requests or dispose the response?
-No. It maps a response that you already have: send the request with `HttpClient` as usual, and dispose the response yourself (e.g., `using var response = …`). A failure before there is a response (e.g., no connection) stays the exception of `HttpClient`.
+No requests: send them with `HttpClient` as usual. Called on a response (`using var response = …`), `ToResultAsync` leaves the response to you, and a failure before there is a response (e.g., no connection) stays the exception of `HttpClient`. Called on the task of the request (`await httpClient.GetAsync(…).ToResultAsync()`), it disposes the response and maps that failure too; see [Requests Without a Response](docs/guides/requests-without-a-response.md).
 
 ## Documentation
 ### Guides
 * [Mapping Responses](docs/guides/mapping-responses.md) — the value of a successful response, the error of an error response, and the problem details that it reads
 * [Custom Error Bodies](docs/guides/custom-error-bodies.md) — the two styles of a `mapError` function, `HttpErrorContext`, and the thread that the functions run on
 * [Options and Dependency Injection](docs/guides/options-and-dependency-injection.md) — `MapleResultHttpClientOptions` per call, per request or per client with `AddMapleResult`
+* [Requests Without a Response](docs/guides/requests-without-a-response.md) — `ToResultAsync` on the task of a request: no connection and the timeout of the client as errors, and what propagates
 * [Response Headers](docs/guides/response-headers.md) — the headers that are read by default, with their metadata keys and when they are added
 * [Retry Hint](docs/guides/retry-hint.md) — the `Retry-After` header as the retry hint of the error
 * [Migrating from 0.12 to 3.0](docs/migration-v0.12-to-v3.md) — every breaking change, why it was made, and how to update your code

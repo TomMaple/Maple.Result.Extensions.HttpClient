@@ -37,6 +37,7 @@
     <File Path="docs/guides/custom-error-bodies.md" />
     <File Path="docs/guides/mapping-responses.md" />
     <File Path="docs/guides/options-and-dependency-injection.md" />
+    <File Path="docs/guides/requests-without-a-response.md" />
     <File Path="docs/guides/response-headers.md" />
     <File Path="docs/guides/retry-hint.md" />
   </Folder>
@@ -60,6 +61,8 @@
   </Folder>
   <Folder Name="/docs/Reference/HttpClientErrors/">
     <File Path="docs/Reference/HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md" />
+    <File Path="docs/Reference/HttpClientErrors/HttpClientErrors.RequestFailed.md" />
+    <File Path="docs/Reference/HttpClientErrors/HttpClientErrors.RequestTimedOut.md" />
     <File Path="docs/Reference/HttpClientErrors/HttpClientErrors.UnreadableContent.md" />
     <File Path="docs/Reference/HttpClientErrors/HttpClientErrors.md" />
   </Folder>
@@ -75,6 +78,10 @@
   <Folder Name="/docs/Reference/HttpResponseMessageExtensions/">
     <File Path="docs/Reference/HttpResponseMessageExtensions/HttpResponseMessageExtensions.md" />
     <File Path="docs/Reference/HttpResponseMessageExtensions/HttpResponseMessageExtensions_ToResultAsync.md" />
+  </Folder>
+  <Folder Name="/docs/Reference/HttpResponseMessageTaskExtensions/">
+    <File Path="docs/Reference/HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions.md" />
+    <File Path="docs/Reference/HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions_ToResultAsync.md" />
   </Folder>
   <Folder Name="/docs/Reference/MapleResultHttpClientBuilderExtensions/">
     <File Path="docs/Reference/MapleResultHttpClientBuilderExtensions/MapleResultHttpClientBuilderExtensions.md" />

@@ -51,6 +51,9 @@ internal static class Scenarios
             new Scenario("Stores a header that the options name in the metadata of the error", ReadHeaderMetadataAsync),
             new Scenario("Returns InvalidSuccessContent for a body that is not a T", ReadInvalidSuccessValueAsync),
             new Scenario("Returns UnreadableContent when the content cannot be read", ReadUnreadableContentAsync),
+            new Scenario("Maps a response through the task of a request", ReadTaskResponseAsync),
+            new Scenario("Returns RequestFailed with the options of a client of AddMapleResult", ReadRequestFailedAsync),
+            new Scenario("Returns RequestTimedOut for the timeout of a client", ReadRequestTimedOutAsync),
             new Scenario("Throws NotSupportedException for a T without metadata", ReadValueWithoutMetadataAsync),
             new Scenario("Throws InvalidOperationException for JSON options without a resolver", ReadWithoutResolverAsync)
         ];
@@ -252,6 +255,49 @@ internal static class Scenarios
         Expect.Equal(HttpStatusCode.NotFound, statusCode);
     }
 
+    private static async Task ReadRequestFailedAsync()
+    {
+        // Arrange
+        const string ClientName = "orders";
+        const string Message = "Connection refused (orders.internal:443)";
+
+        var services = new ServiceCollection();
+        services
+            .AddHttpClient(ClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new FailingHandler(HttpRequestError.ConnectionError, Message))
+            .AddMapleResult(options => options.IncludeExceptionMessage = true);
+
+        await using var serviceProvider = services.BuildServiceProvider();
+        var httpClientFactory = serviceProvider.GetRequiredService<IHttpClientFactory>();
+        using var httpClient = httpClientFactory.CreateClient(ClientName);
+
+        // Act
+        var result = await httpClient.GetAsync(ResponseFactory.RequestUri).ToResultAsync();
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.Equal(HttpClientErrors.RequestFailed.Uri, error.TypeUri);
+        Expect.Equal(ErrorCategory.Unavailable, error.Category);
+        Expect.True(error.TryGetMetadata<string>(HttpMetadataKeys.HttpRequestError, out var requestError));
+        Expect.Equal(nameof(HttpRequestError.ConnectionError), requestError);
+        Expect.True(error.TryGetMetadata<string>(HttpErrorMetadataKeys.ExceptionMessage, out var message));
+        Expect.Equal(Message, message);
+    }
+
+    private static async Task ReadRequestTimedOutAsync()
+    {
+        // Arrange
+        using var httpClient = new System.Net.Http.HttpClient(new HangingHandler()) { Timeout = TimeSpan.FromMilliseconds(50) };
+
+        // Act
+        var result = await httpClient.GetAsync(ResponseFactory.RequestUri).ToResultAsync<Order>(CreateOptions());
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.Equal(HttpClientErrors.RequestTimedOut.Uri, error.TypeUri);
+        Expect.Equal(ErrorCategory.Timeout, error.Category);
+    }
+
     private static async Task ReadRequestOptionsAsync()
     {
         // Arrange
@@ -294,6 +340,19 @@ internal static class Scenarios
 
         // Act
         var result = await response.ToResultAsync<Order>(CreateOptions());
+
+        // Assert
+        Expect.True(result.TryGetValue(out var order));
+        Expect.Equal(new Order(42, "Book", 12.50m), order);
+    }
+
+    private static async Task ReadTaskResponseAsync()
+    {
+        // Arrange
+        var responseTask = Task.FromResult(ResponseFactory.Create(HttpStatusCode.OK, """{ "id": 42, "name": "Book", "total": 12.50 }""", JsonMediaType));
+
+        // Act
+        var result = await responseTask.ToResultAsync<Order>(CreateOptions());
 
         // Assert
         Expect.True(result.TryGetValue(out var order));

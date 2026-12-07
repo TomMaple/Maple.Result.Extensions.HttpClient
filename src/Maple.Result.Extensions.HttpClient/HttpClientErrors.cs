@@ -9,6 +9,7 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Helpers;
+using Maple.Results.Extensions.Resilience.Abstractions;
 using Maple.Results.Http;
 using System;
 using System.Globalization;
@@ -18,8 +19,9 @@ using System.Text.Json;
 namespace Maple.Results.Extensions.HttpClient;
 
 /// <summary>
-///     The errors that this package creates itself, when the content of a response cannot be turned into a result; each nested class
-///     holds the type (<see cref="Error.TypeUri" />) and the title (<see cref="Error.Title" />) of one error.
+///     The errors that this package creates itself, when the content of a response cannot be turned into a result or a request ends
+///     without a response; each nested class holds the type (<see cref="Error.TypeUri" />) and the title (<see cref="Error.Title" />) of
+///     one error.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -33,8 +35,10 @@ namespace Maple.Results.Extensions.HttpClient;
 ///         <see cref="Error.Metadata" />.
 ///     </para>
 ///     <para>
-///         Like every error that a <c>ToResultAsync</c> method returns, these errors get the entries about the response
-///         (<see cref="HttpErrorMetadataKeys" />) and the changes of <see cref="MapleResultHttpClientOptions.ConfigureError" />.
+///         Like every error that a <c>ToResultAsync</c> method returns for a response, the errors of the content get the entries about the
+///         response (<see cref="HttpErrorMetadataKeys" />) and the changes of <see cref="MapleResultHttpClientOptions.ConfigureError" />. The
+///         errors of a request without a response (<see cref="RequestFailed" /> and <see cref="RequestTimedOut" />, from the methods of
+///         <see cref="HttpResponseMessageTaskExtensions" />) have no response, so they get neither.
 ///     </para>
 /// </remarks>
 public static class HttpClientErrors
@@ -108,7 +112,7 @@ public static class HttpClientErrors
             var builder = ErrorBuilder.Critical(Uri, Title);
             builder.WithDetail(detail);
 
-            return WithException(builder, exception, includeExceptionMessage);
+            return builder.WithException(exception, includeExceptionMessage);
         }
 
         /// <summary>
@@ -124,6 +128,111 @@ public static class HttpClientErrors
             var byteInLine = bytePositionInLine + 1;
 
             return string.Format(CultureInfo.InvariantCulture, InvalidJsonAtPositionDetail, line, byteInLine);
+        }
+    }
+
+    /// <summary>
+    ///     The request ended without a response, with an <see cref="HttpRequestException" /> (e.g., the name of the host could not be
+    ///     resolved, or no connection could be established).
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         The error has the category <see cref="ErrorCategory.Unavailable" />: the failure is transient, as
+    ///         <i>Microsoft.Extensions.Http.Resilience</i> treats every <see cref="HttpRequestException" />. Three kinds that .NET reports
+    ///         only for a cause that the same request meets again are not retryable (<see cref="ResilienceMetadataKeys.Retryable" /> is
+    ///         <see langword="false" />): <see cref="HttpRequestError.ConfigurationLimitExceeded" />,
+    ///         <see cref="HttpRequestError.VersionNegotiationError" /> and <see cref="HttpRequestError.ExtendedConnectNotSupported" />.
+    ///     </para>
+    ///     <para>
+    ///         The detail is a fixed text for the <see cref="HttpRequestError" /> of the exception (e.g., “The name of the host could not be
+    ///         resolved.” for <see cref="HttpRequestError.NameResolutionError" />), whose name is stored under
+    ///         <see cref="HttpMetadataKeys.HttpRequestError" />; <see cref="HttpRequestError.Unknown" /> gives no detail. The message of the
+    ///         exception is not the detail, as it can name the host and the port: it is stored under
+    ///         <see cref="HttpErrorMetadataKeys.ExceptionMessage" /> only with
+    ///         <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
+    ///     </para>
+    ///     <para>
+    ///         An <see cref="HttpRequestException" /> with a status code and <see cref="HttpRequestError.Unknown" /> (e.g., of
+    ///         <see cref="HttpResponseMessage.EnsureSuccessStatusCode" />) is not this error: the server answered, so it becomes the error of
+    ///         that status code.
+    ///     </para>
+    /// </remarks>
+    public static class RequestFailed
+    {
+        /// <summary>
+        ///     <c>tag:mapledev.engineer,2026-03-03:result.httpClient.requestFailed</c>, the type of the error.
+        /// </summary>
+        public static ErrorUri Uri { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:result.httpClient.requestFailed");
+
+        /// <summary>
+        ///     “The HTTP request failed without a response.”, the title of the error.
+        /// </summary>
+        public const string Title = "The HTTP request failed without a response.";
+
+        /// <summary>
+        ///     Creates the error of a request that failed without a response.
+        /// </summary>
+        internal static ErrorBuilder Create(HttpRequestException exception, bool includeExceptionMessage)
+        {
+            var builder = ErrorBuilder.Unavailable(Uri, Title);
+            builder.WithException(exception, includeExceptionMessage);
+
+            var requestError = exception.HttpRequestError;
+            WithHttpRequestError(builder, requestError);
+
+            return IsMetAgainByARetry(requestError)
+                ? builder.WithRetryable(false)
+                : builder;
+        }
+
+        /// <summary>
+        ///     Whether .NET reports the <paramref name="requestError" /> only for a cause that the same request meets again: a limit of the
+        ///     client, a version of HTTP that the server refuses, or an extended CONNECT that it does not announce.
+        /// </summary>
+        private static bool IsMetAgainByARetry(HttpRequestError requestError)
+        {
+            return requestError is HttpRequestError.ConfigurationLimitExceeded
+                or HttpRequestError.VersionNegotiationError
+                or HttpRequestError.ExtendedConnectNotSupported;
+        }
+    }
+
+    /// <summary>
+    ///     The request ended without a response, with the timeout of the client (<see cref="System.Net.Http.HttpClient.Timeout" />, or
+    ///     <see cref="SocketsHttpHandler.ConnectTimeout" />).
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         The timeout is recognised as <see cref="System.Net.Http.HttpClient" /> documents it: an
+    ///         <see cref="OperationCanceledException" /> whose inner exception is a <see cref="TimeoutException" />. Any other
+    ///         cancellation (e.g., of the token of the caller) propagates.
+    ///     </para>
+    ///     <para>
+    ///         The error has the category <see cref="ErrorCategory.Timeout" /> and no detail. The message of the exception (which has the
+    ///         value of the timeout) is stored under <see cref="HttpErrorMetadataKeys.ExceptionMessage" /> only with
+    ///         <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
+    ///     </para>
+    /// </remarks>
+    public static class RequestTimedOut
+    {
+        /// <summary>
+        ///     <c>tag:mapledev.engineer,2026-03-03:result.httpClient.requestTimedOut</c>, the type of the error.
+        /// </summary>
+        public static ErrorUri Uri { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:result.httpClient.requestTimedOut");
+
+        /// <summary>
+        ///     “The HTTP request timed out.”, the title of the error.
+        /// </summary>
+        public const string Title = "The HTTP request timed out.";
+
+        /// <summary>
+        ///     Creates the error of a request that timed out.
+        /// </summary>
+        internal static ErrorBuilder Create(Exception exception, bool includeExceptionMessage)
+        {
+            var builder = ErrorBuilder.Timeout(Uri, Title);
+
+            return builder.WithException(exception, includeExceptionMessage);
         }
     }
 
@@ -159,19 +268,13 @@ public static class HttpClientErrors
         internal static ErrorBuilder Create(Exception exception, bool includeExceptionMessage)
         {
             var builder = ErrorBuilder.Unavailable(Uri, Title);
-            WithException(builder, exception, includeExceptionMessage);
+            builder.WithException(exception, includeExceptionMessage);
 
             var requestError = GetHttpRequestError(exception);
-            if (requestError is null or HttpRequestError.Unknown)
-                return builder;
 
-            var requestErrorValue = requestError.Value;
-            var requestErrorName = requestErrorValue.ToString();
-            var detail = HttpRequestErrorDetails.Get(requestErrorValue);
-
-            return builder
-                .WithDetail(detail)
-                .WithMetadata(HttpMetadataKeys.HttpRequestError, requestErrorName);
+            return requestError is { } value
+                ? WithHttpRequestError(builder, value)
+                : builder;
         }
     }
 
@@ -188,20 +291,20 @@ public static class HttpClientErrors
     }
 
     /// <summary>
-    ///     Stores the type of the exception in the metadata, and its message too when <paramref name="includeExceptionMessage" /> is set
-    ///     and the message is not blank.
+    ///     Stores the fixed detail of the <paramref name="requestError" /> and its name under <see cref="HttpMetadataKeys.HttpRequestError" />;
+    ///     nothing for <see cref="HttpRequestError.Unknown" />. A value that is not a member has no detail.
     /// </summary>
-    private static ErrorBuilder WithException(ErrorBuilder builder, Exception exception, bool includeExceptionMessage)
+    private static ErrorBuilder WithHttpRequestError(ErrorBuilder builder, HttpRequestError requestError)
     {
-        var exceptionType = exception.GetType();
-        var exceptionTypeName = exceptionType.ToString();
-        builder.WithMetadata(HttpErrorMetadataKeys.ExceptionType, exceptionTypeName);
-
-        var message = exception.Message;
-        if (!includeExceptionMessage || string.IsNullOrWhiteSpace(message))
+        if (requestError == HttpRequestError.Unknown)
             return builder;
 
-        return builder.WithMetadata(HttpErrorMetadataKeys.ExceptionMessage, message);
+        var requestErrorName = requestError.ToString();
+        var detail = HttpRequestErrorDetails.Get(requestError);
+
+        return builder
+            .WithDetail(detail)
+            .WithMetadata(HttpMetadataKeys.HttpRequestError, requestErrorName);
     }
 
     #endregion

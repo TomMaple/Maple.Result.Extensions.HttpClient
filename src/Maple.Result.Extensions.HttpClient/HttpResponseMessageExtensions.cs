@@ -35,9 +35,9 @@ namespace Maple.Results.Extensions.HttpClient;
 ///     <para>
 ///         The methods map a response that the caller already has: they do not send a request, and they do not dispose the response.
 ///         Only a failure of the content becomes an error: content that cannot be read (<see cref="HttpClientErrors.UnreadableContent" />),
-///         and content of a successful response that is not a value (<see cref="HttpClientErrors.InvalidSuccessContent" />). A failure
-///         before there is a response (e.g., no connection) stays the exception of <see cref="System.Net.Http.HttpClient" />, and a
-///         cancellation always stays an <see cref="OperationCanceledException" />.
+///         and content of a successful response that is not a value (<see cref="HttpClientErrors.InvalidSuccessContent" />). A cancellation
+///         always stays an <see cref="OperationCanceledException" />. To map a failure before there is a response (e.g., no connection, or
+///         the timeout of the client) too, call <c>ToResultAsync</c> on the task of the request (<see cref="HttpResponseMessageTaskExtensions" />).
 ///     </para>
 ///     <para>
 ///         The content is read to its end. The body of an error response and a value read as text are buffered, so the caller can read
@@ -418,6 +418,40 @@ public static class HttpResponseMessageExtensions
         #endregion
     }
 
+    #region internal methods
+
+    /// <summary>
+    ///     Maps a response to a <see cref="Result" />, with the options of the call (the argument, of the request, or the default).
+    /// </summary>
+    internal static async Task<Result> ToResultCoreAsync(HttpResponseMessage response, MapleResultHttpClientOptions? options, ErrorMapper errorMapper,
+        CancellationToken cancellationToken)
+    {
+        var resolvedOptions = MapleResultHttpClientOptions.Resolve(response, options);
+        if (response.IsSuccessStatusCode)
+            return Result.Success();
+
+        var error = await ReadErrorAsync(response, resolvedOptions, errorMapper, cancellationToken).ConfigureAwait(false);
+
+        return Result.FromError(error);
+    }
+
+    /// <summary>
+    ///     Maps a response to a <see cref="Result{T}" />, with the options of the call (the argument, of the request, or the default).
+    /// </summary>
+    internal static async Task<Result<T>> ToResultCoreAsync<T>(HttpResponseMessage response, MapleResultHttpClientOptions? options, ErrorMapper errorMapper,
+        CancellationToken cancellationToken)
+    {
+        var resolvedOptions = MapleResultHttpClientOptions.Resolve(response, options);
+        if (response.IsSuccessStatusCode)
+            return await ReadValueAsync<T>(response, resolvedOptions, cancellationToken).ConfigureAwait(false);
+
+        var error = await ReadErrorAsync(response, resolvedOptions, errorMapper, cancellationToken).ConfigureAwait(false);
+
+        return Result<T>.FromError(error);
+    }
+
+    #endregion
+
     #region helper methods
 
     /// <summary>
@@ -544,30 +578,6 @@ public static class HttpResponseMessageExtensions
         // A success status code has no retry hint: Retry-After times a retry only on error status codes.
         var context = CreateContext(response, options, string.Empty);
         var error = BuildError(errorBuilder, context, options, null);
-
-        return Result<T>.FromError(error);
-    }
-
-    private static async Task<Result> ToResultCoreAsync(HttpResponseMessage response, MapleResultHttpClientOptions? options, ErrorMapper errorMapper,
-        CancellationToken cancellationToken)
-    {
-        var resolvedOptions = MapleResultHttpClientOptions.Resolve(response, options);
-        if (response.IsSuccessStatusCode)
-            return Result.Success();
-
-        var error = await ReadErrorAsync(response, resolvedOptions, errorMapper, cancellationToken).ConfigureAwait(false);
-
-        return Result.FromError(error);
-    }
-
-    private static async Task<Result<T>> ToResultCoreAsync<T>(HttpResponseMessage response, MapleResultHttpClientOptions? options, ErrorMapper errorMapper,
-        CancellationToken cancellationToken)
-    {
-        var resolvedOptions = MapleResultHttpClientOptions.Resolve(response, options);
-        if (response.IsSuccessStatusCode)
-            return await ReadValueAsync<T>(response, resolvedOptions, cancellationToken).ConfigureAwait(false);
-
-        var error = await ReadErrorAsync(response, resolvedOptions, errorMapper, cancellationToken).ConfigureAwait(false);
 
         return Result<T>.FromError(error);
     }

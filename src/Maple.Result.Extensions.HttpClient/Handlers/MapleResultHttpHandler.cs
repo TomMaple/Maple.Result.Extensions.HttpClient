@@ -18,7 +18,9 @@ namespace Maple.Results.Extensions.HttpClient.Handlers;
 /// <summary>
 ///     Stores the options of a client on each of its requests under <see cref="MapleResultHttpClientOptions.RequestOptionsKey" />, so that a
 ///     <c>ToResultAsync</c> method of a response of the client uses them; a request that has options of its own keeps them. When the
-///     response arrives, it notes the time under <see cref="ReceivedAtKey" />, from which a delay of <c>Retry-After</c> counts.
+///     response arrives, it notes the time under <see cref="ReceivedAtKey" />, from which a delay of <c>Retry-After</c> counts. When the
+///     request fails without a response, it remembers the options of the request for the exception (<see cref="ExceptionOptions" />), so
+///     that a <c>ToResultAsync</c> method on the task of the request uses them; the exception passes as it is.
 /// </summary>
 /// <param name="options">The read-only options of the client.</param>
 /// <param name="timeProvider">
@@ -46,7 +48,17 @@ internal sealed class MapleResultHttpHandler(MapleResultHttpClientOptions option
     protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var requestOptions = SetOptions(request);
-        var response = base.Send(request, cancellationToken);
+        HttpResponseMessage response;
+        try
+        {
+            response = base.Send(request, cancellationToken);
+        }
+        catch (Exception exception) when (ExceptionOptions.Remember(exception, requestOptions))
+        {
+            // Not reached: the filter returns false, so the exception passes without being caught.
+            throw;
+        }
+
         SetReceivedAt(request, requestOptions);
 
         return response;
@@ -55,7 +67,17 @@ internal sealed class MapleResultHttpHandler(MapleResultHttpClientOptions option
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var requestOptions = SetOptions(request);
-        var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        HttpResponseMessage response;
+        try
+        {
+            response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (ExceptionOptions.Remember(exception, requestOptions))
+        {
+            // Not reached: the filter returns false, so the exception passes without being caught.
+            throw;
+        }
+
         SetReceivedAt(request, requestOptions);
 
         return response;

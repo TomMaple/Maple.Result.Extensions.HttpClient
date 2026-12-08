@@ -58,7 +58,8 @@ An `HttpRequestException` becomes the error `HttpClientErrors.RequestFailed`, of
 .NET reports the three that are not retryable only for a cause that the same request meets again: a header or a body over a limit of the client (e.g., `MaxResponseContentBufferSize`, see [The limit of HttpClient](mapping-responses.md#the-limit-of-httpclient)), a version of HTTP that the server refuses, and an extended CONNECT that the server does not announce. They store `retryable: false` in the [metadata format](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/metadata-format.md) of the Resilience abstractions, so `IsRetryable` is `false` and a retry pipeline that reads it does not repeat them. `UserAuthenticationError` stays retryable: .NET also reports it when the connection closes during an authentication.
 
 ```csharp
-if (result.TryGetError(out var error) && error.TypeUri == HttpClientErrors.RequestFailed.Uri)
+if (result.TryGetError(out var error)
+    && error.TypeUri == HttpClientErrors.RequestFailed.Uri)
 {
     error.TryGetMetadata<string>(HttpMetadataKeys.HttpRequestError, out var requestError);
     logger.LogWarning("No response from the order service ({HttpRequestError}): {Detail}", requestError, error.Detail);

@@ -97,11 +97,17 @@ internal static class JsonValueConverter
             : text.AsSpan(0, exponentStart);
 
         var isZero = !mantissa.ContainsAnyInRange('1', '9');
-        if (decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var decimalValue) && (decimalValue != 0 || isZero))
+        if (decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var decimalValue)
+            && (decimalValue != 0 || isZero))
+        {
             return decimalValue;
+        }
 
-        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var doubleValue) && double.IsFinite(doubleValue))
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var doubleValue)
+            && double.IsFinite(doubleValue))
+        {
             return doubleValue;
+        }
 
         return text.Truncate(maxLength);
     }

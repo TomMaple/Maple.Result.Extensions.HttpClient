@@ -74,8 +74,11 @@ internal readonly struct RetryAfterHeader
     private static DateTimeOffset GetReceivedAt(HttpResponseMessage response, MapleResultHttpClientOptions options)
     {
         var request = response.RequestMessage;
-        if (request is not null && request.Options.TryGetValue(MapleResultHttpHandler.ReceivedAtKey, out var receivedAt))
+        if (request is not null
+            && request.Options.TryGetValue(MapleResultHttpHandler.ReceivedAtKey, out var receivedAt))
+        {
             return receivedAt;
+        }
 
         var timeProvider = options.TimeProvider ?? TimeProvider.System;
 

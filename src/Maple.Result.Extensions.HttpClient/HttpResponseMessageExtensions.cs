@@ -528,7 +528,8 @@ public static class HttpResponseMessageExtensions
     /// </summary>
     private static bool ReadsRawText<T>(HttpContent content)
     {
-        return typeof(T) == typeof(string) && HttpContentReader.IsText(content);
+        return typeof(T) == typeof(string)
+               && HttpContentReader.IsText(content);
     }
 
     private static async Task<Result<T>> ReadValueAsync<T>(HttpResponseMessage response, MapleResultHttpClientOptions options,
@@ -546,7 +547,8 @@ public static class HttpResponseMessageExtensions
             else if (ReadsRawText<T>(content))
             {
                 // The body of a success has no limit of this package yet (#102).
-                var text = (await HttpContentReader.ReadTextAsync(content, null, cancellationToken).ConfigureAwait(false)).Text;
+                var contentText = await HttpContentReader.ReadTextAsync(content, null, cancellationToken).ConfigureAwait(false);
+                var text = contentText.Text;
                 if (text.Length > 0)
                 {
                     // T is string here (see ReadsRawText); the compiler accepts the conversion only by way of object.

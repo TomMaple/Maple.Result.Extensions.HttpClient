@@ -175,8 +175,11 @@ options.MetadataFromBody.Add("balance", "accounts");
 options.MetadataFromBody.Add(name => name.StartsWith("x-", StringComparison.Ordinal));
 
 var result = await response.ToResultAsync(options, cancellationToken);
-if (result.TryGetError(out var error) && error.TryGetMetadata<int>("balance", out var balance))
+if (result.TryGetError(out var error)
+    && error.TryGetMetadata<int>("balance", out var balance))
+{
     Console.WriteLine($"The balance is {balance}.");
+}
 ```
 
 | Rule | What it means |
@@ -276,7 +279,8 @@ var options = new MapleResultHttpClientOptions
 var isIdempotent = error.TryGetMetadata<string>("httpMethod", out var method)
                    && method is "GET" or "HEAD" or "OPTIONS" or "TRACE" or "PUT" or "DELETE";
 
-if (error.IsRetryable() && isIdempotent)
+if (error.IsRetryable()
+    && isIdempotent)
 {
     // repeat the request
 }

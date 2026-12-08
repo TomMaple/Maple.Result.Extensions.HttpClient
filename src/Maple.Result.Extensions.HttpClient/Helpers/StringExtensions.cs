@@ -43,8 +43,11 @@ internal static class StringExtensions
                 if (char.IsHighSurrogate(text[length - 1]))
                     length--;
 
-                while (length > 0 && char.IsWhiteSpace(text[length - 1]))
+                while (length > 0
+                       && char.IsWhiteSpace(text[length - 1]))
+                {
                     length--;
+                }
 
                 return text[..length];
             }

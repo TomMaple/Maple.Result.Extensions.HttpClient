@@ -56,7 +56,8 @@ internal static class ErrorKeyConverter
         for (var i = 0; i < segments.Count; i++)
         {
             var segment = segments[i];
-            pointerSegments[i] = segment is string name && namingPolicy is not null
+            pointerSegments[i] = segment is string name
+                                 && namingPolicy is not null
                 ? namingPolicy.ConvertName(name)
                 : segment;
         }
@@ -82,7 +83,8 @@ internal static class ErrorKeyConverter
     private static int ReadBracketSegment(string key, int start, List<object> segments)
     {
         var contentStart = start + 1;
-        if (contentStart < key.Length && key[contentStart] == Quote)
+        if (contentStart < key.Length
+            && key[contentStart] == Quote)
         {
             var nameStart = contentStart + 1;
             var nameEnd = key.IndexOf(QuotedNameEnd, nameStart, StringComparison.Ordinal);
@@ -119,16 +121,24 @@ internal static class ErrorKeyConverter
         if (key.StartsWith(Root))
         {
             position = 1;
-            if (position < key.Length && key[position] is not (Separator or IndexStart))
+            if (position < key.Length
+                && key[position] is not (Separator or IndexStart))
+            {
                 return null;
+            }
         }
         else
         {
             var nameEnd = FindNameEnd(key, 0);
             if (nameEnd > 0)
+            {
                 segments.Add(key[..nameEnd]);
-            else if (key.Length > 0 && key[0] == Separator)
+            }
+            else if (key.Length > 0
+                     && key[0] == Separator)
+            {
                 return null;
+            }
 
             position = nameEnd;
         }

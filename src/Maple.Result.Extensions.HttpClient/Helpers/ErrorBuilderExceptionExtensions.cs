@@ -38,8 +38,11 @@ internal static class ErrorBuilderExceptionExtensions
             builder.WithMetadata(HttpErrorMetadataKeys.ExceptionType, exceptionTypeName);
 
             var message = exception.Message;
-            if (!includeExceptionMessage || string.IsNullOrWhiteSpace(message))
+            if (!includeExceptionMessage
+                || string.IsNullOrWhiteSpace(message))
+            {
                 return builder;
+            }
 
             return builder.WithMetadata(HttpErrorMetadataKeys.ExceptionMessage, message);
         }

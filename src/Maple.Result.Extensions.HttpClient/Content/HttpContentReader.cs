@@ -55,7 +55,8 @@ internal static class HttpContentReader
     internal static bool IsText(HttpContent content)
     {
         var mediaType = content.Headers.ContentType?.MediaType;
-        return mediaType is not null && mediaType.StartsWith(TextMediaTypePrefix, StringComparison.OrdinalIgnoreCase);
+        return mediaType is not null
+               && mediaType.StartsWith(TextMediaTypePrefix, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -157,7 +158,10 @@ internal static class HttpContentReader
             ? null
             : FindEncoding(charSet);
 
-        var encoding = charSetEncoding ?? FindByteOrderMarkEncoding(bytes) ?? Encoding.UTF8;
+        var encoding = charSetEncoding
+                       ?? FindByteOrderMarkEncoding(bytes)
+                       ?? Encoding.UTF8;
+
         if (bytes.StartsWith(encoding.Preamble))
             bytes = bytes[encoding.Preamble.Length..];
 
@@ -214,7 +218,9 @@ internal static class HttpContentReader
             return null;
 
         // As HttpContent does: at most one pair of quotes is removed.
-        var isQuoted = charSet.Length > 2 && charSet[0] == '"' && charSet[^1] == '"';
+        var isQuoted = charSet.Length > 2
+                       && charSet[0] == '"'
+                       && charSet[^1] == '"';
 
         return isQuoted
             ? charSet[1..^1]
@@ -232,8 +238,11 @@ internal static class HttpContentReader
 
         // JSON is UTF-8 unless stated otherwise (RFC 8259, section 8.1), so an unknown character set is read as UTF-8 too.
         var encoding = FindEncoding(charSet);
-        if (encoding is null || encoding.CodePage == Encoding.UTF8.CodePage)
+        if (encoding is null
+            || encoding.CodePage == Encoding.UTF8.CodePage)
+        {
             return stream;
+        }
 
         return Encoding.CreateTranscodingStream(stream, encoding, Encoding.UTF8);
     }

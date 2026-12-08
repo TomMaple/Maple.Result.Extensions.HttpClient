@@ -121,8 +121,11 @@ public static class HttpClientErrors
         /// </summary>
         private static string GetDetail(JsonException exception)
         {
-            if (exception.LineNumber is not { } lineNumber || exception.BytePositionInLine is not { } bytePositionInLine)
+            if (exception.LineNumber is not { } lineNumber
+                || exception.BytePositionInLine is not { } bytePositionInLine)
+            {
                 return InvalidJsonDetail;
+            }
 
             var line = lineNumber + 1;
             var byteInLine = bytePositionInLine + 1;

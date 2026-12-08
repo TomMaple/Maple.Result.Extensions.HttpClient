@@ -207,7 +207,8 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
 
     private static void ValidateHeaderName(string? headerName, string parameterName)
     {
-        if (string.IsNullOrEmpty(headerName) || headerName.AsSpan().ContainsAnyExcept(FieldNameCharacters))
+        if (string.IsNullOrEmpty(headerName)
+            || headerName.AsSpan().ContainsAnyExcept(FieldNameCharacters))
         {
             throw new ArgumentException(
                 $"‘{headerName}’ is not the name of a header. A name is a token (RFC 9110, section 5.1), e.g., ‘X-Request-ID’: "
@@ -226,7 +227,8 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
 
     private void ValidateKey(string key)
     {
-        if (char.IsWhiteSpace(key[0]) || char.IsWhiteSpace(key[^1]))
+        if (char.IsWhiteSpace(key[0])
+            || char.IsWhiteSpace(key[^1]))
         {
             throw new ArgumentException(
                 $"The metadata key ‘{key}’ starts or ends with white space. A key is not trimmed; remove the white space.",

@@ -37,8 +37,11 @@ internal sealed class ProblemDetailsErrorMapper : ErrorMapper
     {
         var builder = CreateDefaultBuilder(context);
         // A part of a body is not the body: one that was cut is not read.
-        if (!context.IsContentTruncated && ProblemDetailsReader.CanRead(context.Response.Content, context.Content))
+        if (!context.IsContentTruncated
+            && ProblemDetailsReader.CanRead(context.Response.Content, context.Content))
+        {
             ProblemDetailsReader.Read(context.Content, builder, context.RequestUri, context.StatusCode, options);
+        }
 
         return builder;
     }

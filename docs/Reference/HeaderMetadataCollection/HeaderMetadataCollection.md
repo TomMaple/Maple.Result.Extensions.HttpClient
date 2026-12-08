@@ -41,8 +41,11 @@ options.MetadataFromHeaders.Add("requestId", "X-Request-ID", "Request-Id");
 options.MetadataFromHeaders.Add("correlationId", "X-Correlation-ID", "Correlation-ID");
 
 var result = await response.ToResultAsync<Order>(options, cancellationToken);
-if (result.TryGetError(out var error) && error.TryGetMetadata<string>("requestId", out var requestId))
+if (result.TryGetError(out var error)
+    && error.TryGetMetadata<string>("requestId", out var requestId))
+{
     Console.WriteLine($"The request {requestId} failed.");
+}
 ```
 
 ```csharp

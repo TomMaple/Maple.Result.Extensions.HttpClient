@@ -476,7 +476,8 @@ public static class HttpResponseMessageExtensions
     ///     Creates the context of the response. A success status code never reaches the status map: the errors of such a response are
     ///     about its content.
     /// </summary>
-    private static HttpErrorContext CreateContext(HttpResponseMessage response, MapleResultHttpClientOptions options, string content)
+    private static HttpErrorContext CreateContext(HttpResponseMessage response, MapleResultHttpClientOptions options, string content,
+        bool isContentTruncated)
     {
         var statusCode = response.StatusCode;
         var defaultCategory = response.IsSuccessStatusCode
@@ -485,7 +486,7 @@ public static class HttpResponseMessageExtensions
 
         var defaultTitle = HttpStatusPhrases.Get(statusCode);
 
-        return new HttpErrorContext(response, content, defaultCategory, defaultTitle);
+        return new HttpErrorContext(response, content, isContentTruncated, defaultCategory, defaultTitle);
     }
 
     /// <summary>
@@ -503,20 +504,20 @@ public static class HttpResponseMessageExtensions
         // Before the content: a delay counts from the moment the response was received, not from when its body has been read.
         var retryAfter = RetryAfterHeader.Read(response, options);
 
-        string content;
+        ContentText content;
         try
         {
-            content = await HttpContentReader.ReadTextAsync(response.Content, cancellationToken).ConfigureAwait(false);
+            content = await HttpContentReader.ReadTextAsync(response.Content, options.MaxErrorContentSize, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (IsReadFailure(exception))
         {
-            var failureContext = CreateContext(response, options, string.Empty);
+            var failureContext = CreateContext(response, options, string.Empty, false);
             var failureBuilder = HttpClientErrors.UnreadableContent.Create(exception, options.IncludeExceptionMessage);
 
             return BuildError(failureBuilder, failureContext, options, retryAfter);
         }
 
-        var context = CreateContext(response, options, content);
+        var context = CreateContext(response, options, content.Text, content.IsTruncated);
         var builder = errorMapper.CreateBuilder(context, options);
 
         return BuildError(builder, context, options, retryAfter);
@@ -544,7 +545,8 @@ public static class HttpResponseMessageExtensions
             }
             else if (ReadsRawText<T>(content))
             {
-                var text = await HttpContentReader.ReadTextAsync(content, cancellationToken).ConfigureAwait(false);
+                // The body of a success has no limit of this package yet (#102).
+                var text = (await HttpContentReader.ReadTextAsync(content, null, cancellationToken).ConfigureAwait(false)).Text;
                 if (text.Length > 0)
                 {
                     // T is string here (see ReadsRawText); the compiler accepts the conversion only by way of object.
@@ -576,7 +578,7 @@ public static class HttpResponseMessageExtensions
         }
 
         // A success status code has no retry hint: Retry-After times a retry only on error status codes.
-        var context = CreateContext(response, options, string.Empty);
+        var context = CreateContext(response, options, string.Empty, false);
         var error = BuildError(errorBuilder, context, options, null);
 
         return Result<T>.FromError(error);

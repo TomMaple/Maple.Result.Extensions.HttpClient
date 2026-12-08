@@ -8,7 +8,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-using Maple.Results.Extensions.HttpClient.Content;
 using System;
 
 namespace Maple.Results.Extensions.HttpClient.Mappers;
@@ -42,7 +41,7 @@ internal sealed class FunctionErrorMapper<TError> : ErrorMapper
     /// <exception cref="NotSupportedException">If the options have no metadata of <typeparamref name="TError" />.</exception>
     internal override ErrorBuilder CreateBuilder(HttpErrorContext context, MapleResultHttpClientOptions options)
     {
-        var body = JsonReader.ReadOrDefault<TError>(context.Content, options.JsonSerializerOptions);
+        var body = ReadBody<TError>(context, options);
         var error = _mapError(body, context);
         if (error is null)
             throw new InvalidOperationException($"The function ‘{FunctionName}’ returned null.");

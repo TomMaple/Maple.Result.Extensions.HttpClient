@@ -28,10 +28,11 @@ public sealed class HttpErrorContext
     /// <summary>
     ///     Initializes a new instance of the <see cref="HttpErrorContext" /> class.
     /// </summary>
-    internal HttpErrorContext(HttpResponseMessage response, string content, ErrorCategory defaultCategory, string defaultTitle)
+    internal HttpErrorContext(HttpResponseMessage response, string content, bool isContentTruncated, ErrorCategory defaultCategory, string defaultTitle)
     {
         Response = response;
         Content = content;
+        IsContentTruncated = isContentTruncated;
         DefaultCategory = defaultCategory;
         DefaultTitle = defaultTitle;
     }
@@ -42,10 +43,16 @@ public sealed class HttpErrorContext
     ///     Gets the body of an error response as text, read once.
     /// </summary>
     /// <remarks>
-    ///     It is the raw text, also when it could not be read as the type of the error body. It is empty when the response has no body,
-    ///     when reading it failed (<see cref="HttpClientErrors.UnreadableContent" />), and for a response with a success status code,
-    ///     whose content is not read as text (<see cref="HttpClientErrors.InvalidSuccessContent" />). Use this text instead of reading
-    ///     the content of the <see cref="Response" /> again.
+    ///     <para>
+    ///         It is the raw text, also when it could not be read as the type of the error body. It is empty when the response has no
+    ///         body, when reading it failed (<see cref="HttpClientErrors.UnreadableContent" />), and for a response with a success status
+    ///         code, whose content is not read as text (<see cref="HttpClientErrors.InvalidSuccessContent" />). Use this text instead of
+    ///         reading the content of the <see cref="Response" /> again.
+    ///     </para>
+    ///     <para>
+    ///         A body over <see cref="MapleResultHttpClientOptions.MaxErrorContentSize" /> is read only up to that size: this is then its
+    ///         start, without a character that the limit splits, and <see cref="IsContentTruncated" /> is <see langword="true" />.
+    ///     </para>
     /// </remarks>
     public string Content { get; }
 
@@ -68,6 +75,16 @@ public sealed class HttpErrorContext
     ///     and HTTP/3 have none, and a server can send any text. A status code that is not registered has “Unknown Error”.
     /// </remarks>
     public string DefaultTitle { get; }
+
+    /// <summary>
+    ///     Gets a value indicating whether the body is longer than <see cref="MapleResultHttpClientOptions.MaxErrorContentSize" />, so that
+    ///     <see cref="Content" /> is only its start.
+    /// </summary>
+    /// <remarks>
+    ///     A body that was cut is not parsed: the error is the one of the status code, as for a response without a body, and a
+    ///     <c>mapError</c> function gets <see langword="null" /> (or the default value) for the body. Its headers are still read.
+    /// </remarks>
+    public bool IsContentTruncated { get; }
 
     /// <summary>
     ///     Gets the <i>URI</i> of the request of the response, or <see langword="null" /> when the response has no request or the request

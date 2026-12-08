@@ -39,6 +39,8 @@ public sealed class MapleResultHttpClientOptions
 {
     #region consts
 
+    private const int DefaultMaxErrorContentSize = 1024 * 1024;
+
     private const int DefaultMaxErrorTextLength = 2048;
 
     private const int DefaultMaxHeaderMetadataLength = 1024;
@@ -205,6 +207,45 @@ public sealed class MapleResultHttpClientOptions
             field = value;
         }
     }
+
+    /// <summary>
+    ///     Gets or sets the greatest size of the body of an error that is read, in bytes; a longer body is not parsed.
+    /// </summary>
+    /// <value>The size, or <see langword="null" /> for no limit; the default is 1 048 576 (1 MiB).</value>
+    /// <remarks>
+    ///     <para>
+    ///         The body of another service is not trusted, and a proxy can answer with a large error page. The read stops one byte after
+    ///         the limit: a longer body gives the error of the status code alone, as a response without a body does, and
+    ///         <see cref="HttpErrorContext.IsContentTruncated" /> is <see langword="true" />. The headers are still read (the retry hint,
+    ///         <see cref="MetadataFromHeaders" />), <see cref="ConfigureError" /> runs, and a <c>mapError</c> function gets
+    ///         <see langword="null" /> for the body. <see cref="HttpErrorContext.Content" /> holds the start of the body.
+    ///     </para>
+    ///     <para>
+    ///         The bytes are counted as the stream of the content gives them: after a decompression of the handler, before the decoding of
+    ///         the character set. <c>Content-Length</c> is not used. It does not apply to the body of a success.
+    ///     </para>
+    ///     <para>
+    ///         By default (<see cref="System.Net.Http.HttpCompletionOption.ResponseContentRead" />), <see cref="System.Net.Http.HttpClient" />
+    ///         has buffered the whole body before it is mapped, up to its own limit for every body,
+    ///         <see cref="System.Net.Http.HttpClient.MaxResponseContentBufferSize" />: this limit then keeps the text and what is read from
+    ///         it small. With <see cref="System.Net.Http.HttpCompletionOption.ResponseHeadersRead" />, it stops the read itself.
+    ///     </para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">If the value is zero or negative.</exception>
+    /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
+    public int? MaxErrorContentSize
+    {
+        get;
+        set
+        {
+            if (value is { } size)
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size, nameof(value));
+
+            EnsureMutable();
+
+            field = value;
+        }
+    } = DefaultMaxErrorContentSize;
 
     /// <summary>
     ///     Gets or sets the greatest length of a text that is read from the body of an error, in characters (<see cref="char" /> values);
@@ -445,6 +486,7 @@ public sealed class MapleResultHttpClientOptions
             IncludeExceptionMessage = IncludeExceptionMessage,
             JsonSerializerOptions = JsonSerializerOptions,
             MapStatus = MapStatus,
+            MaxErrorContentSize = MaxErrorContentSize,
             MaxErrorTextLength = MaxErrorTextLength,
             MaxHeaderMetadataLength = MaxHeaderMetadataLength,
             TimeProvider = TimeProvider

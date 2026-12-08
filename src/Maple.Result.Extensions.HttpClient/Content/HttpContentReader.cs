@@ -23,17 +23,22 @@ namespace Maple.Results.Extensions.HttpClient.Content;
 ///     Reads the content of a response as text or as <i>JSON</i>, in the character set that its <c>Content-Type</c> header names.
 /// </summary>
 /// <remarks>
-///     A character set that the runtime does not know (e.g., <c>windows-1252</c> without its provider, or the misspelt <c>utf8</c>) is
-///     read as UTF-8. <see cref="HttpContent.ReadAsStringAsync(CancellationToken)" /> throws an <see cref="InvalidOperationException" />
-///     for it, which would turn the error page of a proxy into an exception.
+///     A character set that the runtime does not know (e.g., <c>windows-1252</c> without its provider, or the misspelt <c>utf8</c>) counts
+///     as none: the text is read in the encoding of a byte order mark, else as UTF-8. <see cref="HttpContent.ReadAsStringAsync(CancellationToken)" />
+///     throws an <see cref="InvalidOperationException" /> for it, which would turn the error page of a proxy into an exception.
 /// </remarks>
 internal static class HttpContentReader
 {
     #region consts
 
+    private const int InitialBufferSize = 16 * 1024;
+
     private const string TextMediaTypePrefix = "text/";
 
     #endregion
+
+    // The order of FindByteOrderMarkEncoding: the mark of UTF-32 little endian starts with that of UTF-16 little endian.
+    private static readonly Encoding[] ByteOrderMarkEncodings = [Encoding.UTF8, Encoding.UTF32, Encoding.Unicode, Encoding.BigEndianUnicode];
 
     /// <summary>
     ///     Whether the content is known to be empty without reading it: its length is zero.
@@ -70,30 +75,97 @@ internal static class HttpContentReader
     }
 
     /// <summary>
-    ///     Reads the content as text; an empty text when there is no content.
+    ///     Reads the content as text, at most <paramref name="maxSize" /> bytes of it; an empty text when there is no content.
     /// </summary>
-    internal static async Task<string> ReadTextAsync(HttpContent content, CancellationToken cancellationToken)
+    /// <remarks>
+    ///     <para>
+    ///         The bytes are counted as the stream of the content gives them (after a decompression of the handler), before they are
+    ///         decoded. One byte more than the limit says whether the content is longer; the text of a longer content is its start, cut
+    ///         before a character that the limit splits. <c>Content-Length</c> is not used: it can be missing or wrong.
+    ///     </para>
+    ///     <para>
+    ///         The text is decoded as <see cref="HttpContent.ReadAsStringAsync(CancellationToken)" /> decodes it: in the character set
+    ///         that <c>Content-Type</c> names, else in the one of a byte order mark, else in UTF-8, and without the byte order mark. A
+    ///         character set that the runtime does not know counts as none. A stream that can seek (the one of a buffered content) is
+    ///         put back where it was, so that the content can be read again.
+    ///     </para>
+    /// </remarks>
+    /// <param name="content">The content.</param>
+    /// <param name="maxSize">The greatest number of bytes that are read, or <see langword="null" /> for no limit.</param>
+    /// <param name="cancellationToken">The token that cancels the read.</param>
+    internal static async Task<ContentText> ReadTextAsync(HttpContent content, int? maxSize, CancellationToken cancellationToken)
     {
-        var charSet = GetCharSet(content);
-        var hasUnknownCharSet = charSet is not null && FindEncoding(charSet) is null;
-        if (!hasUnknownCharSet)
-            return await content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        var position = stream.CanSeek ? stream.Position : 0;
 
-        var bytes = await content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        // One byte more than the limit says whether the content is longer; without a limit, the largest array is the limit.
+        var readLimit = maxSize is { } size ? Math.Min(size + 1L, Array.MaxLength) : Array.MaxLength;
+        var buffer = new byte[Math.Min(readLimit, InitialBufferSize)];
+        var count = 0;
 
-        return DecodeUtf8(bytes);
+        try
+        {
+            while (count < readLimit)
+            {
+                if (count == buffer.Length)
+                    Array.Resize(ref buffer, (int)Math.Min(buffer.Length * 2L, readLimit));
+
+                var read = await stream.ReadAsync(buffer.AsMemory(count), cancellationToken).ConfigureAwait(false);
+                if (read == 0)
+                    break;
+
+                count += read;
+            }
+        }
+        finally
+        {
+            if (stream.CanSeek)
+                stream.Position = position;
+        }
+
+        var isTruncated = count > maxSize;
+        var bytes = buffer.AsSpan(0, isTruncated ? count - 1 : count);
+
+        return new ContentText(Decode(bytes, content, isTruncated), isTruncated);
     }
 
     #region helper methods
 
-    private static string DecodeUtf8(byte[] bytes)
+    /// <summary>
+    ///     Decodes the bytes in the encoding of the content, without its byte order mark; the bytes of a character that a cut split
+    ///     (<paramref name="isTruncated" />) are left out.
+    /// </summary>
+    private static string Decode(ReadOnlySpan<byte> bytes, HttpContent content, bool isTruncated)
     {
-        var text = bytes.AsSpan();
-        var byteOrderMark = Encoding.UTF8.Preamble;
-        if (text.StartsWith(byteOrderMark))
-            text = text[byteOrderMark.Length..];
+        var charSet = GetCharSet(content);
+        var encoding = (charSet is null ? null : FindEncoding(charSet)) ?? FindByteOrderMarkEncoding(bytes) ?? Encoding.UTF8;
+        if (bytes.StartsWith(encoding.Preamble))
+            bytes = bytes[encoding.Preamble.Length..];
 
-        return Encoding.UTF8.GetString(text);
+        // A decoder that is not flushed keeps the start of a character that is not complete, instead of a U+FFFD for it.
+        var decoder = encoding.GetDecoder();
+        var chars = new char[decoder.GetCharCount(bytes, !isTruncated)];
+        var length = decoder.GetChars(bytes, chars, !isTruncated);
+
+        return new string(chars, 0, length);
+    }
+
+    /// <summary>
+    ///     Returns the encoding of the byte order mark that the bytes start with, or <see langword="null" /> when they start with none.
+    /// </summary>
+    /// <remarks>
+    ///     The same marks as <see cref="HttpContent.ReadAsStringAsync(CancellationToken)" />: UTF-8, UTF-32 little endian, and UTF-16 in
+    ///     both orders. UTF-32 is checked before UTF-16, as its mark starts with that of UTF-16 little endian.
+    /// </remarks>
+    private static Encoding? FindByteOrderMarkEncoding(ReadOnlySpan<byte> bytes)
+    {
+        foreach (var encoding in ByteOrderMarkEncodings)
+        {
+            if (bytes.StartsWith(encoding.Preamble))
+                return encoding;
+        }
+
+        return null;
     }
 
     /// <summary>

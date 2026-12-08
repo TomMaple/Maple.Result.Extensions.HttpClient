@@ -55,8 +55,7 @@ internal static class HttpContentReader
     internal static bool IsText(HttpContent content)
     {
         var mediaType = content.Headers.ContentType?.MediaType;
-        return mediaType is not null
-               && mediaType.StartsWith(TextMediaTypePrefix, StringComparison.OrdinalIgnoreCase);
+        return mediaType?.StartsWith(TextMediaTypePrefix, StringComparison.OrdinalIgnoreCase) == true;
     }
 
     /// <summary>

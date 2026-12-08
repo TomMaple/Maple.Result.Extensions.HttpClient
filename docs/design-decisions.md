@@ -108,6 +108,16 @@ Every text of an error body that becomes part of the error (the `title`, the `de
 
 The texts that a `mapError` function or `ConfigureError` sets are not cut either: the function owns them. [Long texts](guides/custom-error-bodies.md#long-texts) shows a helper that cuts a text of the body, and the examples use it. The core decided the same for the *URI*s: [no maximum length in `ErrorUri`](https://github.com/TomMaple/Maple.Result/blob/main/docs/design-decisions.md#no-maximum-length-in-erroruri).
 
+### The body of an error is limited by default, the body of a success is not
+The body of an error is read up to `MaxErrorContentSize`, 1 MiB by default. It is read for a few short texts, and a proxy with a large HTML page is the common case of a large one. A limit that came after the release would change what an existing call returns, so it is there from 3.0. The body of a success has no limit by default: its size is a matter of the caller, who knows the size of a `T` ([#102](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/102)).
+
+* **A body over the limit is not parsed.** The error is the one of the status code, and `HttpErrorContext.Content` keeps the start of the body for a log. Cutting the text and then parsing it would make a valid problem document over the limit never parse, and a part of a body is not the body.
+* **Bytes, counted while reading.** `Content-Length` can be missing (a chunked body) or describe the encoded body, which a handler removes with the encoding when it decompresses.
+* **The limit of `HttpClient` is not enough.** `MaxResponseContentBufferSize` (2 GB by default) is one limit for every body, it does not apply with `HttpCompletionOption.ResponseHeadersRead`, and a body over it fails the request before there is a response, so the error of the status code is lost. `ToResultAsync` cannot read it either: it has the response, not the client. The guides name it as the limit of the whole body ([The limit of HttpClient](guides/mapping-responses.md#the-limit-of-httpclient)).
+* **No limits inside the body.** The size bounds the depth and the number of items and members; `MaxErrorTextLength` cuts each text.
+
+Sondor.Http has the same rule (`MaxErrorBodyBytes`, 64 KiB, a cut body is not parsed); 1 MiB leaves room for a long list of validation errors.
+
 ### A body of another service never throws
 A member that is missing, invalid or of the wrong type leaves that part of the error as the status code gives it; a body that is not *JSON* (e.g., the HTML page of a proxy) is not parsed. The error is built with the validating `ErrorBuilder` of the core, and what the core rejects is dropped, so the error that comes out is always valid.
 

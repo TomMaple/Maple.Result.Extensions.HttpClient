@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L231" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L272" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Gets or sets the greatest length of a text that is read from the body of an error, in characters (`char` values); a longer text is cut.
 
@@ -35,5 +35,6 @@ var options = new MapleResultHttpClientOptions { MaxErrorTextLength = null };
 
 ## See Also
 * [MapleResultHttpClientOptions](MapleResultHttpClientOptions.md)
+* [MaxErrorContentSize](MapleResultHttpClientOptions_MaxErrorContentSize.md)
 * [MaxHeaderMetadataLength](MapleResultHttpClientOptions_MaxHeaderMetadataLength.md)
 * [The length of a text](../../guides/mapping-responses.md#the-length-of-a-text)

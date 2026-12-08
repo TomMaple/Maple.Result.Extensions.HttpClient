@@ -71,6 +71,7 @@
     <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_Content.md" />
     <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_DefaultCategory.md" />
     <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_DefaultTitle.md" />
+    <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_IsContentTruncated.md" />
     <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_RequestUri.md" />
     <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_Response.md" />
     <File Path="docs/Reference/HttpErrorContext/HttpErrorContext_StatusCode.md" />
@@ -97,6 +98,7 @@
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_JsonSerializerOptions.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MakeReadOnly.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md" />
+    <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorContentSize.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorTextLength.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxHeaderMetadataLength.md" />
     <File Path="docs/Reference/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MetadataFromBody.md" />

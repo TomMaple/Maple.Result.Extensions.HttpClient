@@ -130,11 +130,7 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
         // Arrange
         var body = new string('é', 200);
         bool? isContentTruncated = null;
-        var options = new MapleResultHttpClientOptions
-        {
-            MaxErrorContentSize = 300,
-            ConfigureError = (context, _) => isContentTruncated = context.IsContentTruncated
-        };
+        var options = new MapleResultHttpClientOptions { MaxErrorContentSize = 300, ConfigureError = (context, _) => isContentTruncated = context.IsContentTruncated };
         using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, body, "text/plain; charset=utf-8");
 
         // Act
@@ -228,7 +224,10 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
         var options = new MapleResultHttpClientOptions
         {
             MaxErrorContentSize = 16,
-            ConfigureError = (context, builder) => builder.WithDetail(context.IsContentTruncated ? "The body was cut." : "The body was read.")
+            ConfigureError = (context, builder) => builder.WithDetail(
+                context.IsContentTruncated
+                    ? "The body was cut."
+                    : "The body was read.")
         };
         using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, new string('x', 17), "text/html");
 
@@ -298,8 +297,7 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
     {
         // Arrange
         var options = new MapleResultHttpClientOptions { MaxErrorContentSize = 256 };
-        using var httpClient = new System.Net.Http.HttpClient(
-            new StaticResponseHandler(() => ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, PadTo(ProblemDetails, 257))));
+        using var httpClient = new System.Net.Http.HttpClient(new StaticResponseHandler(() => ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, PadTo(ProblemDetails, 257))));
 
         // Act
         var result = await httpClient.GetAsync(new Uri("https://example.com/orders/1"), CancellationToken).ToResultAsync(options, CancellationToken);
@@ -327,11 +325,7 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
         var encoding = Encoding.GetEncoding(charSet);
         var bytes = encoding.GetBytes("abc" + character);
         string? content = null;
-        var options = new MapleResultHttpClientOptions
-        {
-            MaxErrorContentSize = bytes.Length - 1,
-            ConfigureError = (context, _) => content = context.Content
-        };
+        var options = new MapleResultHttpClientOptions { MaxErrorContentSize = bytes.Length - 1, ConfigureError = (context, _) => content = context.Content };
         using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, bytes, $"text/plain; charset={charSet}");
 
         // Act
@@ -360,8 +354,14 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
     {
         // Arrange
         var encoding = Encoding.GetEncoding(charSet);
-        var text = charSet == "iso-8859-1" ? "Grüße, Zoë" : "Grüße, 世界 😀";
-        var bytes = hasByteOrderMark ? [.. encoding.Preamble, .. encoding.GetBytes(text)] : encoding.GetBytes(text);
+        var text = charSet == "iso-8859-1"
+            ? "Grüße, Zoë"
+            : "Grüße, 世界 😀";
+
+        var bytes = hasByteOrderMark
+            ? [.. encoding.Preamble, .. encoding.GetBytes(text)]
+            : encoding.GetBytes(text);
+
         string? content = null;
         var options = new MapleResultHttpClientOptions { ConfigureError = (context, _) => content = context.Content };
         using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, bytes, contentType);

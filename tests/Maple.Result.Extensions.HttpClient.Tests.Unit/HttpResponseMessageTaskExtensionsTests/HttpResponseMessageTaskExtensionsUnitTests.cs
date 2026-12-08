@@ -144,7 +144,11 @@ public class HttpResponseMessageTaskExtensionsUnitTests
         Func<Task<HttpResponseMessage>, Task> toResultAsync)
     {
         // Arrange
-        var response = CreateTrackedResponse(statusCode, statusCode == HttpStatusCode.OK ? OrderJson : ErrorJson);
+        var response = CreateTrackedResponse(
+            statusCode,
+            statusCode == HttpStatusCode.OK
+                ? OrderJson
+                : ErrorJson);
 
         // Act
         await toResultAsync(Task.FromResult<HttpResponseMessage>(response));

@@ -242,8 +242,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
     {
         // Arrange
         var options = new MapleResultHttpClientOptions { IncludeExceptionMessage = true };
-        var exception = new HttpRequestException(
-            HttpRequestError.ResponseEnded, "Error while copying content to a stream.", new IOException(ResponseEndedMessage));
+        var exception = new HttpRequestException(HttpRequestError.ResponseEnded, "Error while copying content to a stream.", new IOException(ResponseEndedMessage));
         using var content = new ThrowingHttpContent(exception);
         using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, content);
 

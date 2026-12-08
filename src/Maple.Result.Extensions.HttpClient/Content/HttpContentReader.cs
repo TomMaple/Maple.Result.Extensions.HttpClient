@@ -96,11 +96,17 @@ internal static class HttpContentReader
     internal static async Task<ContentText> ReadTextAsync(HttpContent content, int? maxSize, CancellationToken cancellationToken)
     {
         var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        var position = stream.CanSeek ? stream.Position : 0;
+        var position = stream.CanSeek
+            ? stream.Position
+            : 0;
 
         // One byte more than the limit says whether the content is longer; without a limit, the largest array is the limit.
-        var readLimit = maxSize is { } size ? Math.Min(size + 1L, Array.MaxLength) : Array.MaxLength;
-        var buffer = new byte[Math.Min(readLimit, InitialBufferSize)];
+        var readLimit = maxSize is { } size
+            ? Math.Min(size + 1L, Array.MaxLength)
+            : Array.MaxLength;
+
+        var initialSize = Math.Min(readLimit, InitialBufferSize);
+        var buffer = new byte[initialSize];
         var count = 0;
 
         try
@@ -108,9 +114,13 @@ internal static class HttpContentReader
             while (count < readLimit)
             {
                 if (count == buffer.Length)
-                    Array.Resize(ref buffer, (int)Math.Min(buffer.Length * 2L, readLimit));
+                {
+                    var grownSize = (int)Math.Min(buffer.Length * 2L, readLimit);
+                    Array.Resize(ref buffer, grownSize);
+                }
 
-                var read = await stream.ReadAsync(buffer.AsMemory(count), cancellationToken).ConfigureAwait(false);
+                var unfilled = buffer.AsMemory(count);
+                var read = await stream.ReadAsync(unfilled, cancellationToken).ConfigureAwait(false);
                 if (read == 0)
                     break;
 
@@ -124,9 +134,14 @@ internal static class HttpContentReader
         }
 
         var isTruncated = count > maxSize;
-        var bytes = buffer.AsSpan(0, isTruncated ? count - 1 : count);
+        var length = isTruncated
+            ? count - 1
+            : count;
 
-        return new ContentText(Decode(bytes, content, isTruncated), isTruncated);
+        var bytes = buffer.AsSpan(0, length);
+        var text = Decode(bytes, content, isTruncated);
+
+        return new ContentText(text, isTruncated);
     }
 
     #region helper methods
@@ -138,14 +153,20 @@ internal static class HttpContentReader
     private static string Decode(ReadOnlySpan<byte> bytes, HttpContent content, bool isTruncated)
     {
         var charSet = GetCharSet(content);
-        var encoding = (charSet is null ? null : FindEncoding(charSet)) ?? FindByteOrderMarkEncoding(bytes) ?? Encoding.UTF8;
+        var charSetEncoding = charSet is null
+            ? null
+            : FindEncoding(charSet);
+
+        var encoding = charSetEncoding ?? FindByteOrderMarkEncoding(bytes) ?? Encoding.UTF8;
         if (bytes.StartsWith(encoding.Preamble))
             bytes = bytes[encoding.Preamble.Length..];
 
         // A decoder that is not flushed keeps the start of a character that is not complete, instead of a U+FFFD for it.
+        var flush = !isTruncated;
         var decoder = encoding.GetDecoder();
-        var chars = new char[decoder.GetCharCount(bytes, !isTruncated)];
-        var length = decoder.GetChars(bytes, chars, !isTruncated);
+        var charCount = decoder.GetCharCount(bytes, flush);
+        var chars = new char[charCount];
+        var length = decoder.GetChars(bytes, chars, flush);
 
         return new string(chars, 0, length);
     }

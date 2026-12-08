@@ -26,13 +26,28 @@ public class HttpErrorContextUnitTests
         using var response = new HttpResponseMessage(HttpStatusCode.NotFound);
 
         // Act
-        var sut = new HttpErrorContext(response, Content, ErrorCategory.NotFound, DefaultTitle);
+        var sut = new HttpErrorContext(response, Content, false, ErrorCategory.NotFound, DefaultTitle);
 
         // Assert
         sut.Response.ShouldBeSameAs(response);
         sut.Content.ShouldBe(Content);
         sut.DefaultCategory.ShouldBe(ErrorCategory.NotFound);
         sut.DefaultTitle.ShouldBe(DefaultTitle);
+        sut.IsContentTruncated.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Ctor_TruncatedContent_IsContentTruncatedIsTrue()
+    {
+        // Arrange
+        using var response = new HttpResponseMessage(HttpStatusCode.NotFound);
+
+        // Act
+        var sut = new HttpErrorContext(response, Content[..8], true, ErrorCategory.NotFound, DefaultTitle);
+
+        // Assert
+        sut.Content.ShouldBe(Content[..8]);
+        sut.IsContentTruncated.ShouldBeTrue();
     }
 
     #endregion
@@ -47,7 +62,7 @@ public class HttpErrorContextUnitTests
         using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
         using var response = new HttpResponseMessage(HttpStatusCode.NotFound);
         response.RequestMessage = request;
-        var sut = new HttpErrorContext(response, Content, ErrorCategory.NotFound, DefaultTitle);
+        var sut = new HttpErrorContext(response, Content, false, ErrorCategory.NotFound, DefaultTitle);
 
         // Act
         var result = sut.RequestUri;
@@ -61,7 +76,7 @@ public class HttpErrorContextUnitTests
     {
         // Arrange
         using var response = new HttpResponseMessage(HttpStatusCode.NotFound);
-        var sut = new HttpErrorContext(response, Content, ErrorCategory.NotFound, DefaultTitle);
+        var sut = new HttpErrorContext(response, Content, false, ErrorCategory.NotFound, DefaultTitle);
 
         // Act
         var result = sut.RequestUri;
@@ -77,7 +92,7 @@ public class HttpErrorContextUnitTests
         using var request = new HttpRequestMessage();
         using var response = new HttpResponseMessage(HttpStatusCode.NotFound);
         response.RequestMessage = request;
-        var sut = new HttpErrorContext(response, Content, ErrorCategory.NotFound, DefaultTitle);
+        var sut = new HttpErrorContext(response, Content, false, ErrorCategory.NotFound, DefaultTitle);
 
         // Act
         var result = sut.RequestUri;
@@ -98,7 +113,7 @@ public class HttpErrorContextUnitTests
     {
         // Arrange
         using var response = new HttpResponseMessage(statusCode);
-        var sut = new HttpErrorContext(response, Content, ErrorCategory.Failure, DefaultTitle);
+        var sut = new HttpErrorContext(response, Content, false, ErrorCategory.Failure, DefaultTitle);
 
         // Act
         var result = sut.StatusCode;

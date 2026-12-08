@@ -116,8 +116,7 @@ The examples of these guides and of the reference use this helper:
 // which WithDetail and WithMetadata accept; for a title, keep the default when it is null.
 private static string? Truncate(string? text, int maxLength = 2048)
 {
-    if (text is not null
-        && text.Length > maxLength)
+    if (text?.Length > maxLength)
     {
         var length = char.IsHighSurrogate(text[maxLength - 1])
             ? maxLength - 1

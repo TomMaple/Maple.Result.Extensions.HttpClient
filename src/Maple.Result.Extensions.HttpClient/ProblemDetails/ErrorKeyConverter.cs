@@ -131,14 +131,9 @@ internal static class ErrorKeyConverter
         {
             var nameEnd = FindNameEnd(key, 0);
             if (nameEnd > 0)
-            {
                 segments.Add(key[..nameEnd]);
-            }
-            else if (key.Length > 0
-                     && key[0] == Separator)
-            {
+            else if (key is [Separator, ..])
                 return null;
-            }
 
             position = nameEnd;
         }

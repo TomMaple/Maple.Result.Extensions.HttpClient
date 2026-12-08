@@ -279,8 +279,7 @@ var options = new MapleResultHttpClientOptions
 var isIdempotent = error.TryGetMetadata<string>("httpMethod", out var method)
                    && method is "GET" or "HEAD" or "OPTIONS" or "TRACE" or "PUT" or "DELETE";
 
-if (error.IsRetryable()
-    && isIdempotent)
+if (error.IsRetryable() && isIdempotent)
 {
     // repeat the request
 }

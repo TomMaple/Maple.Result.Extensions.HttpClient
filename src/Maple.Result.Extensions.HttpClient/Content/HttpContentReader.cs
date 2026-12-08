@@ -218,9 +218,7 @@ internal static class HttpContentReader
             return null;
 
         // As HttpContent does: at most one pair of quotes is removed.
-        var isQuoted = charSet.Length > 2
-                       && charSet[0] == '"'
-                       && charSet[^1] == '"';
+        var isQuoted = charSet is ['"', _, .., '"'];
 
         return isQuoted
             ? charSet[1..^1]

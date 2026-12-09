@@ -66,7 +66,7 @@ services.AddHttpClient<OrdersClient>()
 A code outside 100–599 is read as `Critical`, not `Failure`: a client processes it as a 5xx (*RFC 9110*, section 15), and implementations use 600–999 for the errors of a library, not for an expected error. `MapStatus` can read it differently.
 
 ### Content of a successful response that is not a value is `Critical`
-A 2xx whose content is empty, the *JSON* value `null`, or not a `T` is the error `HttpClientErrors.InvalidSuccessContent` of the category `Critical`. The other service broke the contract of its API, or `T` is wrong: neither is an expected error (`Failure`) that the client of a service could fix. A service that passes the error on answers with a 500, not with a 422 that blames its own client. Recognise the error by its type, `HttpClientErrors.InvalidSuccessContent.Uri`.
+A 2xx whose content is empty, the *JSON* value `null`, or not a `T` is the error `HttpClientErrors.InvalidSuccessContent` of the category `Critical` (with [`ToResultOrDefaultAsync<T>`](#an-absent-value-is-asked-for-by-the-call), only content that is not a `T`). The other service broke the contract of its API, or `T` is wrong: neither is an expected error (`Failure`) that the client of a service could fix. A service that passes the error on answers with a 500, not with a 422 that blames its own client. Recognise the error by its type, `HttpClientErrors.InvalidSuccessContent.Uri`.
 
 ### The title is never the body or the reason phrase
 An error without a title of its own gets the phrase of its status code (e.g., “Not Found”), from a fixed table. The reason phrase of the response is not used, as HTTP/2 and HTTP/3 have none and a server can send any text. The body is not used either: a body that is not problem details can be a whole HTML page of a proxy, and the title is a short summary that is the same for every occurrence of a type (*RFC 9457*, section 3.1.3). The text of the body is in `HttpErrorContext.Content`.
@@ -142,6 +142,15 @@ The function gets `null`, and the raw text is in `HttpErrorContext.Content`, so 
 
 ### No enum names without quotes
 An enum is read as *JSON*: a number, or a name in quotes with `JsonStringEnumConverter`. 0.12 also read a bare name (`Shipped`), which is not *JSON*.
+
+### An absent value is asked for by the call
+`ToResultOrDefaultAsync<T>` reads a 204, a 205, a response without content and the *JSON* value `null` as a success with the default value of `T`, and returns a `Result<T?>` ([#53](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/53)). `ToResultAsync<T>` is unchanged: its successful result always has a value. See [An absent value](guides/mapping-responses.md#an-absent-value).
+
+* **A method of its own.** A parameter or an option cannot change the return type from `T` to `T?`, and a `Result<T?>` for `ToResultAsync<T>` would make every caller check for `null`, and turn a broken response of a service that always sends a value into a success. Of the libraries compared, CoreEx, Trellis.Http and Remora.Rest let the call ask for an absent value, never an option of a client.
+* **`Result<T?>`, not an optional type.** The core has none, and `Result<T>.FromValue` permits `null` for a nullable `T`.
+* **The default value, as LINQ.** `OrDefault` says what `FirstOrDefault` says: `<int>` gives `0`, and `<int?>` tells an absent value from a `0` that was sent. A name that promises `null` would be wrong for a value type.
+* **A 404 is an error.** A 404 of a proxy, of a wrong base address or of a route that does not exist would read as “none” for every request. An endpoint whose 404 means “none” is recognised by the caller, e.g., by its problem type, with `Else` of the core.
+* **A 204 and a 205 are absent by their status.** Neither has content (*RFC 9110*), so a body that a server sends all the same is not read; for `ToResultAsync<T>` they are `InvalidSuccessContent` with the detail of no content, as before.
 
 ## Options
 ### No global setting

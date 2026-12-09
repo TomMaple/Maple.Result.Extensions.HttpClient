@@ -80,10 +80,12 @@
   <Folder Name="/docs/Reference/HttpResponseMessageExtensions/">
     <File Path="docs/Reference/HttpResponseMessageExtensions/HttpResponseMessageExtensions.md" />
     <File Path="docs/Reference/HttpResponseMessageExtensions/HttpResponseMessageExtensions_ToResultAsync.md" />
+    <File Path="docs/Reference/HttpResponseMessageExtensions/HttpResponseMessageExtensions_ToResultOrDefaultAsync.md" />
   </Folder>
   <Folder Name="/docs/Reference/HttpResponseMessageTaskExtensions/">
     <File Path="docs/Reference/HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions.md" />
     <File Path="docs/Reference/HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions_ToResultAsync.md" />
+    <File Path="docs/Reference/HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions_ToResultOrDefaultAsync.md" />
   </Folder>
   <Folder Name="/docs/Reference/MapleResultHttpClientBuilderExtensions/">
     <File Path="docs/Reference/MapleResultHttpClientBuilderExtensions/MapleResultHttpClientBuilderExtensions.md" />

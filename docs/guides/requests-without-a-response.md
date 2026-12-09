@@ -16,7 +16,7 @@ How a request that fails before there is a response (no connection, a name that 
 * [In a browser](#in-a-browser)
 
 ## The call
-The six overloads of `ToResultAsync` exist for `Task<HttpResponseMessage>` too, with the same arguments:
+The six overloads of `ToResultAsync` and the three of `ToResultOrDefaultAsync` ([An absent value](mapping-responses.md#an-absent-value)) exist for `Task<HttpResponseMessage>` too, with the same arguments:
 
 ```csharp
 var result = await httpClient.GetAsync($"orders/{id}", cancellationToken)

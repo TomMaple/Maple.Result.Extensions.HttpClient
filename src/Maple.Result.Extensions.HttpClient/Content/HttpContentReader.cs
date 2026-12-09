@@ -10,6 +10,7 @@
 
 using System;
 using System.IO;
+using System.IO.Pipelines;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -59,18 +60,39 @@ internal static class HttpContentReader
     }
 
     /// <summary>
-    ///     Reads the content as <i>JSON</i> from its stream, which is disposed afterwards.
+    ///     Reads the content as <i>JSON</i> from its stream, which is disposed afterwards; a content without bytes is empty.
     /// </summary>
-    /// <returns>The value, or <see langword="null" /> for the <i>JSON</i> value <c>null</c>.</returns>
+    /// <remarks>
+    ///     That a streamed content (e.g., a chunked response) is empty is known only after it is read: the first bytes are looked at
+    ///     before the serializer reads them, so an empty content is told from one that is not <i>JSON</i>.
+    /// </remarks>
+    /// <returns>The value, which is <see langword="null" /> for the <i>JSON</i> value <c>null</c>, or that the content is empty.</returns>
     /// <exception cref="JsonException">If the content is not <i>JSON</i> or not a <typeparamref name="T" />.</exception>
-    internal static async Task<T?> ReadJsonAsync<T>(HttpContent content, JsonTypeInfo<T> jsonTypeInfo, CancellationToken cancellationToken)
+    internal static async Task<JsonContentValue<T>> ReadJsonAsync<T>(HttpContent content, JsonTypeInfo<T> jsonTypeInfo, CancellationToken cancellationToken)
     {
         var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         var utf8Stream = ToUtf8(stream, content);
 
-        await using (utf8Stream.ConfigureAwait(false))
+        // The reader disposes the stream when it is completed.
+        var reader = PipeReader.Create(utf8Stream);
+        try
         {
-            return await JsonSerializer.DeserializeAsync(utf8Stream, jsonTypeInfo, cancellationToken).ConfigureAwait(false);
+            var readResult = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+            var isEmpty = readResult.Buffer.IsEmpty
+                          && readResult.IsCompleted;
+
+            // Nothing is consumed: the serializer reads the same bytes.
+            reader.AdvanceTo(readResult.Buffer.Start);
+            if (isEmpty)
+                return new JsonContentValue<T>(default, true);
+
+            var value = await JsonSerializer.DeserializeAsync(reader, jsonTypeInfo, cancellationToken).ConfigureAwait(false);
+
+            return new JsonContentValue<T>(value, false);
+        }
+        finally
+        {
+            await reader.CompleteAsync().ConfigureAwait(false);
         }
     }
 

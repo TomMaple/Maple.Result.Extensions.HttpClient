@@ -60,6 +60,11 @@ public static class HttpClientErrors
     ///         <see cref="HttpErrorMetadataKeys.ExceptionMessage" /> only with
     ///         <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
     ///     </para>
+    ///     <para>
+    ///         A <c>ToResultAsync&lt;T&gt;</c> method returns it for a response without content and for the <i>JSON</i> value
+    ///         <c>null</c> too, as a successful result always has a value. A <c>ToResultOrDefaultAsync&lt;T&gt;</c> method reads those as a
+    ///         success with the default value of <c>T</c>, and returns it only for content that is not a <c>T</c>.
+    ///     </para>
     /// </remarks>
     public static class InvalidSuccessContent
     {

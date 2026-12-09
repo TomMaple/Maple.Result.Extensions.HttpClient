@@ -352,6 +352,153 @@ public static class HttpResponseMessageTaskExtensions
         }
 
         #endregion
+
+        #region a value that may be absent
+
+        /// <summary>
+        ///     Maps the response that the task of a request gives to a <see cref="Result{T}" /> whose value may be absent, as the overload
+        ///     for a response does; a request that fails without a response (e.g., no connection, or the timeout of the client) becomes a
+        ///     failed result too.
+        /// </summary>
+        /// <typeparam name="T">
+        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
+        ///     <c>0</c> that was sent.
+        /// </typeparam>
+        /// <param name="options">
+        ///     The settings of the mapping; when <see langword="null" />, those of the request (stored under
+        ///     <see cref="MapleResultHttpClientOptions.RequestOptionsKey" />, e.g., by <c>AddMapleResult</c>), or else
+        ///     <see cref="MapleResultHttpClientOptions.Default" />. The instance becomes read-only.
+        /// </param>
+        /// <param name="cancellationToken">The token that cancels the reading of the content; it does not cancel the request.</param>
+        /// <returns>
+        ///     A task with the value of a successful response, or the default value of <typeparamref name="T" /> for a response without
+        ///     one, or with a failed result for any other status code, content that is not a value, and a request that failed without a
+        ///     response.
+        /// </returns>
+        /// <remarks>
+        ///     A response is mapped as by <c>ToResultOrDefaultAsync&lt;T&gt;(options, cancellationToken)</c> of
+        ///     <see cref="HttpResponseMessageExtensions" />, and then disposed. A failure without a response is mapped as
+        ///     <see cref="HttpResponseMessageTaskExtensions" /> describes.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">
+        ///     If the <paramref name="responseTask" /> is <see langword="null" />.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     If the task gives <see langword="null" />, <see cref="MapleResultHttpClientOptions.MapStatus" /> returns a value that is not a
+        ///     defined <see cref="ErrorCategory" />, or the options cannot be made read-only.
+        /// </exception>
+        /// <exception cref="OperationCanceledException">
+        ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.
+        /// </exception>
+        public Task<Result<T?>> ToResultOrDefaultAsync<T>(MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(responseTask);
+
+            return ToResultOrDefaultCoreAsync<T>(responseTask, options, ProblemDetailsErrorMapper.Instance, cancellationToken);
+        }
+
+        /// <summary>
+        ///     Maps the response that the task of a request gives to a <see cref="Result{T}" /> whose value may be absent, with a function
+        ///     that changes the error of an error response; a request that fails without a response becomes a failed result too.
+        /// </summary>
+        /// <typeparam name="T">
+        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
+        ///     <c>0</c> that was sent.
+        /// </typeparam>
+        /// <typeparam name="TError">The type of the body of an error response.</typeparam>
+        /// <param name="mapError">
+        ///     The function that changes the error of an error response; it gets the body, the context of the response and a builder with
+        ///     the error of the status code. It is not called for a request without a response.
+        /// </param>
+        /// <param name="options">
+        ///     The settings of the mapping; when <see langword="null" />, those of the request (stored under
+        ///     <see cref="MapleResultHttpClientOptions.RequestOptionsKey" />, e.g., by <c>AddMapleResult</c>), or else
+        ///     <see cref="MapleResultHttpClientOptions.Default" />. The instance becomes read-only.
+        /// </param>
+        /// <param name="cancellationToken">The token that cancels the reading of the content; it does not cancel the request.</param>
+        /// <returns>
+        ///     A task with the value of a successful response, or the default value of <typeparamref name="T" /> for a response without
+        ///     one, or with a failed result for any other status code, content that is not a value, and a request that failed without a
+        ///     response.
+        /// </returns>
+        /// <remarks>
+        ///     A response is mapped as by <c>ToResultOrDefaultAsync&lt;T, TError&gt;(mapError, options, cancellationToken)</c> of
+        ///     <see cref="HttpResponseMessageExtensions" />, and then disposed. A failure without a response is mapped as
+        ///     <see cref="HttpResponseMessageTaskExtensions" /> describes, without the function.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">
+        ///     If the <paramref name="responseTask" /> or the <paramref name="mapError" /> is <see langword="null" />.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     If the task gives <see langword="null" />, <see cref="MapleResultHttpClientOptions.MapStatus" /> returns a value that is not a
+        ///     defined <see cref="ErrorCategory" />, or the options cannot be made read-only.
+        /// </exception>
+        /// <exception cref="OperationCanceledException">
+        ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.
+        /// </exception>
+        public Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(Action<TError?, HttpErrorContext, ErrorBuilder> mapError,
+            MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(responseTask);
+            ArgumentNullException.ThrowIfNull(mapError);
+
+            var errorMapper = new BuilderErrorMapper<TError>(mapError);
+
+            return ToResultOrDefaultCoreAsync<T>(responseTask, options, errorMapper, cancellationToken);
+        }
+
+        /// <summary>
+        ///     Maps the response that the task of a request gives to a <see cref="Result{T}" /> whose value may be absent, with a function
+        ///     that returns the error of an error response; a request that fails without a response becomes a failed result too.
+        /// </summary>
+        /// <typeparam name="T">
+        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
+        ///     <c>0</c> that was sent.
+        /// </typeparam>
+        /// <typeparam name="TError">The type of the body of an error response.</typeparam>
+        /// <param name="mapError">
+        ///     The function that returns the error of an error response; it gets the body and the context of the response. It is not
+        ///     called for a request without a response.
+        /// </param>
+        /// <param name="options">
+        ///     The settings of the mapping; when <see langword="null" />, those of the request (stored under
+        ///     <see cref="MapleResultHttpClientOptions.RequestOptionsKey" />, e.g., by <c>AddMapleResult</c>), or else
+        ///     <see cref="MapleResultHttpClientOptions.Default" />. The instance becomes read-only.
+        /// </param>
+        /// <param name="cancellationToken">The token that cancels the reading of the content; it does not cancel the request.</param>
+        /// <returns>
+        ///     A task with the value of a successful response, or the default value of <typeparamref name="T" /> for a response without
+        ///     one, or with a failed result for any other status code, content that is not a value, and a request that failed without a
+        ///     response.
+        /// </returns>
+        /// <remarks>
+        ///     A response is mapped as by <c>ToResultOrDefaultAsync&lt;T, TError&gt;(mapError, options, cancellationToken)</c> of
+        ///     <see cref="HttpResponseMessageExtensions" />, and then disposed. A failure without a response is mapped as
+        ///     <see cref="HttpResponseMessageTaskExtensions" /> describes, without the function.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">
+        ///     If the <paramref name="responseTask" /> or the <paramref name="mapError" /> is <see langword="null" />.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     If the task gives <see langword="null" />, the <paramref name="mapError" /> function returns <see langword="null" />,
+        ///     <see cref="MapleResultHttpClientOptions.MapStatus" /> returns a value that is not a defined <see cref="ErrorCategory" />, or
+        ///     the options cannot be made read-only.
+        /// </exception>
+        /// <exception cref="OperationCanceledException">
+        ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.
+        /// </exception>
+        public Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(Func<TError?, HttpErrorContext, Error> mapError,
+            MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(responseTask);
+            ArgumentNullException.ThrowIfNull(mapError);
+
+            var errorMapper = new FunctionErrorMapper<TError>(mapError);
+
+            return ToResultOrDefaultCoreAsync<T>(responseTask, options, errorMapper, cancellationToken);
+        }
+
+        #endregion
     }
 
     #region helper methods
@@ -390,6 +537,27 @@ public static class HttpResponseMessageTaskExtensions
 
         using (response ?? throw new InvalidOperationException(NullResponseMessage))
             return await HttpResponseMessageExtensions.ToResultCoreAsync<T>(response, options, errorMapper, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<T?>> ToResultOrDefaultCoreAsync<T>(Task<HttpResponseMessage> responseTask, MapleResultHttpClientOptions? options,
+        ErrorMapper errorMapper, CancellationToken cancellationToken)
+    {
+        HttpResponseMessage? response;
+        try
+        {
+            response = await responseTask.ConfigureAwait(false);
+        }
+        catch (Exception exception) when (ExceptionMapper.CanMap(exception))
+        {
+            var error = ExceptionMapper.Map(exception, options);
+            return Result<T?>.FromError(error);
+        }
+
+        using (response ?? throw new InvalidOperationException(NullResponseMessage))
+        {
+            return await HttpResponseMessageExtensions.ToValueResultCoreAsync<T>(response, options, errorMapper, false, cancellationToken)
+                .ConfigureAwait(false);
+        }
     }
 
     #endregion

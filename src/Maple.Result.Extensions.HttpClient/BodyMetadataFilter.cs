@@ -52,11 +52,13 @@ public sealed class BodyMetadataFilter
 
     #endregion
 
-    // The keys that the package decides about itself: it reads them (traceId, the retry hint) or never reads them from a body.
+    // The keys that the package decides about itself: it reads them (traceId, the retry hint, the status of problem details of a
+    // success) or never reads them from a body.
     private static readonly FrozenSet<string> PackageKeys = new[]
     {
         HttpErrorMetadataKeys.ExceptionMessage,
         HttpErrorMetadataKeys.ExceptionType,
+        HttpErrorMetadataKeys.ProblemStatusCode,
         HttpMetadataKeys.HttpRequestError,
         HttpMetadataKeys.HttpStatusCode,
         HttpMetadataKeys.TraceId,
@@ -202,9 +204,9 @@ public sealed class BodyMetadataFilter
         {
             throw new ArgumentException(
                 $"The name ‘{memberName}’ matches (case-insensitively) a key that the package decides about itself: ‘traceId’ is always "
-                + "read; ‘retryable’, ‘retryAfterSeconds’ and ‘retryAfterDate’ are read on the status codes of RetryAfterStatusCodes; and "
-                + "‘httpStatusCode’, ‘exceptionType’, ‘exceptionMessage’ and ‘httpRequestError’ are never read from a body, as they "
-                + "describe the call of this client.",
+                + "read; ‘retryable’, ‘retryAfterSeconds’ and ‘retryAfterDate’ are read on the status codes of RetryAfterStatusCodes; "
+                + "‘problemStatusCode’ is the status member of problem details of a success; and ‘httpStatusCode’, ‘exceptionType’, "
+                + "‘exceptionMessage’ and ‘httpRequestError’ are never read from a body, as they describe the call of this client.",
                 parameterName);
         }
     }

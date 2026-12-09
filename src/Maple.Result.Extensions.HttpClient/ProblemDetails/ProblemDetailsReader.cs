@@ -68,12 +68,29 @@ internal static class ProblemDetailsReader
     }
 
     /// <summary>
+    ///     Whether the media type of the content is exactly <c>application/problem+json</c>, its case and its parameters ignored: the
+    ///     problem details of a success that <see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" /> maps to an error.
+    /// </summary>
+    /// <remarks>
+    ///     Unlike <see cref="CanRead" />, neither <c>application/json</c>, another <c>+json</c> type nor the body counts: they are those of
+    ///     a normal success body, which often has members named <c>title</c>, <c>status</c> or <c>type</c>.
+    /// </remarks>
+    /// <param name="content">The content of the response, for its <c>Content-Type</c> header.</param>
+    internal static bool IsProblemJson(HttpContent content)
+    {
+        return string.Equals(content.Headers.ContentType?.MediaType, MediaTypeNames.Application.ProblemJson, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     ///     Reads the members of the body into the builder.
     /// </summary>
     /// <param name="text">The body as text.</param>
     /// <param name="builder">The builder with the error of the status code.</param>
     /// <param name="requestUri">The URI of the request, against which a relative <c>type</c> or <c>instance</c> is resolved.</param>
-    /// <param name="statusCode">The status code of the response, which decides whether the retry hint of the body is read.</param>
+    /// <param name="statusCode">
+    ///     The status code that the error maps from (of the response, or the <c>status</c> member of problem details of a success), which
+    ///     decides whether the retry hint of the body is read.
+    /// </param>
     /// <param name="options">
     ///     The options: the naming policy of the keys of the <c>errors</c> object of ASP.NET Core, the members that become metadata and the
     ///     greatest length of a text.
@@ -96,6 +113,49 @@ internal static class ProblemDetailsReader
             var root = document.RootElement;
             if (root.ValueKind == JsonValueKind.Object)
                 ReadMembers(root, builder, requestUri, statusCode, options);
+        }
+    }
+
+    /// <summary>
+    ///     Reads the <c>status</c> member of problem details of a success, before the error is mapped: it gives the category, the title
+    ///     and the retry hint of the error, as the status code of an error response does.
+    /// </summary>
+    /// <param name="text">The body as text.</param>
+    /// <returns>
+    ///     The status code, when the member is a whole number from 100 to 599; when it is repeated, the last one. Otherwise, and for a body
+    ///     that is not a <i>JSON</i> object, <see langword="null" />.
+    /// </returns>
+    /// <remarks>The body is parsed again by <see cref="Read" /> or as the error body of the caller; this happens only for such a response.</remarks>
+    internal static HttpStatusCode? ReadStatus(string text)
+    {
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(text);
+        }
+        catch (JsonException)
+        {
+            // Not JSON (or nested deeper than the reader allows): no status.
+            return null;
+        }
+
+        using (document)
+        {
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return null;
+
+            int? number = null;
+            foreach (var member in root.EnumerateObject())
+            {
+                if (member.NameEquals(ProblemDetailsMembers.Status))
+                    number = ReadWholeNumber(member.Value);
+            }
+
+            return number is { } code
+                   && HttpStatusCodeRanges.IsStatusCode(code)
+                ? (HttpStatusCode)code
+                : null;
         }
     }
 
@@ -240,6 +300,7 @@ internal static class ProblemDetailsReader
 
                 case ProblemDetailsMembers.Status:
                     // The status code of the response decides the category; the status member is advisory (RFC 9457, section 3.1.2).
+                    // Problem details of a success are the exception, and ReadStatus has read it before.
                     break;
 
                 case ProblemDetailsMembers.Detail:
@@ -322,6 +383,20 @@ internal static class ProblemDetailsReader
         return ErrorUri.TryParse(resolvedUri.AbsoluteUri, out var resolvedErrorUri)
             ? resolvedErrorUri
             : null;
+    }
+
+    /// <summary>
+    ///     Reads a <i>JSON</i> number that is a whole number in the range of an <see cref="int" /> (e.g., not <c>409.5</c> or <c>4.09e2</c>).
+    /// </summary>
+    private static int? ReadWholeNumber(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Number
+            && element.TryGetInt32(out var number))
+        {
+            return number;
+        }
+
+        return null;
     }
 
     #endregion

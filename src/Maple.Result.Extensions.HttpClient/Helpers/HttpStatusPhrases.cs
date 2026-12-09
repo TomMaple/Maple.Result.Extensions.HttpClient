@@ -30,6 +30,13 @@ namespace Maple.Results.Extensions.HttpClient.Helpers;
 internal static class HttpStatusPhrases
 {
     /// <summary>
+    ///     The title of problem details of a success without a title of their own and without an error code in their <c>status</c>
+    ///     member (see <see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" />): the phrase of the success status
+    ///     code (e.g., “OK”) would contradict the error.
+    /// </summary>
+    internal const string ProblemOfSuccess = "The response reports a problem.";
+
+    /// <summary>
     ///     The phrase of a status code that the table does not have.
     /// </summary>
     internal const string Unknown = "Unknown Error";

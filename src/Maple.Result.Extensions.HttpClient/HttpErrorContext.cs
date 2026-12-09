@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Helpers;
 using System;
 using System.Net;
 using System.Net.Http;
@@ -28,13 +29,19 @@ public sealed class HttpErrorContext
     /// <summary>
     ///     Initializes a new instance of the <see cref="HttpErrorContext" /> class.
     /// </summary>
-    internal HttpErrorContext(HttpResponseMessage response, string content, bool isContentTruncated, ErrorCategory defaultCategory, string defaultTitle)
+    internal HttpErrorContext(HttpResponseMessage response, string content, bool isContentTruncated, HttpStatusCode? problemStatusCode,
+        ErrorCategory defaultCategory, string defaultTitle)
     {
         Response = response;
         Content = content;
         IsContentTruncated = isContentTruncated;
+        ProblemStatusCode = problemStatusCode;
         DefaultCategory = defaultCategory;
         DefaultTitle = defaultTitle;
+        ErrorStatusCode = problemStatusCode is { } bodyStatusCode
+                          && HttpStatusCodeRanges.IsError(bodyStatusCode)
+            ? bodyStatusCode
+            : response.StatusCode;
     }
 
     #endregion
@@ -60,10 +67,17 @@ public sealed class HttpErrorContext
     ///     Gets the category that the status code of the response maps to.
     /// </summary>
     /// <remarks>
-    ///     It is the result of <see cref="MapleResultHttpClientOptions.MapStatus" />, or of
-    ///     <see cref="MapleResultHttpClientOptions.GetDefaultCategory" /> when that function is not set or returns <see langword="null" />.
-    ///     A success status code is never passed to the function: for the errors of a response with a success status code (see
-    ///     <see cref="HttpClientErrors" />), this is <see cref="ErrorCategory.Failure" />.
+    ///     <para>
+    ///         It is the result of <see cref="MapleResultHttpClientOptions.MapStatus" />, or of
+    ///         <see cref="MapleResultHttpClientOptions.GetDefaultCategory" /> when that function is not set or returns
+    ///         <see langword="null" />. A success status code is never passed to the function: for the errors of a response with a success
+    ///         status code (see <see cref="HttpClientErrors" />), this is <see cref="ErrorCategory.Failure" />.
+    ///     </para>
+    ///     <para>
+    ///         For problem details of a success (<see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" />), the
+    ///         <see cref="ProblemStatusCode" /> maps instead when it is an error code (400 to 599); otherwise, this is
+    ///         <see cref="ErrorCategory.Failure" />.
+    ///     </para>
     /// </remarks>
     public ErrorCategory DefaultCategory { get; }
 
@@ -71,10 +85,23 @@ public sealed class HttpErrorContext
     ///     Gets the phrase of the status code of the response (e.g., “Not Found”), the title of an error that has no title of its own.
     /// </summary>
     /// <remarks>
-    ///     The phrase is the one of <i>RFC 9110</i> and of the HTTP status code registry, not the reason phrase of the response: HTTP/2
-    ///     and HTTP/3 have none, and a server can send any text. A status code that is not registered has “Unknown Error”.
+    ///     <para>
+    ///         The phrase is the one of <i>RFC 9110</i> and of the HTTP status code registry, not the reason phrase of the response: HTTP/2
+    ///         and HTTP/3 have none, and a server can send any text. A status code that is not registered has “Unknown Error”.
+    ///     </para>
+    ///     <para>
+    ///         For problem details of a success (<see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" />), it is the
+    ///         phrase of the <see cref="ProblemStatusCode" /> when that is an error code (400 to 599); otherwise, “The response reports a
+    ///         problem.”
+    ///     </para>
     /// </remarks>
     public string DefaultTitle { get; }
+
+    /// <summary>
+    ///     Gets the status code that the error maps from: the <see cref="ProblemStatusCode" /> when it is an error code (400 to 599);
+    ///     otherwise, the status code of the response. It decides whether the retry hint is read.
+    /// </summary>
+    internal HttpStatusCode ErrorStatusCode { get; }
 
     /// <summary>
     ///     Gets a value indicating whether the body is longer than <see cref="MapleResultHttpClientOptions.MaxErrorContentSize" />, so that
@@ -85,6 +112,21 @@ public sealed class HttpErrorContext
     ///     <c>mapError</c> function gets <see langword="null" /> (or the default value) for the body. Its headers are still read.
     /// </remarks>
     public bool IsContentTruncated { get; }
+
+    /// <summary>
+    ///     Gets the <c>status</c> member of problem details of a response with a success status code, which
+    ///     <see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" /> maps to an error.
+    /// </summary>
+    /// <value>
+    ///     The status code that the body states, when it is a whole number from 100 to 599; otherwise, and for an error response,
+    ///     <see langword="null" />.
+    /// </value>
+    /// <remarks>
+    ///     <see cref="StatusCode" /> is still the success status code that was received. The error stores this one under
+    ///     <see cref="HttpErrorMetadataKeys.ProblemStatusCode" />; when it is an error code (400 to 599), it gives
+    ///     <see cref="DefaultCategory" /> and <see cref="DefaultTitle" /> and decides whether the retry hint is read.
+    /// </remarks>
+    public HttpStatusCode? ProblemStatusCode { get; }
 
     /// <summary>
     ///     Gets the <i>URI</i> of the request of the response, or <see langword="null" /> when the response has no request or the request
@@ -101,5 +143,9 @@ public sealed class HttpErrorContext
     /// <summary>
     ///     Gets the status code of the response.
     /// </summary>
+    /// <remarks>
+    ///     For problem details of a success, it is the success status code that was received; the status that the body states is
+    ///     <see cref="ProblemStatusCode" />.
+    /// </remarks>
     public HttpStatusCode StatusCode => Response.StatusCode;
 }

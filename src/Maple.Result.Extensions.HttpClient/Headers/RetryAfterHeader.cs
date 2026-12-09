@@ -41,6 +41,11 @@ internal readonly struct RetryAfterHeader
     /// <summary>
     ///     Reads the header of the response.
     /// </summary>
+    /// <param name="response">The response.</param>
+    /// <param name="options">The options: the status codes of the retry hint, and the clock.</param>
+    /// <param name="statusCode">
+    ///     The status code that the error maps from: the one of the response, or the <c>status</c> member of problem details of a success.
+    /// </param>
     /// <returns>
     ///     The header, or <see langword="null" /> if the status code is not one of
     ///     <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (408, 413, 429, 502, 503 and 504 by default), or the header is
@@ -51,9 +56,9 @@ internal readonly struct RetryAfterHeader
     ///     clock of the options is read now (<see cref="MapleResultHttpClientOptions.TimeProvider" />, else
     ///     <see cref="TimeProvider.System" />). The clock is read only for a delay.
     /// </remarks>
-    internal static RetryAfterHeader? Read(HttpResponseMessage response, MapleResultHttpClientOptions options)
+    internal static RetryAfterHeader? Read(HttpResponseMessage response, MapleResultHttpClientOptions options, HttpStatusCode statusCode)
     {
-        if (!options.RetryAfterStatusCodes.Contains(response.StatusCode))
+        if (!options.RetryAfterStatusCodes.Contains(statusCode))
             return null;
 
         var header = response.Headers.RetryAfter;

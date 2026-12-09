@@ -22,7 +22,6 @@ The status code that the body states, when it is a whole number from 100 to 599;
 ```csharp
 var options = new MapleResultHttpClientOptions
 {
-    MapSuccessProblemDetailsAsError = true,
     ConfigureError = (context, builder) =>
     {
         if (context.Response.IsSuccessStatusCode

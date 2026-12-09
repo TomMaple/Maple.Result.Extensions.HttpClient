@@ -55,7 +55,7 @@ A status code from 200 to 299 is a success.
 
 A successful result always has a value. When the response has no content, or its content is the *JSON* value `null` or cannot be read as a `T`, the result is the error [`InvalidSuccessContent`](#the-errors-of-this-package) of the category `Critical`.
 
-With `MapSuccessProblemDetailsAsError`, a success with the media type `application/problem+json` is an error instead; see [Problem details of a success](#problem-details-of-a-success).
+A success with the media type `application/problem+json` is an error instead, unless `MapSuccessProblemDetailsAsError` is `false`; see [Problem details of a success](#problem-details-of-a-success).
 
 ## An error response
 Any other status code (1xx, 3xx, 4xx, 5xx, and an invalid code outside 100–599) is an error. Before its body is read, the error of the status code is:
@@ -159,11 +159,7 @@ var options = new MapleResultHttpClientOptions { ErrorKeyNamingPolicy = JsonNami
 The pointers of the `errors` array of *RFC 9457* are pointers already: they are never changed.
 
 ## Problem details of a success
-By default, the status code alone decides: a `200` with a problem details body is a success, and `ToResultAsync<T>` reads its body as the value. That value is usually empty, as the members of the problem are not those of a `T`, or the error `InvalidSuccessContent` when `T` has a `required` member: the problem is lost. Some servers and gateways answer this way, e.g., for a partial success. With `MapSuccessProblemDetailsAsError`, such a response is an error:
-
-```csharp
-var options = new MapleResultHttpClientOptions { MapSuccessProblemDetailsAsError = true };
-```
+Some servers and gateways answer a problem with a success status, e.g., for a partial success. Read as a success, the body would become a value that is usually empty, as the members of the problem are not those of a `T`, or the error `InvalidSuccessContent` when `T` has a `required` member: the problem would be lost. So such a response is an error by default:
 
 ```http
 HTTP/1.1 200 OK
@@ -186,6 +182,12 @@ This response gives an error of the category `Conflict` (from the `status` 409 o
 * **The context** of a `mapError` function and of `ConfigureError` has both: `StatusCode` is the success status code (`context.Response.IsSuccessStatusCode` is `true`), and `ProblemStatusCode` the `status` of the body. `DefaultCategory` and `DefaultTitle` follow the `status` of the body.
 
 An error response is not affected: its status code decides, and the `status` member of its body is neither used nor stored.
+
+To let the status code alone decide, e.g., for a service that returns a problem document as the value of a success, set `MapSuccessProblemDetailsAsError` to `false`: such a response is then a success, and `ToResultAsync<T>` reads its body as the value.
+
+```csharp
+var options = new MapleResultHttpClientOptions { MapSuccessProblemDetailsAsError = false };
+```
 
 ## Members of the body
 A member that is not a standard one becomes a metadata entry only in these cases:

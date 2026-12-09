@@ -52,7 +52,7 @@ internal static class Scenarios
             new Scenario("Returns InvalidSuccessContent for a body that is not a T", ReadInvalidSuccessValueAsync),
             new Scenario("Returns UnreadableContent when the content cannot be read", ReadUnreadableContentAsync),
             new Scenario("Returns the error of the status code for an error body over MaxErrorContentSize", ReadTruncatedErrorBodyAsync),
-            new Scenario("Maps problem details of a success to an error with MapSuccessProblemDetailsAsError", ReadSuccessProblemDetailsAsync),
+            new Scenario("Maps problem details of a success to an error by default", ReadSuccessProblemDetailsAsync),
             new Scenario("Maps a response through the task of a request", ReadTaskResponseAsync),
             new Scenario("Returns RequestFailed with the options of a client of AddMapleResult", ReadRequestFailedAsync),
             new Scenario("Returns RequestTimedOut for the timeout of a client", ReadRequestTimedOutAsync),
@@ -339,11 +339,10 @@ internal static class Scenarios
     {
         // Arrange
         const string Body = """{"type":"https://api.example.com/problems/out-of-stock","title":"Out of stock.","status":409}""";
-        var options = new MapleResultHttpClientOptions { JsonSerializerOptions = AppJsonContext.Default.Options, MapSuccessProblemDetailsAsError = true };
         using var response = ResponseFactory.Create(HttpStatusCode.OK, Body, ProblemJsonMediaType);
 
         // Act
-        var result = await response.ToResultAsync<Order>(options);
+        var result = await response.ToResultAsync<Order>(CreateOptions());
 
         // Assert
         Expect.True(result.TryGetError(out var error));

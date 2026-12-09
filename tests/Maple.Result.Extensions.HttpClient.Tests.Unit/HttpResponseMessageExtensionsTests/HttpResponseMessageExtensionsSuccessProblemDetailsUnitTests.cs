@@ -18,7 +18,7 @@ using System.Net;
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
 
 /// <summary>
-/// Problem details of a response with a success status: <see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" /> (#56).
+/// Problem details of a response with a success status: <see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" />, on by default (#56).
 /// </summary>
 public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 {
@@ -37,46 +37,19 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    private static MapleResultHttpClientOptions Options => new() { MapSuccessProblemDetailsAsError = true };
+    private static MapleResultHttpClientOptions OptionOff => new() { MapSuccessProblemDetailsAsError = false };
 
     #region the option
 
-    // The default, as before #56: the status code alone decides, and the members that Order does not have are skipped.
+    // The default: a server that sends problem details states that the body is a problem, whatever the status code says.
     [Fact]
-    public async Task ToResultAsyncOfT_OptionNotSet_ReadsTheValue()
+    public async Task ToResultAsyncOfT_DefaultOptions_ReturnsTheErrorOfTheBody()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
 
         // Act
         var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
-
-        // Assert
-        result.IsSuccess.ShouldBeTrue();
-        result.Value.ShouldBe(new Order(0, null));
-    }
-
-    [Fact]
-    public async Task ToResultAsync_OptionNotSet_IsASuccess()
-    {
-        // Arrange
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
-
-        // Act
-        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
-
-        // Assert
-        result.IsSuccess.ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task ToResultAsyncOfT_OptionSet_ReturnsTheErrorOfTheBody()
-    {
-        // Arrange
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
-
-        // Act
-        var result = await response.ToResultAsync<Order>(Options, CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -87,29 +60,10 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsync_OptionSet_ReturnsTheErrorOfTheBody()
+    public async Task ToResultAsync_DefaultOptions_ReturnsTheErrorOfTheBody()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
-
-        // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
-
-        // Assert
-        result.Error.ShouldNotBeNull();
-        result.Error.Category.ShouldBe(ErrorCategory.Conflict);
-        result.Error.Title.ShouldBe("Out of stock");
-    }
-
-    // The options of the request, as AddMapleResult sets them, count as those of the call.
-    [Fact]
-    public async Task ToResultAsync_OptionSetOnTheRequest_ReturnsTheErrorOfTheBody()
-    {
-        // Arrange
-        using var request = new HttpRequestMessage(HttpMethod.Get, "https://shop.example.com/orders");
-        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, Options);
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
-        response.RequestMessage = request;
 
         // Act
         var result = await response.ToResultAsync(cancellationToken: CancellationToken);
@@ -117,6 +71,52 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Conflict);
+        result.Error.Title.ShouldBe("Out of stock");
+    }
+
+    // Turned off, the status code alone decides, and the members that Order does not have are skipped.
+    [Fact]
+    public async Task ToResultAsyncOfT_OptionOff_ReadsTheValue()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
+
+        // Act
+        var result = await response.ToResultAsync<Order>(OptionOff, CancellationToken);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(new Order(0, null));
+    }
+
+    [Fact]
+    public async Task ToResultAsync_OptionOff_IsASuccess()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
+
+        // Act
+        var result = await response.ToResultAsync(OptionOff, CancellationToken);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+    }
+
+    // The options of the request, as AddMapleResult sets them, count as those of the call.
+    [Fact]
+    public async Task ToResultAsync_OptionOffOnTheRequest_IsASuccess()
+    {
+        // Arrange
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://shop.example.com/orders");
+        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, OptionOff);
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
+        response.RequestMessage = request;
+
+        // Act
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
     }
 
     [Theory]
@@ -130,7 +130,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(statusCode, Problem);
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -154,7 +154,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.Create(HttpStatusCode.OK, Problem, contentType);
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -174,7 +174,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.Create(HttpStatusCode.OK, Problem, contentType);
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -188,7 +188,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, """{"id":7,"customer":"Ann","title":"Buy milk","status":409}""");
 
         // Act
-        var result = await response.ToResultAsync<Order>(Options, CancellationToken);
+        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -214,7 +214,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, $$"""{"status":{{status}}}""");
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -228,7 +228,6 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         var received = new List<HttpStatusCode>();
         var options = new MapleResultHttpClientOptions
         {
-            MapSuccessProblemDetailsAsError = true,
             MapStatus = statusCode =>
             {
                 received.Add(statusCode);
@@ -255,7 +254,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":409,"detail":"Item 7 is not in stock."}""");
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -286,7 +285,6 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         var mapStatusCalls = 0;
         var options = new MapleResultHttpClientOptions
         {
-            MapSuccessProblemDetailsAsError = true,
             MapStatus = _ =>
             {
                 mapStatusCalls++;
@@ -315,7 +313,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":503,"status":409}""");
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -335,7 +333,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -358,7 +356,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, $$"""{"status":{{status}}}""");
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -379,7 +377,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, body);
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -396,7 +394,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
 
         // Act
-        var result = await response.ToResultAsync<ApiError>((_, _, builder) => builder.WithMetadata(HttpErrorMetadataKeys.ProblemStatusCode, 500), Options, CancellationToken);
+        var result = await response.ToResultAsync<ApiError>((_, _, builder) => builder.WithMetadata(HttpErrorMetadataKeys.ProblemStatusCode, 500), cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -412,7 +410,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, """{"status":503}""");
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -439,7 +437,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, body);
 
         // Act
-        var result = await response.ToResultAsync<Order>(Options, CancellationToken);
+        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -454,7 +452,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
     {
         // Arrange
         HttpErrorContext? received = null;
-        var options = new MapleResultHttpClientOptions { MapSuccessProblemDetailsAsError = true, MaxErrorContentSize = 32, ConfigureError = (context, _) => received = context };
+        var options = new MapleResultHttpClientOptions { MaxErrorContentSize = 32, ConfigureError = (context, _) => received = context };
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
 
         // Act
@@ -478,7 +476,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -531,7 +529,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":503,"retryable":true,"retryAfterSeconds":30}""");
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -550,7 +548,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, body);
 
         // Act
-        var result = await response.ToResultAsync(Options, CancellationToken);
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -585,7 +583,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
     {
         // Arrange
         HttpErrorContext? received = null;
-        var options = new MapleResultHttpClientOptions { MapSuccessProblemDetailsAsError = true, ConfigureError = (context, _) => received = context };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (context, _) => received = context };
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
 
         // Act
@@ -607,7 +605,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
     {
         // Arrange
         HttpErrorContext? received = null;
-        var options = new MapleResultHttpClientOptions { MapSuccessProblemDetailsAsError = true, ConfigureError = (context, _) => received = context };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (context, _) => received = context };
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":200}""");
 
         // Act
@@ -625,7 +623,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
     {
         // Arrange
         HttpErrorContext? received = null;
-        var options = new MapleResultHttpClientOptions { MapSuccessProblemDetailsAsError = true, ConfigureError = (context, _) => received = context };
+        var options = new MapleResultHttpClientOptions { ConfigureError = (context, _) => received = context };
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, Problem);
 
         // Act
@@ -652,8 +650,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
                 receivedContext = context;
                 builder.WithDetail(body?.Message);
             },
-            Options,
-            CancellationToken);
+            cancellationToken: CancellationToken);
 
         // Assert
         receivedBody.ShouldBe(new ApiError("out-of-stock", "Item 7 is not in stock."));
@@ -673,7 +670,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":409,"code":"out-of-stock"}""");
 
         // Act
-        var result = await response.ToResultAsync<ApiError>((body, context) => Error.Conflict(ErrorUri.None, body?.Code ?? context.DefaultTitle), Options, CancellationToken);
+        var result = await response.ToResultAsync<ApiError>((body, context) => Error.Conflict(ErrorUri.None, body?.Code ?? context.DefaultTitle), cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -691,7 +688,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         var responseTask = Task.FromResult(response);
 
         // Act
-        var result = await responseTask.ToResultAsync<Order>(Options, CancellationToken);
+        var result = await responseTask.ToResultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -705,7 +702,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
     private static MapleResultHttpClientOptions CreateOptionsWithTime()
     {
-        return new MapleResultHttpClientOptions { MapSuccessProblemDetailsAsError = true, TimeProvider = new FakeTimeProvider(ReceivedAt) };
+        return new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt) };
     }
 
     private static HttpResponseMessage CreateResponseWithRetryAfter(string body)

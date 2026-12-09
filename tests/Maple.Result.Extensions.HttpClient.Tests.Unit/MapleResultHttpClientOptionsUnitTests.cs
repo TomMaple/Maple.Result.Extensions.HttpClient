@@ -36,7 +36,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.IncludeExceptionMessage.ShouldBeFalse();
         sut.MaxErrorTextLength.ShouldBe(2048);
         sut.MaxErrorContentSize.ShouldBe(1024 * 1024);
-        sut.MapSuccessProblemDetailsAsError.ShouldBeFalse();
+        sut.MapSuccessProblemDetailsAsError.ShouldBeTrue();
         sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
         sut.RetryAfterStatusCodes.Count.ShouldBe(6);
     }
@@ -189,7 +189,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.IncludeExceptionMessage.ShouldBeFalse();
         sut.MaxErrorTextLength.ShouldBe(2048);
         sut.MaxErrorContentSize.ShouldBe(1024 * 1024);
-        sut.MapSuccessProblemDetailsAsError.ShouldBeFalse();
+        sut.MapSuccessProblemDetailsAsError.ShouldBeTrue();
         sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
         sut.RetryAfterStatusCodes.Count.ShouldBe(6);
     }
@@ -531,7 +531,7 @@ public class MapleResultHttpClientOptionsUnitTests
             IncludeExceptionMessage = true,
             MaxErrorTextLength = 512,
             MaxErrorContentSize = 8192,
-            MapSuccessProblemDetailsAsError = true,
+            MapSuccessProblemDetailsAsError = false,
             MetadataFromHeaders = { { "requestId", "X-Request-ID" } },
             RetryAfterStatusCodes = { HttpStatusCode.Conflict }
         };
@@ -552,7 +552,7 @@ public class MapleResultHttpClientOptionsUnitTests
         entry.Key.ShouldBe("requestId");
         sut.MaxErrorTextLength.ShouldBe(512);
         sut.MaxErrorContentSize.ShouldBe(8192);
-        sut.MapSuccessProblemDetailsAsError.ShouldBeTrue();
+        sut.MapSuccessProblemDetailsAsError.ShouldBeFalse();
         sut.MetadataFromBody.Accepts("orderId").ShouldBeTrue();
         sut.RetryAfterStatusCodes.Contains(HttpStatusCode.Conflict).ShouldBeTrue();
     }
@@ -650,10 +650,10 @@ public class MapleResultHttpClientOptionsUnitTests
         var sut = new MapleResultHttpClientOptions();
 
         // Act
-        sut.MapSuccessProblemDetailsAsError = true;
+        sut.MapSuccessProblemDetailsAsError = false;
 
         // Assert
-        sut.MapSuccessProblemDetailsAsError.ShouldBeTrue();
+        sut.MapSuccessProblemDetailsAsError.ShouldBeFalse();
     }
 
     [Fact]
@@ -664,12 +664,12 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MakeReadOnly();
 
         // Act
-        var exception = Record.Exception(() => sut.MapSuccessProblemDetailsAsError = true);
+        var exception = Record.Exception(() => sut.MapSuccessProblemDetailsAsError = false);
 
         // Assert
         var invalidOperationException = exception.ShouldBeOfType<InvalidOperationException>();
         invalidOperationException.Message.ShouldContain("read-only");
-        sut.MapSuccessProblemDetailsAsError.ShouldBeFalse();
+        sut.MapSuccessProblemDetailsAsError.ShouldBeTrue();
     }
 
     #endregion
@@ -1248,7 +1248,7 @@ public class MapleResultHttpClientOptionsUnitTests
             IncludeExceptionMessage = true,
             JsonSerializerOptions = new JsonSerializerOptions(JsonSerializerOptions.Web),
             MapStatus = _ => ErrorCategory.Conflict,
-            MapSuccessProblemDetailsAsError = true,
+            MapSuccessProblemDetailsAsError = false,
             MaxErrorContentSize = 4096,
             MaxErrorTextLength = 100,
             MaxHeaderMetadataLength = 50,

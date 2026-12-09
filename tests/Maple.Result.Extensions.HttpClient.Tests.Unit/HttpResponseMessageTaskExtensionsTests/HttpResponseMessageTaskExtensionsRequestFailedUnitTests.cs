@@ -137,6 +137,9 @@ public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
             async task => (await task.ToResultAsync<Order, ApiError>(changeError, cancellationToken: CancellationToken)).Error,
             async task => (await task.ToResultAsync(createError, cancellationToken: CancellationToken)).Error,
             async task => (await task.ToResultAsync<Order, ApiError>(createError, cancellationToken: CancellationToken)).Error,
+            async task => (await task.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken)).Error,
+            async task => (await task.ToResultOrDefaultAsync<Order, ApiError>(changeError, cancellationToken: CancellationToken)).Error,
+            async task => (await task.ToResultOrDefaultAsync<Order, ApiError>(createError, cancellationToken: CancellationToken)).Error,
         ];
 
         foreach (var toResultAsync in overloads)

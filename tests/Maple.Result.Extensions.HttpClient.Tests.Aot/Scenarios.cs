@@ -39,6 +39,7 @@ internal static class Scenarios
             new Scenario("Reads reflection-free: reflection-based System.Text.Json is off", CheckReflectionIsOffAsync),
             new Scenario("Reads a success body as T with a source-generated context", ReadSuccessValueAsync),
             new Scenario("Reads a success without a value", ReadSuccessAsync),
+            new Scenario("Reads a 204 and the JSON value null as an absent value with ToResultOrDefaultAsync", ReadAbsentValueAsync),
             new Scenario("Reads a text body as a string without JSON metadata", ReadTextValueAsync),
             new Scenario("Reads problem details with the default options", ReadProblemDetailsAsync),
             new Scenario("Reads the errors of ASP.NET Core with a naming policy", ReadValidationProblemDetailsAsync),
@@ -107,6 +108,23 @@ internal static class Scenarios
         Expect.Equal(ErrorCategory.Conflict, error.Category);
         Expect.Equal("Conflict", error.Title);
         Expect.Equal("The order is locked.", error.Detail);
+    }
+
+    private static async Task ReadAbsentValueAsync()
+    {
+        // Arrange
+        using var noContentResponse = ResponseFactory.Create(HttpStatusCode.NoContent);
+        using var nullResponse = ResponseFactory.Create(HttpStatusCode.OK, "null", JsonMediaType);
+
+        // Act
+        var noContentResult = await noContentResponse.ToResultOrDefaultAsync<Order>(CreateOptions());
+        var nullResult = await nullResponse.ToResultOrDefaultAsync<Order>(CreateOptions());
+
+        // Assert
+        Expect.True(noContentResult.TryGetValue(out var noContentOrder));
+        Expect.True(noContentOrder is null);
+        Expect.True(nullResult.TryGetValue(out var nullOrder));
+        Expect.True(nullOrder is null);
     }
 
     private static async Task ReadClientOptionsAsync()

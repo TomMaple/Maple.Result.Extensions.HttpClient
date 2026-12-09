@@ -434,6 +434,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
     [Theory]
     [InlineData(HttpStatusCode.OK)]
     [InlineData(HttpStatusCode.NoContent)]
+    [InlineData(HttpStatusCode.ResetContent)]
     public async Task ToResultAsyncOfT_NoContent_ReturnsInvalidSuccessContent(HttpStatusCode statusCode)
     {
         // Arrange
@@ -471,9 +472,9 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(204);
     }
 
-    // The body of a chunked response: that it is empty is known only after it is read, so the serializer reports it.
+    // The body of a chunked response: that it is empty is known only after it is read, and it is no content as for Content-Length: 0 (#53).
     [Fact]
-    public async Task ToResultAsyncOfT_EmptyBodyOfUnknownLength_ReturnsInvalidSuccessContent()
+    public async Task ToResultAsyncOfT_EmptyBodyOfUnknownLength_ReturnsInvalidSuccessContentWithoutContent()
     {
         // Arrange
         using var content = new UnknownLengthHttpContent([], "application/json");
@@ -487,7 +488,27 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Critical);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
+        result.Error.Detail.ShouldBe("The response has no content.");
+        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionType);
+    }
+
+    // Neither status has content (RFC 9110, sections 15.3.5 and 15.3.6), so a body that a server sends all the same is not read (#53).
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent)]
+    [InlineData(HttpStatusCode.ResetContent)]
+    public async Task ToResultAsyncOfT_NoContentStatusWithABody_ReturnsInvalidSuccessContentWithoutReadingTheBody(HttpStatusCode statusCode)
+    {
+        // Arrange
+        using var content = new ThrowingHttpContent(new IOException("The connection was reset."));
+        using var response = ResponseFactory.Create(statusCode, content);
+
+        // Act
+        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
+        result.Error.Detail.ShouldBe("The response has no content.");
     }
 
     [Theory]

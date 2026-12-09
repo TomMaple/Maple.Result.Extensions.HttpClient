@@ -16,7 +16,7 @@ Names and functions can be mixed: a member is stored when any entry accepts it, 
 
 
 ## Add(Func&lt;String, Boolean&gt;)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/BodyMetadataFilter.cs#L115" target="_blank">BodyMetadataFilter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/BodyMetadataFilter.cs#L117" target="_blank">BodyMetadataFilter.cs</a>
 
 Adds a function that tells whether a member is stored, from its name, e.g., `name => name.StartsWith("order")`, or `_ => true` for every member.
 
@@ -46,7 +46,7 @@ options.MetadataFromBody.Add(name => name.StartsWith("x-", StringComparison.Ordi
 
 
 ## Add(IEnumerable&lt;String&gt;)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/BodyMetadataFilter.cs#L92" target="_blank">BodyMetadataFilter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/BodyMetadataFilter.cs#L94" target="_blank">BodyMetadataFilter.cs</a>
 
 Adds the names of members that are stored, e.g., `orderId`.
 

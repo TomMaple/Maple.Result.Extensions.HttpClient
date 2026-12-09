@@ -22,6 +22,7 @@ It is passed to the `mapError` functions of the `ToResultAsync` methods of [Http
 | [DefaultCategory](HttpErrorContext_DefaultCategory.md) | Gets the category that the status code of the response maps to. |
 | [DefaultTitle](HttpErrorContext_DefaultTitle.md) | Gets the phrase of the status code of the response (e.g., “Not Found”), the title of an error that has no title of its own. |
 | [IsContentTruncated](HttpErrorContext_IsContentTruncated.md) | Gets a value indicating whether the body is longer than `MapleResultHttpClientOptions.MaxErrorContentSize`, so that `Content` is only its start. |
+| [ProblemStatusCode](HttpErrorContext_ProblemStatusCode.md) | Gets the `status` member of problem details of a response with a success status code, which `MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError` maps to an error. |
 | [RequestUri](HttpErrorContext_RequestUri.md) | Gets the *URI* of the request of the response, or `null` when the response has no request or the request has no *URI*. |
 | [Response](HttpErrorContext_Response.md) | Gets the response: its status code, headers, content headers and request. |
 | [StatusCode](HttpErrorContext_StatusCode.md) | Gets the status code of the response. |

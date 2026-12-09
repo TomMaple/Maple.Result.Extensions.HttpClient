@@ -9,6 +9,7 @@ How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<
 * [The category of a status code](#the-category-of-a-status-code)
 * [Problem details](#problem-details)
 * [The errors of ASP.NET Core](#the-errors-of-aspnet-core)
+* [Problem details of a success](#problem-details-of-a-success)
 * [Members of the body](#members-of-the-body)
 * [The length of a text](#the-length-of-a-text)
 * [The size of an error body](#the-size-of-an-error-body)
@@ -54,6 +55,8 @@ A status code from 200 to 299 is a success.
 
 A successful result always has a value. When the response has no content, or its content is the *JSON* value `null` or cannot be read as a `T`, the result is the error [`InvalidSuccessContent`](#the-errors-of-this-package) of the category `Critical`.
 
+With `MapSuccessProblemDetailsAsError`, a success with the media type `application/problem+json` is an error instead; see [Problem details of a success](#problem-details-of-a-success).
+
 ## An error response
 Any other status code (1xx, 3xx, 4xx, 5xx, and an invalid code outside 100–599) is an error. Before its body is read, the error of the status code is:
 
@@ -64,7 +67,7 @@ Any other status code (1xx, 3xx, 4xx, 5xx, and an invalid code outside 100–599
 The overloads without a `mapError` function then read a problem details body into this error; the others pass the body to the function. A body over `MaxErrorContentSize` is not read ([The size of an error body](#the-size-of-an-error-body)).
 
 ## The category of a status code
-The status code of the response decides the category; the `status` member of a problem details body is not read (it is advisory, *RFC 9457*, section 3.1.2).
+The status code of the response decides the category; the `status` member of a problem details body is not read (it is advisory, *RFC 9457*, section 3.1.2). The exception is [problem details of a success](#problem-details-of-a-success), whose `status` member maps instead.
 
 | Status code | `ErrorCategory` |
 | --- | --- |
@@ -94,7 +97,7 @@ var options = new MapleResultHttpClientOptions
 };
 ```
 
-`MapStatus` is not called for a success status code, and a value that is not a defined category throws an `InvalidOperationException`.
+`MapStatus` is not called for a success status code (it gets the `status` member of [problem details of a success](#problem-details-of-a-success) instead), and a value that is not a defined category throws an `InvalidOperationException`.
 
 ## Problem details
 The overloads without a `mapError` function read the body as problem details when its media type is `application/json` or has the `+json` suffix (e.g., `application/problem+json`), or when the response has no `Content-Type` and the body is a *JSON* object. Any other body (e.g., the HTML page of a proxy) is not read, and it is never used as the title.
@@ -121,7 +124,7 @@ Each member replaces a part of the error of the status code; a member that is mi
 | --- | --- |
 | `type`, `instance` | An `ErrorUri` (`ErrorUri.TryParse`). A relative reference that does not start with `/` (e.g., `out-of-credit`) is resolved against the *URI* of the request (*RFC 3986*, section 5). A missing or invalid `type` is `about:blank`, and a missing or invalid `instance` is none. |
 | `title`, `detail` | As sent, cut to `MaxErrorTextLength` ([below](#the-length-of-a-text)). A missing or blank `title` keeps the phrase of the status code. |
-| `status` | Not read: the status code of the response decides the category. |
+| `status` | Not read: the status code of the response decides the category. Only for [problem details of a success](#problem-details-of-a-success) is it read. |
 | `errors` | The error details: the array of *RFC 9457* (items with `pointer`, `detail` and `detailTemplated`), or the object of ASP.NET Core ([below](#the-errors-of-aspnet-core)). An item without a detail is dropped, and an invalid pointer is dropped from its item (*RFC 6901*, section 7). |
 | `detailTemplated` | A `TemplatedMessage` from `templateId` and `params`. A template that the core rejects (e.g., a blank `templateId`) is dropped as a whole. |
 | Any other member | A metadata entry under its own name: `traceId`, the retry hint on some status codes, and the members that the options name ([below](#members-of-the-body)). |
@@ -155,6 +158,35 @@ var options = new MapleResultHttpClientOptions { ErrorKeyNamingPolicy = JsonNami
 
 The pointers of the `errors` array of *RFC 9457* are pointers already: they are never changed.
 
+## Problem details of a success
+By default, the status code alone decides: a `200` with a problem details body is a success, and `ToResultAsync<T>` reads its body as the value. That value is usually empty, as the members of the problem are not those of a `T`, or the error `InvalidSuccessContent` when `T` has a `required` member: the problem is lost. Some servers and gateways answer this way, e.g., for a partial success. With `MapSuccessProblemDetailsAsError`, such a response is an error:
+
+```csharp
+var options = new MapleResultHttpClientOptions { MapSuccessProblemDetailsAsError = true };
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/problem+json
+
+{
+  "type": "https://example.com/problems/out-of-stock",
+  "title": "Out of stock",
+  "status": 409,
+  "detail": "Item 7 is not in stock."
+}
+```
+
+This response gives an error of the category `Conflict` (from the `status` 409 of the body), with the type, title and detail of the body, and the metadata `httpStatusCode` (200) and `problemStatusCode` (409). Every `ToResultAsync` method maps it as an error response: the overloads without a `mapError` function read the problem details, and the others pass the body to the function.
+
+* **The media type decides, and only it:** exactly `application/problem+json`, its case and its parameters ignored. `application/json` and the other `+json` types are those of a normal success body, which often has members named `title`, `status` or `type` (e.g., a task with a title and a status), so they stay a success, and so does a response without `Content-Type`. `ToResultAsync()` checks the header and reads the body only for this media type, up to `MaxErrorContentSize`.
+* **The `status` member** plays the part of the status code of an error response when it is an error code (400 to 599): it gives the category (with `MapStatus`), the title of a body without one (e.g., “Conflict” for 409), and decides whether the retry hint is read, from the `Retry-After` header and from the body ([Retry Hint](retry-hint.md#which-responses)).
+* **Without such a status** (none, a success or redirect code, a number outside 100–599, a fraction, a text), or when the body is not a *JSON* object or is longer than `MaxErrorContentSize`, the error has the category `Failure`, the title “The response reports a problem.” and no retry hint. The media type says that the body is a problem, so it is an error all the same.
+* **The metadata:** `httpStatusCode` is the success status code that was received, and `problemStatusCode` the `status` of the body whenever it is a status code from 100 to 599, also when it is not an error code: a `"status": 200` shows that the body contradicts itself.
+* **The context** of a `mapError` function and of `ConfigureError` has both: `StatusCode` is the success status code (`context.Response.IsSuccessStatusCode` is `true`), and `ProblemStatusCode` the `status` of the body. `DefaultCategory` and `DefaultTitle` follow the `status` of the body.
+
+An error response is not affected: its status code decides, and the `status` member of its body is neither used nor stored.
+
 ## Members of the body
 A member that is not a standard one becomes a metadata entry only in these cases:
 
@@ -163,6 +195,7 @@ A member that is not a standard one becomes a metadata entry only in these cases
 | `traceId` | Always. ASP.NET Core adds it to its problem details: the identifier of the trace finds the request in the logs of the other service. |
 | `retryable`, `retryAfterSeconds`, `retryAfterDate` | On the status codes of `RetryAfterStatusCodes` only (408, 413, 429, 502, 503 and 504 by default), as the `Retry-After` header; see [Retry Hint](retry-hint.md#which-responses). |
 | `httpStatusCode`, `exceptionType`, `exceptionMessage`, `httpRequestError` | Never. They describe the call of this client: read from the body of another service (e.g., its own failed call to a third service), they would say that this call failed. |
+| `problemStatusCode` | Never as a member of that name: it is the `status` member of [problem details of a success](#problem-details-of-a-success). |
 | Any other member | When an entry of `MapleResultHttpClientOptions.MetadataFromBody` accepts it. None by default. |
 
 The body of another service is not trusted, and the metadata goes wherever the error goes: into the logs, and into the problem details that a service writes when it passes the error on. A member that nobody asked for may carry what its service should have kept to itself. E.g., the developer exception page of ASP.NET Core, in the `Development` environment, answers with a member `exception` that has the stack trace and every header of the request, the `Authorization` and the `Cookie` of the caller included.
@@ -253,7 +286,8 @@ After the body was mapped (by the problem details reader or by a `mapError` func
 | Metadata key | Value | Read with |
 | --- | --- | --- |
 | `httpStatusCode` | The status code of the response, an `int` (e.g., `404`). | `error.TryGetHttpStatusCode(out var statusCode)` |
-| `retryAfterSeconds`, `retryAfterDate` | The retry hint of a `Retry-After` header on the status codes of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 and 504 by default). | `error.TryGetRetryAfter(out var retryAfter)` |
+| `problemStatusCode` | The `status` member of [problem details of a success](#problem-details-of-a-success), an `int` (e.g., `409`), when it is from 100 to 599. | `error.TryGetMetadata<int>(HttpErrorMetadataKeys.ProblemStatusCode, out var status)` |
+| `retryAfterSeconds`, `retryAfterDate` | The retry hint of a `Retry-After` header on the status codes of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 and 504 by default), or on those `status` members of problem details of a success. | `error.TryGetRetryAfter(out var retryAfter)` |
 | The keys of `MetadataFromHeaders` | The headers of the response that the options name, each a `string`; none by default. | `error.TryGetMetadata<string>(key, out var value)` |
 
 The retry hint is described in [Retry Hint](retry-hint.md), and the headers that the options name in [Headers of the response](#headers-of-the-response); [Response Headers](response-headers.md) lists the headers that are read by default. Then `MapleResultHttpClientOptions.ConfigureError` runs, last, so what it sets is kept. It runs for every error that `ToResultAsync` returns, also for the errors of this package.
@@ -332,7 +366,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 
 * **A header with credentials:** `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `Authentication-Info` and `Proxy-Authentication-Info`, in any case. The metadata of an error is logged, and it is written into problem details that other services read.
 * **A name that is not a field name,** e.g., one with a space or a colon.
-* **A key that is reserved:** a member of problem details (e.g., `title`), `httpStatusCode`, `exceptionType`, `exceptionMessage`, `httpRequestError`, and the keys of the retry hint.
+* **A key that is reserved:** a member of problem details (e.g., `title`), `httpStatusCode`, `problemStatusCode`, `exceptionType`, `exceptionMessage`, `httpRequestError`, and the keys of the retry hint.
 * **A key that another entry has,** in any case: name all its headers in one entry.
 
 A header whose value has to be parsed, or that matters only for some status codes, is read in `ConfigureError`, with `context.Response.Headers`.
@@ -397,6 +431,7 @@ Every key that the package sets, with the constant of its name. The keys and the
 | `traceId` | `HttpMetadataKeys.TraceId` (core) | When a problem details body has it ([Members of the body](#members-of-the-body)). |
 | `retryable`, `retryAfterSeconds`, `retryAfterDate` | `ResilienceMetadataKeys` (*Maple.Result.Extensions.Resilience.Abstractions*) | The retry hint, on the status codes of `RetryAfterStatusCodes` ([Retry Hint](retry-hint.md)); `retryable: false` on three kinds of `RequestFailed`. |
 | `exceptionType`, `exceptionMessage` | `HttpErrorMetadataKeys` (this package) | On the errors of this package ([The errors of this package](#the-errors-of-this-package)). |
+| `problemStatusCode` | `HttpErrorMetadataKeys.ProblemStatusCode` (this package) | On problem details of a success, when their `status` is from 100 to 599 ([Problem details of a success](#problem-details-of-a-success)). |
 
 The keys of `MetadataFromHeaders` and the members that `MetadataFromBody` names are yours.
 

@@ -14,7 +14,8 @@ namespace Maple.Results.Extensions.HttpClient;
 
 /// <summary>
 ///     The keys of the <see cref="Error.Metadata" /> entries that this package adds to an error for content that could not be read or
-///     deserialized, or for a request without a response (see <see cref="HttpClientErrors" />).
+///     deserialized, for a request without a response (see <see cref="HttpClientErrors" />), or for problem details of a response with a
+///     success status code (see <see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -43,4 +44,22 @@ public static class HttpErrorMetadataKeys
     ///     <see cref="HttpResponseMessageTaskExtensions" />).
     /// </summary>
     public const string ExceptionType = "exceptionType";
+
+    /// <summary>
+    ///     <c>problemStatusCode</c>: the <c>status</c> member of a problem details body (an <see cref="int" />) of a response with a success
+    ///     status code, which <see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" /> maps to an error.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         It is stored next to <see cref="HttpMetadataKeys.HttpStatusCode" />, which is the success status code that was received: the
+    ///         status line says that the request succeeded, and this is the status that the body states (e.g., <c>409</c>). It is stored
+    ///         whenever the member is a whole number from 100 to 599, also when it is not an error code, so that a body that contradicts
+    ///         itself shows (e.g., <c>200</c>); only a code from 400 to 599 gives the category and decides whether the retry hint is read.
+    ///     </para>
+    ///     <para>
+    ///         An error response has none: its status code decides, and the <c>status</c> member of its body is advisory (<i>RFC 9457</i>,
+    ///         section 3.1.2).
+    ///     </para>
+    /// </remarks>
+    public const string ProblemStatusCode = "problemStatusCode";
 }

@@ -949,7 +949,8 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
               "exceptionType": "System.IO.IOException",
               "ExceptionMessage": "Connection reset by orders-db.internal:5432.",
               "httpRequestError": "ConnectionError",
-              "httpStatusCode": 500
+              "httpStatusCode": 500,
+              "problemStatusCode": 503
             }
             """;
 

@@ -26,6 +26,8 @@ On any other status code, unless the options add it ([below](#more-status-codes)
 
 The members `retryable`, `retryAfterSeconds` and `retryAfterDate` of a problem details body are read on the same status codes only. On any other code they are dropped, also when `MetadataFromBody` accepts every member: a hint in the body makes the error retryable just as the header does, so a 400 with `{"retryable": true}` would otherwise be repeated.
 
+For [problem details of a success](mapping-responses.md#problem-details-of-a-success) (`MapSuccessProblemDetailsAsError`), the `status` member of the body takes the place of the status code: a `200` whose body states `"status": 503` gets the hint of its header and of its body, and one without an error code in its `status` gets none. A `Retry-After` on a success itself (e.g., on a `202`) times when to check the status of an operation, not a retry, so it is never read. As the status is in the body, the header is read after the body: without the handler of `AddMapleResult`, which notes when the response arrived, a delay counts from then.
+
 ## More status codes
 A server that sends a hint on another status code on purpose (e.g., 409 for a resource that is locked for a while) gets it read once the code is added to `MapleResultHttpClientOptions.RetryAfterStatusCodes`, for the header and for the members of the body:
 

@@ -12,9 +12,11 @@ using Maple.Results.Extensions.HttpClient.Content;
 using Maple.Results.Extensions.HttpClient.Headers;
 using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Extensions.HttpClient.Mappers;
+using Maple.Results.Extensions.HttpClient.ProblemDetails;
 using Maple.Results.Http;
 using System;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -427,7 +429,7 @@ public static class HttpResponseMessageExtensions
         CancellationToken cancellationToken)
     {
         var resolvedOptions = MapleResultHttpClientOptions.Resolve(response, options);
-        if (response.IsSuccessStatusCode)
+        if (!IsError(response, resolvedOptions))
             return Result.Success();
 
         var error = await ReadErrorAsync(response, resolvedOptions, errorMapper, cancellationToken).ConfigureAwait(false);
@@ -442,7 +444,7 @@ public static class HttpResponseMessageExtensions
         CancellationToken cancellationToken)
     {
         var resolvedOptions = MapleResultHttpClientOptions.Resolve(response, options);
-        if (response.IsSuccessStatusCode)
+        if (!IsError(response, resolvedOptions))
             return await ReadValueAsync<T>(response, resolvedOptions, cancellationToken).ConfigureAwait(false);
 
         var error = await ReadErrorAsync(response, resolvedOptions, errorMapper, cancellationToken).ConfigureAwait(false);
@@ -456,13 +458,20 @@ public static class HttpResponseMessageExtensions
 
     /// <summary>
     ///     Builds the error after it was mapped, with what every error of a response gets: the entries about the response (the status
-    ///     code and the retry hint of <c>Retry-After</c>), which replace entries of the same keys, and then
+    ///     code, the status of problem details of a success and the retry hint of <c>Retry-After</c>), which replace entries of the same
+    ///     keys, and then
     ///     <see cref="MapleResultHttpClientOptions.ConfigureError" />.
     /// </summary>
     private static Error BuildError(ErrorBuilder builder, HttpErrorContext context, MapleResultHttpClientOptions options, RetryAfterHeader? retryAfter)
     {
         var statusCode = (int)context.StatusCode;
         builder.WithMetadata(HttpMetadataKeys.HttpStatusCode, statusCode);
+        if (context.ProblemStatusCode is { } problemStatusCode)
+        {
+            var problemStatus = (int)problemStatusCode;
+            builder.WithMetadata(HttpErrorMetadataKeys.ProblemStatusCode, problemStatus);
+        }
+
         if (retryAfter is { } header)
             builder.WithRetryAfter(header);
 
@@ -486,7 +495,48 @@ public static class HttpResponseMessageExtensions
 
         var defaultTitle = HttpStatusPhrases.Get(statusCode);
 
-        return new HttpErrorContext(response, content, isContentTruncated, defaultCategory, defaultTitle);
+        return new HttpErrorContext(response, content, isContentTruncated, null, defaultCategory, defaultTitle);
+    }
+
+    /// <summary>
+    ///     Creates the context of an error response, or of problem details of a success, whose <c>status</c> member then plays the part of
+    ///     the status code of an error response: when it is an error code (400 to 599), it gives the category and the title; otherwise,
+    ///     the error is a <see cref="ErrorCategory.Failure" /> with a fixed title.
+    /// </summary>
+    private static HttpErrorContext CreateErrorContext(HttpResponseMessage response, MapleResultHttpClientOptions options, ContentText content)
+    {
+        if (!response.IsSuccessStatusCode)
+            return CreateContext(response, options, content.Text, content.IsTruncated);
+
+        // A part of a body is not the body: one that was cut is not read.
+        var problemStatusCode = content.IsTruncated
+            ? null
+            : ProblemDetailsReader.ReadStatus(content.Text);
+
+        if (problemStatusCode is not { } statusCode
+            || !HttpStatusCodeRanges.IsError(statusCode))
+        {
+            return new HttpErrorContext(response, content.Text, content.IsTruncated, problemStatusCode, ErrorCategory.Failure,
+                HttpStatusPhrases.ProblemOfSuccess);
+        }
+
+        var defaultCategory = options.GetCategory(statusCode);
+        var defaultTitle = HttpStatusPhrases.Get(statusCode);
+
+        return new HttpErrorContext(response, content.Text, content.IsTruncated, problemStatusCode, defaultCategory, defaultTitle);
+    }
+
+    /// <summary>
+    ///     Whether the response is mapped to an error: its status code is not a success, or it is problem details of a success and
+    ///     <see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" /> is set.
+    /// </summary>
+    private static bool IsError(HttpResponseMessage response, MapleResultHttpClientOptions options)
+    {
+        if (!response.IsSuccessStatusCode)
+            return true;
+
+        return options.MapSuccessProblemDetailsAsError
+               && ProblemDetailsReader.IsProblemJson(response.Content);
     }
 
     /// <summary>
@@ -501,8 +551,12 @@ public static class HttpResponseMessageExtensions
     private static async Task<Error> ReadErrorAsync(HttpResponseMessage response, MapleResultHttpClientOptions options, ErrorMapper errorMapper,
         CancellationToken cancellationToken)
     {
-        // Before the content: a delay counts from the moment the response was received, not from when its body has been read.
-        var retryAfter = RetryAfterHeader.Read(response, options);
+        // Before the content: a delay counts from the moment the response was received, not from when its body has been read. The status
+        // code of problem details of a success is in the body, so their header is read after it.
+        var isSuccess = response.IsSuccessStatusCode;
+        var retryAfter = isSuccess
+            ? null
+            : RetryAfterHeader.Read(response, options, response.StatusCode);
 
         ContentText content;
         try
@@ -517,7 +571,12 @@ public static class HttpResponseMessageExtensions
             return BuildError(failureBuilder, failureContext, options, retryAfter);
         }
 
-        var context = CreateContext(response, options, content.Text, content.IsTruncated);
+        var context = CreateErrorContext(response, options, content);
+
+        // Without the handler of AddMapleResult, which notes when the response arrived, a delay counts from here, a little later.
+        if (isSuccess)
+            retryAfter = RetryAfterHeader.Read(response, options, context.ErrorStatusCode);
+
         var builder = errorMapper.CreateBuilder(context, options);
 
         return BuildError(builder, context, options, retryAfter);

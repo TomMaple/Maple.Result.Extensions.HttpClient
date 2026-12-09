@@ -9,6 +9,7 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Handlers;
+using Maple.Results.Http;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
@@ -187,7 +188,8 @@ public sealed class MapleResultHttpClientOptions
     ///         When the function returns <see langword="null" />, <see cref="GetDefaultCategory" /> decides, so it has to name only the
     ///         status codes that it reads differently. It is not called for a success status code. The status code of the response decides
     ///         the category; the <c>status</c> member of a problem details body is not read (it is advisory, <i>RFC 9457</i>, section
-    ///         3.1.2).
+    ///         3.1.2). The exception is problem details of a success, which <see cref="MapSuccessProblemDetailsAsError" /> maps to an error:
+    ///         the function then gets the <c>status</c> member of the body, when it is an error code (400 to 599).
     ///     </para>
     ///     <para>
     ///         A value that is not a defined <see cref="ErrorCategory" /> makes the <c>ToResultAsync</c> method throw an
@@ -209,6 +211,49 @@ public sealed class MapleResultHttpClientOptions
     }
 
     /// <summary>
+    ///     Gets or sets a value that tells whether a response with a success status code and a problem details body
+    ///     (<c>application/problem+json</c>) is an error.
+    /// </summary>
+    /// <value>
+    ///     <see langword="true" /> (the default) to map such a response to an error; <see langword="false" /> to read it as a success.
+    /// </value>
+    /// <remarks>
+    ///     <para>
+    ///         A server that sends problem details states that the body is a problem, whatever the status code says. Every
+    ///         <c>ToResultAsync</c> method maps such a response as an error response, with the <c>mapError</c> function of the caller when
+    ///         there is one. Set it to <see langword="false" /> to let the status code alone decide: a <c>200</c> with problem details is
+    ///         then a success, and <c>ToResultAsync&lt;T&gt;</c> reads its body as the value, which usually gives an empty value or
+    ///         <see cref="HttpClientErrors.InvalidSuccessContent" />. Only the media type decides, exactly <c>application/problem+json</c> (its case and its parameters
+    ///         ignored): never <c>application/json</c> or another <c>+json</c> type, which are those of a normal success, and never the
+    ///         members of the body. The body is read up to <see cref="MaxErrorContentSize" />.
+    ///     </para>
+    ///     <para>
+    ///         The <c>status</c> member of the body plays the part of the status code of an error response, when it is an error code (400
+    ///         to 599): it gives the category (with <see cref="MapStatus" />), the title of an error without one, and decides whether the
+    ///         retry hint is read (<see cref="RetryAfterStatusCodes" />), from the <c>Retry-After</c> header and from the body. Without such
+    ///         a status, or when the body cannot be read as a <i>JSON</i> object or is longer than the limit, the error has the category
+    ///         <see cref="ErrorCategory.Failure" />, the title “The response reports a problem.” and no retry hint.
+    ///     </para>
+    ///     <para>
+    ///         <see cref="HttpMetadataKeys.HttpStatusCode" /> is the success status code that was received, and
+    ///         <see cref="HttpErrorMetadataKeys.ProblemStatusCode" /> the <c>status</c> member when it is a status code (100 to 599). The
+    ///         <see cref="HttpErrorContext" /> has both (<see cref="HttpErrorContext.StatusCode" />,
+    ///         <see cref="HttpErrorContext.ProblemStatusCode" />). An error response is not affected: its status code decides.
+    ///     </para>
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
+    public bool MapSuccessProblemDetailsAsError
+    {
+        get;
+        set
+        {
+            EnsureMutable();
+
+            field = value;
+        }
+    } = true;
+
+    /// <summary>
     ///     Gets or sets the greatest size of the body of an error that is read, in bytes; a longer body is not parsed.
     /// </summary>
     /// <value>The size, or <see langword="null" /> for no limit; the default is 1 048 576 (1 MiB).</value>
@@ -222,7 +267,8 @@ public sealed class MapleResultHttpClientOptions
     ///     </para>
     ///     <para>
     ///         The bytes are counted as the stream of the content gives them: after a decompression of the handler, before the decoding of
-    ///         the character set. <c>Content-Length</c> is not used. It does not apply to the body of a success.
+    ///         the character set. <c>Content-Length</c> is not used. It does not apply to the body of a success, apart from problem details
+    ///         that <see cref="MapSuccessProblemDetailsAsError" /> maps to an error: a longer one is then an error without a status.
     ///     </para>
     ///     <para>
     ///         By default (<see cref="System.Net.Http.HttpCompletionOption.ResponseContentRead" />), <see cref="System.Net.Http.HttpClient" />
@@ -486,6 +532,7 @@ public sealed class MapleResultHttpClientOptions
             IncludeExceptionMessage = IncludeExceptionMessage,
             JsonSerializerOptions = JsonSerializerOptions,
             MapStatus = MapStatus,
+            MapSuccessProblemDetailsAsError = MapSuccessProblemDetailsAsError,
             MaxErrorContentSize = MaxErrorContentSize,
             MaxErrorTextLength = MaxErrorTextLength,
             MaxHeaderMetadataLength = MaxHeaderMetadataLength,

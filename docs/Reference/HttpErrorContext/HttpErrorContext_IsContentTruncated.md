@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpErrorContext.cs#L87" target="_blank">HttpErrorContext.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpErrorContext.cs#L114" target="_blank">HttpErrorContext.cs</a>
 
 Gets a value indicating whether the body is longer than [MapleResultHttpClientOptions.MaxErrorContentSize](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorContentSize.md), so that [Content](HttpErrorContext_Content.md) is only its start.
 

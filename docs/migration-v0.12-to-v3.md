@@ -32,6 +32,7 @@ Version 3.0 is a rewrite for `Maple.Result` 3.0, and its version follows the cor
 1. Review the code that depends on the category of 403, 429, 502 or another 5xx code, and on the title of an error.
 1. Review the code that recognises the errors of this package by their type, or that relied on an exception of a mapper becoming an error.
 1. A service that writes `detailTemplated` with `messageId` has to write `templateId`.
+1. A success status with `application/problem+json` is an error now: set `MapSuccessProblemDetailsAsError` to `false` where such a body is the value.
 
 ## Breaking changes
 ### Maple.Result 3.0 and .NET 10
@@ -192,12 +193,13 @@ In 0.12, the title of an error without a problem details title was the body itse
 | `detailTemplated` | `messageId` and `params` | `templateId` and `params`, the format of the core |
 | `errors` object of ASP.NET Core | the key as the pointer (e.g., `Items[0].Name`) | the key converted to a *JSON Pointer* (`/Items/0/Name`), with an optional naming policy |
 | `title`, `detail` | as sent | as sent, cut to `MaxErrorTextLength` characters (2048 by default) |
+| A success status with `application/problem+json` | read as the value | an error, with the category of the `status` member of the body; read as the value when `MapSuccessProblemDetailsAsError` is `false` |
 | The size of the body | read whole | read up to `MaxErrorContentSize` bytes (1 MiB by default); a longer body is not parsed, and the error is the one of the status code |
 | Other members (e.g., `traceId`) | dropped | metadata entries: `traceId`, the retry hint on the status codes of `RetryAfterStatusCodes`, and the members that `MetadataFromBody` names |
 
 **Why:** the reader follows *Reading problem details* of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of the core, so an error written by the packages of the family comes back equal. The core 3.0 rejects a pointer that is not a *JSON Pointer*.
 
-**How to update:** a service that writes `detailTemplated` with `messageId` has to write `templateId` (the packages of the family for 3.0 do). If you compared the pointers of error details with the keys of ASP.NET Core, compare them with the pointers, or set `ErrorKeyNamingPolicy`. See [Mapping Responses](guides/mapping-responses.md#problem-details).
+**How to update:** a service that writes `detailTemplated` with `messageId` has to write `templateId` (the packages of the family for 3.0 do). Where an API returns problem details as the value of a success, set `MapSuccessProblemDetailsAsError` to `false`. If you compared the pointers of error details with the keys of ASP.NET Core, compare them with the pointers, or set `ErrorKeyNamingPolicy`. See [Mapping Responses](guides/mapping-responses.md#problem-details).
 
 ### The value of a successful response
 | | 0.12 | 3.0 |

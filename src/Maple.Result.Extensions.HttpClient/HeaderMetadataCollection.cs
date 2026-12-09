@@ -76,6 +76,7 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     {
         HttpErrorMetadataKeys.ExceptionMessage,
         HttpErrorMetadataKeys.ExceptionType,
+        HttpErrorMetadataKeys.ProblemStatusCode,
         HttpMetadataKeys.HttpRequestError,
         HttpMetadataKeys.HttpStatusCode,
         ResilienceMetadataKeys.RetryAfterDate,
@@ -247,7 +248,8 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
         {
             throw new ArgumentException(
                 $"The metadata key ‘{key}’ is reserved. It matches (case-insensitively) a key that this package or the retry hint "
-                + "writes: ‘httpStatusCode’, ‘exceptionType’, ‘exceptionMessage’, ‘httpRequestError’, ‘retryAfterSeconds’, ‘retryAfterDate’, ‘retryable’.",
+                + "writes: ‘httpStatusCode’, ‘problemStatusCode’, ‘exceptionType’, ‘exceptionMessage’, ‘httpRequestError’, ‘retryAfterSeconds’, "
+                + "‘retryAfterDate’, ‘retryable’.",
                 nameof(key));
         }
 

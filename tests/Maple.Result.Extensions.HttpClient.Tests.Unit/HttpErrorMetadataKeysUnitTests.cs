@@ -22,6 +22,7 @@ public class HttpErrorMetadataKeysUnitTests
         {
             { nameof(HttpErrorMetadataKeys.ExceptionMessage), HttpErrorMetadataKeys.ExceptionMessage, "exceptionMessage" },
             { nameof(HttpErrorMetadataKeys.ExceptionType), HttpErrorMetadataKeys.ExceptionType, "exceptionType" },
+            { nameof(HttpErrorMetadataKeys.ProblemStatusCode), HttpErrorMetadataKeys.ProblemStatusCode, "problemStatusCode" },
         };
 
     // httpStatusCode, httpRequestError and traceId are keys of the core (Maple.Results.Http.HttpMetadataKeys), defined once for the
@@ -35,7 +36,7 @@ public class HttpErrorMetadataKeysUnitTests
             .Select(field => field.Name);
 
         // Assert
-        result.ShouldBe([nameof(HttpErrorMetadataKeys.ExceptionMessage), nameof(HttpErrorMetadataKeys.ExceptionType)], ignoreOrder: true);
+        result.ShouldBe([nameof(HttpErrorMetadataKeys.ExceptionMessage), nameof(HttpErrorMetadataKeys.ExceptionType), nameof(HttpErrorMetadataKeys.ProblemStatusCode)], ignoreOrder: true);
     }
 
     [Theory]

@@ -273,6 +273,7 @@ public class HeaderMetadataCollectionUnitTests
     [InlineData("exceptionType")]
     [InlineData("exceptionMessage")]
     [InlineData("httpRequestError")]
+    [InlineData("problemStatusCode")]
     [InlineData("retryAfterSeconds")]
     [InlineData("retryAfterDate")]
     [InlineData("retryable")]

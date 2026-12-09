@@ -327,6 +327,7 @@ public class BodyMetadataFilterUnitTests
     [InlineData("exceptionType")]
     [InlineData("EXCEPTIONMESSAGE")]
     [InlineData("httpRequestError")]
+    [InlineData("ProblemStatusCode")]
     public void Add_KeyThatThePackageReadsOrNeverReads_ThrowsArgumentException(string memberName)
     {
         // Arrange

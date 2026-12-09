@@ -214,13 +214,16 @@ public sealed class MapleResultHttpClientOptions
     ///     Gets or sets a value that tells whether a response with a success status code and a problem details body
     ///     (<c>application/problem+json</c>) is an error.
     /// </summary>
-    /// <value><see langword="true" /> to map such a response to an error; the default is <see langword="false" />.</value>
+    /// <value>
+    ///     <see langword="true" /> (the default) to map such a response to an error; <see langword="false" /> to read it as a success.
+    /// </value>
     /// <remarks>
     ///     <para>
-    ///         By default, the status code alone decides: a <c>200</c> with problem details is a success, and <c>ToResultAsync&lt;T&gt;</c>
-    ///         reads its body as the value, which usually gives an empty value or <see cref="HttpClientErrors.InvalidSuccessContent" />.
-    ///         With this option, every <c>ToResultAsync</c> method maps it as an error response, with the <c>mapError</c> function of the
-    ///         caller when there is one. Only the media type decides, exactly <c>application/problem+json</c> (its case and its parameters
+    ///         A server that sends problem details states that the body is a problem, whatever the status code says. Every
+    ///         <c>ToResultAsync</c> method maps such a response as an error response, with the <c>mapError</c> function of the caller when
+    ///         there is one. Set it to <see langword="false" /> to let the status code alone decide: a <c>200</c> with problem details is
+    ///         then a success, and <c>ToResultAsync&lt;T&gt;</c> reads its body as the value, which usually gives an empty value or
+    ///         <see cref="HttpClientErrors.InvalidSuccessContent" />. Only the media type decides, exactly <c>application/problem+json</c> (its case and its parameters
     ///         ignored): never <c>application/json</c> or another <c>+json</c> type, which are those of a normal success, and never the
     ///         members of the body. The body is read up to <see cref="MaxErrorContentSize" />.
     ///     </para>
@@ -248,7 +251,7 @@ public sealed class MapleResultHttpClientOptions
 
             field = value;
         }
-    }
+    } = true;
 
     /// <summary>
     ///     Gets or sets the greatest size of the body of an error that is read, in bytes; a longer body is not parsed.

@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpErrorContext.cs#L61" target="_blank">HttpErrorContext.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpErrorContext.cs#L68" target="_blank">HttpErrorContext.cs</a>
 
 Gets the category that the status code of the response maps to.
 

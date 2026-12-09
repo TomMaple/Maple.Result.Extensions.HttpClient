@@ -93,14 +93,17 @@ public static class ErrorHttpExtensions
                 number = Convert.ToInt32(value, CultureInfo.InvariantCulture);
                 return true;
 
-            case decimal decimalValue when decimal.IsInteger(decimalValue) && decimalValue is >= int.MinValue and <= int.MaxValue:
+            case decimal decimalValue when decimal.IsInteger(decimalValue)
+                                           && decimalValue is >= int.MinValue and <= int.MaxValue:
                 number = (int)decimalValue;
                 return true;
 
             // Every whole number in the range of an int converts to a double exactly.
             case long or uint or ulong or double or float:
                 var doubleValue = Convert.ToDouble(value, CultureInfo.InvariantCulture);
-                var isInteger = double.IsInteger(doubleValue) && doubleValue is >= int.MinValue and <= int.MaxValue;
+                var isInteger = double.IsInteger(doubleValue)
+                                && doubleValue is >= int.MinValue and <= int.MaxValue;
+
                 number = isInteger
                     ? (int)doubleValue
                     : 0;

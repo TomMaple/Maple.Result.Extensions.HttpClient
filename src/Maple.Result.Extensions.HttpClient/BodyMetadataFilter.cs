@@ -182,7 +182,8 @@ public sealed class BodyMetadataFilter
         if (string.IsNullOrWhiteSpace(memberName))
             throw new ArgumentException("The name of a member is empty or white space.", parameterName);
 
-        if (char.IsWhiteSpace(memberName[0]) || char.IsWhiteSpace(memberName[^1]))
+        if (char.IsWhiteSpace(memberName[0])
+            || char.IsWhiteSpace(memberName[^1]))
         {
             throw new ArgumentException(
                 $"The name ‘{memberName}’ starts or ends with white space, which the core rejects in a metadata key; remove the white space.",

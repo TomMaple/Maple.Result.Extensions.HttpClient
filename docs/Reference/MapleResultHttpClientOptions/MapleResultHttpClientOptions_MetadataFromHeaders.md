@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L303" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L344" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Gets the headers of a response that are stored in the metadata of its error, e.g., the identifier that the server gave the request.
 
@@ -27,8 +27,11 @@ options.MetadataFromHeaders.Add("requestId", "X-Request-ID", "Request-Id");
 options.MetadataFromHeaders.Add("correlationId", "X-Correlation-ID", "Correlation-ID");
 
 var result = await response.ToResultAsync(options, cancellationToken);
-if (result.TryGetError(out var error) && error.TryGetMetadata<string>("requestId", out var requestId))
+if (result.TryGetError(out var error)
+    && error.TryGetMetadata<string>("requestId", out var requestId))
+{
     Console.WriteLine($"The request {requestId} failed.");
+}
 ```
 
 ## See Also

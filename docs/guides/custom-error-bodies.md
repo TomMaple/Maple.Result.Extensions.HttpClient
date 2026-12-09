@@ -81,6 +81,7 @@ Both styles get the same context, and both errors get the same [entries afterwar
 | `Content` | The body as text, read once; also when it could not be read as a `TError`. Use it instead of reading the content of the response again. |
 | `DefaultCategory` | The category of the status code (`MapStatus` or the default mapping). |
 | `DefaultTitle` | The phrase of the status code (e.g., “Not Found”); “Unknown Error” for a code that is not registered. |
+| `IsContentTruncated` | Whether the body is longer than `MaxErrorContentSize`, so that `Content` is only its start and the function gets `null` for the body. See [The size of an error body](mapping-responses.md#the-size-of-an-error-body). |
 | `RequestUri` | The *URI* of the request, or `null`. |
 | `Response` | The response: its status code, headers, content headers and request. Its body has been read already. |
 | `StatusCode` | The status code of the response. |
@@ -88,7 +89,7 @@ Both styles get the same context, and both errors get the same [entries afterwar
 The same context is passed to `MapleResultHttpClientOptions.ConfigureError`.
 
 ## A body that is not a TError
-A body that is empty, not *JSON*, or not a `TError` is not an error by itself: the function gets `null` (the default value of a value type), and can read the raw text in `context.Content`, e.g., the HTML page of a proxy. Check for `null` before using the body:
+A body that is empty, not *JSON*, not a `TError`, or longer than `MaxErrorContentSize` is not an error by itself: the function gets `null` (the default value of a value type), and can read the raw text in `context.Content`, e.g., the HTML page of a proxy. Check for `null` before using the body:
 
 ```csharp
 (body, context, builder) =>
@@ -115,13 +116,18 @@ The examples of these guides and of the reference use this helper:
 // which WithDetail and WithMetadata accept; for a title, keep the default when it is null.
 private static string? Truncate(string? text, int maxLength = 2048)
 {
-    if (text is not null && text.Length > maxLength)
+    if (text?.Length > maxLength)
     {
-        var length = char.IsHighSurrogate(text[maxLength - 1]) ? maxLength - 1 : maxLength;
+        var length = char.IsHighSurrogate(text[maxLength - 1])
+            ? maxLength - 1
+            : maxLength;
+
         text = text[..length].TrimEnd();
     }
 
-    return string.IsNullOrWhiteSpace(text) ? null : text;
+    return string.IsNullOrWhiteSpace(text)
+        ? null
+        : text;
 }
 ```
 

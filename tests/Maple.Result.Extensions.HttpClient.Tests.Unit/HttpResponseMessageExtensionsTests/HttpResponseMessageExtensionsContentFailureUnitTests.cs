@@ -91,8 +91,8 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         result.Error.Detail.ShouldBe("The response ended before it was complete.");
     }
 
-    // Read as text, HttpContent copies the body into its buffer first and wraps the exception of the connection in an
-    // HttpRequestException, which keeps its HttpRequestError.
+    // The body of an error is read from the stream of the content, up to MaxErrorContentSize (#54): the exception of the connection
+    // is the one that is mapped, not an HttpRequestException that HttpContent would wrap around it to buffer the body.
     [Fact]
     public async Task ToResultAsync_ErrorResponseWhoseContentCannotBeRead_StoresTheExceptionAndTheStatusCode()
     {
@@ -107,7 +107,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Metadata.Count.ShouldBe(3);
         result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe("System.Net.Http.HttpRequestException");
+        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe("System.Net.Http.HttpIOException");
         result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpRequestError);
         result.Error.Metadata[HttpMetadataKeys.HttpRequestError].ShouldBe("ResponseEnded");
         result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
@@ -235,25 +235,24 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         result.Error.Detail.ShouldBeNull();
     }
 
-    // Read as text, the exception is the HttpRequestException that HttpContent wraps around the one of the connection: its message is
-    // stored, not the one of the inner exception.
+    // Only the message of the mapped exception is stored, not the one of an inner exception: the HttpRequestException of a stream
+    // that fails is the one stored, not its inner IOException.
     [Fact]
     public async Task ToResultAsync_ErrorResponseAndIncludeExceptionMessage_StoresTheMessageOfTheMappedException()
     {
         // Arrange
         var options = new MapleResultHttpClientOptions { IncludeExceptionMessage = true };
-        using var content = new ThrowingHttpContent(new HttpIOException(HttpRequestError.ResponseEnded, ResponseEndedMessage));
+        var exception = new HttpRequestException(HttpRequestError.ResponseEnded, "Error while copying content to a stream.", new IOException(ResponseEndedMessage));
+        using var content = new ThrowingHttpContent(exception);
         using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, content);
-        var expected = await Record.ExceptionAsync(() => content.ReadAsStringAsync(CancellationToken));
 
         // Act
         var result = await response.ToResultAsync(options, CancellationToken);
 
         // Assert
-        expected.ShouldBeOfType<HttpRequestException>();
         result.Error.ShouldNotBeNull();
         result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionMessage);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(expected.Message);
+        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe("Error while copying content to a stream.");
     }
 
     // An empty message says nothing, so it is not stored.

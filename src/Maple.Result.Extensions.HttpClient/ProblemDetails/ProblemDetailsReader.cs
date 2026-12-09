@@ -108,8 +108,11 @@ internal static class ProblemDetailsReader
     private static void AddMetadata(ErrorBuilder builder, JsonProperty member, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
     {
         var name = member.Name;
-        if (!Error.IsValidMetadataKey(name) || !ShouldStore(name, statusCode, options))
+        if (!Error.IsValidMetadataKey(name)
+            || !ShouldStore(name, statusCode, options))
+        {
             return;
+        }
 
         var value = JsonValueConverter.ConvertToValue(member.Value, options.MaxErrorTextLength);
         builder.WithMetadata(name, value);
@@ -174,8 +177,11 @@ internal static class ProblemDetailsReader
 
         // A colon before the first /, ? or # makes a scheme (RFC 3986, section 4.2), e.g., http: or tag:.
         var end = text.AsSpan().IndexOfAny(":/?#");
-        if (end >= 0 && text[end] == ':')
+        if (end >= 0
+            && text[end] == ':')
+        {
             return false;
+        }
 
         var hasFragment = false;
         for (var i = 0; i < text.Length; i++)
@@ -184,8 +190,12 @@ internal static class ProblemDetailsReader
             if (character == '%')
             {
                 // A percent-encoded octet: % and two hexadecimal digits.
-                if (i + 2 >= text.Length || !char.IsAsciiHexDigit(text[i + 1]) || !char.IsAsciiHexDigit(text[i + 2]))
+                if (i + 2 >= text.Length
+                    || !char.IsAsciiHexDigit(text[i + 1])
+                    || !char.IsAsciiHexDigit(text[i + 2]))
+                {
                     return false;
+                }
 
                 i += 2;
             }
@@ -196,7 +206,8 @@ internal static class ProblemDetailsReader
 
                 hasFragment = true;
             }
-            else if (!char.IsAsciiLetterOrDigit(character) && !UriCharacters.Contains(character))
+            else if (!char.IsAsciiLetterOrDigit(character)
+                     && !UriCharacters.Contains(character))
             {
                 return false;
             }
@@ -299,8 +310,11 @@ internal static class ProblemDetailsReader
         if (ErrorUri.TryParse(text, out var uri))
             return uri;
 
-        if (requestUri is not { IsAbsoluteUri: true } || !IsRelativePathReference(text))
+        if (requestUri is not { IsAbsoluteUri: true }
+            || !IsRelativePathReference(text))
+        {
             return null;
+        }
 
         if (!Uri.TryCreate(requestUri, text, out var resolvedUri))
             return null;

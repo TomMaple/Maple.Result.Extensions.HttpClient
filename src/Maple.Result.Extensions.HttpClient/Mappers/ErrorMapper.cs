@@ -8,6 +8,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Content;
+
 namespace Maple.Results.Extensions.HttpClient.Mappers;
 
 /// <summary>
@@ -30,5 +32,18 @@ internal abstract class ErrorMapper
     protected static ErrorBuilder CreateDefaultBuilder(HttpErrorContext context)
     {
         return new ErrorBuilder(context.DefaultCategory, ErrorUri.None, context.DefaultTitle);
+    }
+
+    /// <summary>
+    ///     Reads the body as a <typeparamref name="TError" />; the default value when the body was cut
+    ///     (<see cref="HttpErrorContext.IsContentTruncated" />), as a part of a body is not the body, and when it is blank, not <i>JSON</i>
+    ///     or not a <typeparamref name="TError" />.
+    /// </summary>
+    /// <exception cref="System.NotSupportedException">If the options have no metadata of <typeparamref name="TError" />.</exception>
+    protected static TError? ReadBody<TError>(HttpErrorContext context, MapleResultHttpClientOptions options)
+    {
+        return context.IsContentTruncated
+            ? default
+            : JsonReader.ReadOrDefault<TError>(context.Content, options.JsonSerializerOptions);
     }
 }

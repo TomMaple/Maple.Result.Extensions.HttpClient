@@ -92,7 +92,8 @@ internal static class HeaderValueReader
     /// </summary>
     private static bool IsTrimCharacter(char character)
     {
-        return char.IsControl(character) || char.IsWhiteSpace(character);
+        return char.IsControl(character)
+               || char.IsWhiteSpace(character);
     }
 
     private static string? ReadValue(HttpHeadersNonValidated headers, string headerName, int? maxLength)
@@ -123,12 +124,18 @@ internal static class HeaderValueReader
     private static ReadOnlySpan<char> TrimLine(string line)
     {
         var start = 0;
-        while (start < line.Length && IsTrimCharacter(line[start]))
+        while (start < line.Length
+               && IsTrimCharacter(line[start]))
+        {
             start++;
+        }
 
         var end = line.Length;
-        while (end > start && IsTrimCharacter(line[end - 1]))
+        while (end > start
+               && IsTrimCharacter(line[end - 1]))
+        {
             end--;
+        }
 
         var length = end - start;
 

@@ -660,7 +660,8 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
 
         // Assert
         handlerTypes
-            .Where(type => type == typeof(MapleResultHttpHandler) || type == typeof(PassThroughHandler))
+            .Where(type => type == typeof(MapleResultHttpHandler)
+                           || type == typeof(PassThroughHandler))
             .ShouldBe([typeof(PassThroughHandler), typeof(MapleResultHttpHandler)]);
     }
 

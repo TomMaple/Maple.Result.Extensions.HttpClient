@@ -34,8 +34,11 @@ options.MetadataFromBody.Add("balance", "accounts");
 options.MetadataFromBody.Add(name => name.StartsWith("x-", StringComparison.Ordinal));
 
 var result = await response.ToResultAsync<Order>(options, cancellationToken);
-if (result.TryGetError(out var error) && error.TryGetMetadata<int>("balance", out var balance))
+if (result.TryGetError(out var error)
+    && error.TryGetMetadata<int>("balance", out var balance))
+{
     Console.WriteLine($"The balance is {balance}.");
+}
 ```
 
 ```csharp

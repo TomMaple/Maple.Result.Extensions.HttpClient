@@ -39,12 +39,12 @@ An `HttpRequestException` with a status code and `HttpRequestError.Unknown` (e.g
 ## Properties
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L165" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:result.httpClient.requestFailed` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L168" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:result.httpClient.requestFailed` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
 
 ## Fields
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L170" target="_blank">Title</a> | `"The HTTP request failed without a response."` | The title of the error, a `String` constant. |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L173" target="_blank">Title</a> | `"The HTTP request failed without a response."` | The title of the error, a `String` constant. |
 
 ## Examples
 ```csharp

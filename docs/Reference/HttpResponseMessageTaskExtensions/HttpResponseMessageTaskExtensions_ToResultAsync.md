@@ -229,8 +229,11 @@ A response is mapped as by [ToResultAsync&lt;T&gt;(HttpResponseMessage, MapleRes
 var result = await httpClient.GetAsync($"orders/{id}", cancellationToken)
     .ToResultAsync<Order>(cancellationToken: cancellationToken);
 
-if (result.TryGetError(out var error) && error.TypeUri == HttpClientErrors.RequestFailed.Uri)
+if (result.TryGetError(out var error)
+    && error.TypeUri == HttpClientErrors.RequestFailed.Uri)
+{
     Console.WriteLine($"No response: {error.Detail}");
+}
 ```
 
 ## ToResultAsync&lt;TError&gt;(Task&lt;HttpResponseMessage&gt;, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)

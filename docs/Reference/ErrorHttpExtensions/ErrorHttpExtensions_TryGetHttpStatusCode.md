@@ -32,7 +32,8 @@ An error that was not mapped from a response (e.g., one created by the applicati
 
 ## Examples
 ```csharp
-if (error.TryGetHttpStatusCode(out var statusCode) && statusCode == HttpStatusCode.Conflict)
+if (error.TryGetHttpStatusCode(out var statusCode)
+    && statusCode == HttpStatusCode.Conflict)
 {
     // reload the resource and try again
 }

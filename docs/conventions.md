@@ -112,6 +112,9 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 		* after a statement that spans several lines, unless the next line closes the block (`}`);
 		* after `#region` and before `#endregion`, so that the region’s content is set off from both.
 	* Conditional expressions (`?:`) go one operand per line, with `?` and `:` at the start of the line.
+	* Logical expressions (`&&`, `||`) go one operand per line, with the operator at the start of the line, aligned with
+	  the first operand, even when short. A chain of `??` with three operands or more is split the same way. A short
+	  group in parentheses may stay on one line (e.g., `&& (decimalValue != 0 || isZero)`).
 	* In `src`, an argument or an initializer value is a simple expression: a variable, a constant or a literal, a member
 	  access, `nameof`, a lambda, a `??` (but not `?? throw …`), a simple arithmetic expression (e.g., `count + 1`), or a
 	  string built for an exception message. Anything else is assigned to a well-named local variable first: to make it

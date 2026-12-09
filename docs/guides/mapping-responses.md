@@ -11,6 +11,7 @@ How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<
 * [The errors of ASP.NET Core](#the-errors-of-aspnet-core)
 * [Members of the body](#members-of-the-body)
 * [The length of a text](#the-length-of-a-text)
+* [The size of an error body](#the-size-of-an-error-body)
 * [What every error gets](#what-every-error-gets)
 * [Headers of the response](#headers-of-the-response)
 * [The errors of this package](#the-errors-of-this-package)
@@ -60,7 +61,7 @@ Any other status code (1xx, 3xx, 4xx, 5xx, and an invalid code outside 100–599
 * **Type:** `about:blank` (`ErrorUri.None`).
 * **Title:** the phrase of the status code, e.g., “Not Found” for 404, from *RFC 9110* and the HTTP status code registry. A status code that is not registered has “Unknown Error”. The reason phrase of the response is never used: HTTP/2 and HTTP/3 have none, and a server can send any text.
 
-The overloads without a `mapError` function then read a problem details body into this error; the others pass the body to the function.
+The overloads without a `mapError` function then read a problem details body into this error; the others pass the body to the function. A body over `MaxErrorContentSize` is not read ([The size of an error body](#the-size-of-an-error-body)).
 
 ## The category of a status code
 The status code of the response decides the category; the `status` member of a problem details body is not read (it is advisory, *RFC 9457*, section 3.1.2).
@@ -174,8 +175,11 @@ options.MetadataFromBody.Add("balance", "accounts");
 options.MetadataFromBody.Add(name => name.StartsWith("x-", StringComparison.Ordinal));
 
 var result = await response.ToResultAsync(options, cancellationToken);
-if (result.TryGetError(out var error) && error.TryGetMetadata<int>("balance", out var balance))
+if (result.TryGetError(out var error)
+    && error.TryGetMetadata<int>("balance", out var balance))
+{
     Console.WriteLine($"The balance is {balance}.");
+}
 ```
 
 | Rule | What it means |
@@ -207,6 +211,41 @@ Every text of an error body that becomes a part of the error is cut to `MapleRes
 ```csharp
 var options = new MapleResultHttpClientOptions { MaxErrorTextLength = null };
 ```
+
+## The size of an error body
+The body of an error is read up to `MapleResultHttpClientOptions.MaxErrorContentSize` bytes, 1 MiB (1 048 576) by default: the body of another service is not trusted, and a proxy can answer with a large HTML page. A longer body is not parsed, as a part of a body is not the body:
+
+* the error is the one of the status code ([An error response](#an-error-response)), with `httpStatusCode`;
+* the headers are still read: the [retry hint](retry-hint.md) and the entries of `MetadataFromHeaders`;
+* a `mapError` function gets `null` (the default value of a value type) for the body, and `ConfigureError` runs;
+* `HttpErrorContext.IsContentTruncated` is `true`, and `HttpErrorContext.Content` holds the start of the body, without a character that the limit splits, e.g., for a log.
+
+The bytes are counted as the stream of the content gives them: after a decompression of the handler (`AutomaticDecompression`), before the character set is decoded. The read stops one byte after the limit; `Content-Length` is not used, as it can be missing or wrong. The body of a success has no limit of this package ([#102](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/102)).
+
+`null` turns the limit off:
+
+```csharp
+var options = new MapleResultHttpClientOptions { MaxErrorContentSize = null };
+```
+
+### The limit of HttpClient
+`HttpClient` has a limit of its own, `MaxResponseContentBufferSize`, 2 GB by default (`int.MaxValue`). The two work at different points:
+
+| | `HttpClient.MaxResponseContentBufferSize` | `MaxErrorContentSize` |
+| --- | --- | --- |
+| Bodies | Errors and successes | Errors |
+| When | While `HttpClient` buffers the body: with `HttpCompletionOption.ResponseContentRead`, the default | While `ToResultAsync` reads the body, also with `ResponseHeadersRead` |
+| Over the limit | The task of the request fails with an `HttpRequestException` (`ConfigurationLimitExceeded`) before there is a response, so the status code is lost; with the [task overloads](requests-without-a-response.md) it is `RequestFailed`, not retryable | The error of the status code, without the body |
+| Default | 2 GB | 1 MiB |
+
+With `ResponseContentRead`, the body is in memory before `ToResultAsync` runs: `MaxResponseContentBufferSize` bounds that copy, and `MaxErrorContentSize` keeps what is made of it small (the text, the parsed document, the metadata). Set the limit of the client to bound the bodies of successes too:
+
+```csharp
+services.AddHttpClient<OrdersClient>(client => client.MaxResponseContentBufferSize = 10 * 1024 * 1024)
+    .AddMapleResult();
+```
+
+With `ResponseHeadersRead`, the limit of the client does not apply, and `MaxErrorContentSize` stops the read itself. The rest of a body that was not read to its end is drained when the response is disposed, up to `SocketsHttpHandler.MaxResponseDrainSize` (1 MiB, within `ResponseDrainTimeout`, 2 seconds), so that the connection can be used again; a longer rest closes it.
 
 ## What every error gets
 After the body was mapped (by the problem details reader or by a `mapError` function), every error gets the entries about the response. They replace entries of the same keys, so a body cannot change them:
@@ -240,7 +279,8 @@ var options = new MapleResultHttpClientOptions
 var isIdempotent = error.TryGetMetadata<string>("httpMethod", out var method)
                    && method is "GET" or "HEAD" or "OPTIONS" or "TRACE" or "PUT" or "DELETE";
 
-if (error.IsRetryable() && isIdempotent)
+if (error.IsRetryable()
+    && isIdempotent)
 {
     // repeat the request
 }
@@ -382,6 +422,6 @@ Only a failure of the content becomes an error (see [The errors of this package]
 A failure before there is a response (e.g., no connection, a timeout of `HttpClient`) stays the exception of `HttpClient` when `ToResultAsync` is called on the response. Called on the task of the request, it becomes an error; see [Requests Without a Response](requests-without-a-response.md).
 
 ## The response and its content
-The content is read to its end once. The body of an error response and a value read as text are buffered, so the caller can read them again afterwards. A value read as *JSON* is read from the stream of the content, which is disposed: content that was buffered (the default of `HttpClient`) can still be read, and content of a request sent with `HttpCompletionOption.ResponseHeadersRead` cannot. Inside a `mapError` function or `ConfigureError`, use `HttpErrorContext.Content` instead of reading the content again.
+The content is read once, from its stream: the body of an error up to `MaxErrorContentSize` ([The size of an error body](#the-size-of-an-error-body)), and a value to its end. Content that was buffered (the default of `HttpClient`) can be read again afterwards; content of a request sent with `HttpCompletionOption.ResponseHeadersRead` cannot. Inside a `mapError` function or `ConfigureError`, use `HttpErrorContext.Content` instead of reading the content again.
 
-The content is read in the character set that its `Content-Type` names, and as *UTF-8* when it names none or one that the runtime does not know (e.g., `windows-1252` without its encoding provider): `HttpContent.ReadAsStringAsync` would throw for it, which would turn the error page of a proxy into an exception.
+The content is read as `HttpContent.ReadAsStringAsync` reads it: in the character set that its `Content-Type` names, else in the one of a byte order mark, else as *UTF-8*, and without the byte order mark. A character set that the runtime does not know (e.g., `windows-1252` without its encoding provider) counts as none: `HttpContent.ReadAsStringAsync` would throw for it, which would turn the error page of a proxy into an exception.

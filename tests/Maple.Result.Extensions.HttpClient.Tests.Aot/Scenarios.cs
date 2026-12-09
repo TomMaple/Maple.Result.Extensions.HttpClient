@@ -51,6 +51,7 @@ internal static class Scenarios
             new Scenario("Stores a header that the options name in the metadata of the error", ReadHeaderMetadataAsync),
             new Scenario("Returns InvalidSuccessContent for a body that is not a T", ReadInvalidSuccessValueAsync),
             new Scenario("Returns UnreadableContent when the content cannot be read", ReadUnreadableContentAsync),
+            new Scenario("Returns the error of the status code for an error body over MaxErrorContentSize", ReadTruncatedErrorBodyAsync),
             new Scenario("Maps a response through the task of a request", ReadTaskResponseAsync),
             new Scenario("Returns RequestFailed with the options of a client of AddMapleResult", ReadRequestFailedAsync),
             new Scenario("Returns RequestTimedOut for the timeout of a client", ReadRequestTimedOutAsync),
@@ -370,6 +371,25 @@ internal static class Scenarios
         // Assert
         Expect.True(result.TryGetValue(out var text));
         Expect.Equal("Hello, world!", text);
+    }
+
+    private static async Task ReadTruncatedErrorBodyAsync()
+    {
+        // Arrange
+        const string Body = """{"type":"https://api.example.com/problems/out-of-stock","title":"Out of stock.","status":409}""";
+        HttpErrorContext? received = null;
+        var options = new MapleResultHttpClientOptions { MaxErrorContentSize = 32, ConfigureError = (context, _) => received = context };
+        using var response = ResponseFactory.Create(HttpStatusCode.Conflict, Body, ProblemJsonMediaType);
+
+        // Act
+        var result = await response.ToResultAsync(options);
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.Equal(ErrorUri.None, error.TypeUri);
+        Expect.Equal("Conflict", error.Title);
+        Expect.True(received is { IsContentTruncated: true });
+        Expect.Equal(Body[..32], received.Content);
     }
 
     private static async Task ReadUnreadableContentAsync()

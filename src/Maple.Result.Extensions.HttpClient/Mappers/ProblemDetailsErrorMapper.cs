@@ -36,8 +36,12 @@ internal sealed class ProblemDetailsErrorMapper : ErrorMapper
     internal override ErrorBuilder CreateBuilder(HttpErrorContext context, MapleResultHttpClientOptions options)
     {
         var builder = CreateDefaultBuilder(context);
-        if (ProblemDetailsReader.CanRead(context.Response.Content, context.Content))
+        // A part of a body is not the body: one that was cut is not read.
+        if (!context.IsContentTruncated
+            && ProblemDetailsReader.CanRead(context.Response.Content, context.Content))
+        {
             ProblemDetailsReader.Read(context.Content, builder, context.RequestUri, context.StatusCode, options);
+        }
 
         return builder;
     }

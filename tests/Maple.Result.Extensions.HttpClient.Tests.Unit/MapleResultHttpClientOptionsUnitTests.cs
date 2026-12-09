@@ -35,6 +35,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MaxHeaderMetadataLength.ShouldBe(1024);
         sut.IncludeExceptionMessage.ShouldBeFalse();
         sut.MaxErrorTextLength.ShouldBe(2048);
+        sut.MaxErrorContentSize.ShouldBe(1024 * 1024);
         sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
         sut.RetryAfterStatusCodes.Count.ShouldBe(6);
     }
@@ -186,6 +187,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MaxHeaderMetadataLength.ShouldBe(1024);
         sut.IncludeExceptionMessage.ShouldBeFalse();
         sut.MaxErrorTextLength.ShouldBe(2048);
+        sut.MaxErrorContentSize.ShouldBe(1024 * 1024);
         sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
         sut.RetryAfterStatusCodes.Count.ShouldBe(6);
     }
@@ -526,6 +528,7 @@ public class MapleResultHttpClientOptionsUnitTests
             MaxHeaderMetadataLength = 64,
             IncludeExceptionMessage = true,
             MaxErrorTextLength = 512,
+            MaxErrorContentSize = 8192,
             MetadataFromHeaders = { { "requestId", "X-Request-ID" } },
             RetryAfterStatusCodes = { HttpStatusCode.Conflict }
         };
@@ -545,6 +548,7 @@ public class MapleResultHttpClientOptionsUnitTests
         var entry = sut.MetadataFromHeaders.ShouldHaveSingleItem();
         entry.Key.ShouldBe("requestId");
         sut.MaxErrorTextLength.ShouldBe(512);
+        sut.MaxErrorContentSize.ShouldBe(8192);
         sut.MetadataFromBody.Accepts("orderId").ShouldBeTrue();
         sut.RetryAfterStatusCodes.Contains(HttpStatusCode.Conflict).ShouldBeTrue();
     }
@@ -629,6 +633,71 @@ public class MapleResultHttpClientOptionsUnitTests
         var invalidOperationException = exception.ShouldBeOfType<InvalidOperationException>();
         invalidOperationException.Message.ShouldContain("read-only");
         sut.MapStatus.ShouldBeNull();
+    }
+
+    #endregion
+
+    #region MaxErrorContentSize
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(64 * 1024)]
+    [InlineData(int.MaxValue)]
+    public void MaxErrorContentSize_Set_IsReturned(int value)
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.MaxErrorContentSize = value;
+
+        // Assert
+        sut.MaxErrorContentSize.ShouldBe(value);
+    }
+
+    [Fact]
+    public void MaxErrorContentSize_SetToNull_IsReturned()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.MaxErrorContentSize = null;
+
+        // Assert
+        sut.MaxErrorContentSize.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(int.MinValue)]
+    public void MaxErrorContentSize_SetToZeroOrLess_ThrowsArgumentOutOfRangeException(int value)
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        var exception = Record.Exception(() => sut.MaxErrorContentSize = value);
+
+        // Assert
+        exception.ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("value");
+        sut.MaxErrorContentSize.ShouldBe(1024 * 1024);
+    }
+
+    [Fact]
+    public void MaxErrorContentSize_SetOnReadOnlyOptions_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.MaxErrorContentSize = null);
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.MaxErrorContentSize.ShouldBe(1024 * 1024);
     }
 
     #endregion
@@ -1142,6 +1211,7 @@ public class MapleResultHttpClientOptionsUnitTests
             IncludeExceptionMessage = true,
             JsonSerializerOptions = new JsonSerializerOptions(JsonSerializerOptions.Web),
             MapStatus = _ => ErrorCategory.Conflict,
+            MaxErrorContentSize = 4096,
             MaxErrorTextLength = 100,
             MaxHeaderMetadataLength = 50,
             TimeProvider = TimeProvider.System

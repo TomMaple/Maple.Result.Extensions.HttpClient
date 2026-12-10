@@ -130,6 +130,8 @@ The status code of the response decides the category; the `status` member of a p
 
 This is the mapping of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#category-and-status) of the core, and `MapleResultHttpClientOptions.GetDefaultCategory(statusCode)` returns it. A server error is never `Failure`, which is an expected error. A code outside 100–599 is invalid, and a client processes it as a 5xx (*RFC 9110*, section 15): implementations use 600–999 for statuses that are not HTTP ones, e.g., the errors of a library.
 
+Many APIs send a 422 for input that is not valid; see [A 422: `Failure` or `Validation`](#a-422-failure-or-validation) to read it as `Validation`.
+
 To read some status codes differently, set `MapStatus`. It names only the codes that it changes; for the others it returns `null`, and the default mapping decides:
 
 ```csharp
@@ -143,6 +145,92 @@ var options = new MapleResultHttpClientOptions
 ```
 
 `MapStatus` is not called for a success status code (it gets the `status` member of [problem details of a success](#problem-details-of-a-success) instead), and a value that is not a defined category throws an `InvalidOperationException`.
+
+### A 422: `Failure` or `Validation`
+A 422 is `Failure` by default, the expected error of the domain: the [table of the core](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#category-and-status) writes a `Failure` as a 422, so an error that a service passes on comes back with its category. Many APIs send a 422 for input that is not valid, though, and for them `Validation` is the right category. The status code alone cannot tell the two apart: a 422 is content that the server understands “but was unable to process” (*RFC 9110*, section 15.5.21), which is input that is not valid for some APIs, and a rule that rejected a valid request for others (e.g., a patch that would make the resource invalid, *RFC 5789*, section 2.2). The caller knows its API, so it chooses:
+
+| A 422 of the API | Recipe |
+| --- | --- |
+| Always means input that is not valid | `MapStatus` |
+| Depends on the body, which is problem details | `ConfigureError` |
+| Depends on the body, which has a shape of the API | A `mapError` function |
+
+The options belong to a client, so set the rule once for the API that needs it, with `AddMapleResult` (see [Options and Dependency Injection](options-and-dependency-injection.md)); the other clients keep the default.
+
+**Every 422 means the same: `MapStatus`.** The body is still read as problem details, so the error keeps its title and its error details:
+
+```csharp
+var options = new MapleResultHttpClientOptions
+{
+    MapStatus = statusCode => statusCode == HttpStatusCode.UnprocessableContent
+        ? ErrorCategory.Validation
+        : null
+};
+```
+
+**It depends on the problem details: `ConfigureError`.** It runs after the reader, and `WithCategory` replaces the category of the status code. The builder has no getters, so it cannot see the error that was read: the function parses `context.Content` again. Here, a 422 with an `errors` member is `Validation`, and any other 422 stays `Failure`:
+
+```csharp
+var options = new MapleResultHttpClientOptions
+{
+    ConfigureError = (context, builder) =>
+    {
+        if (context.StatusCode == HttpStatusCode.UnprocessableContent
+            && HasErrors(context.Content))
+        {
+            builder.WithCategory(ErrorCategory.Validation);
+        }
+    }
+};
+
+// The errors of RFC 9457 are an array, and those of ValidationProblemDetails of ASP.NET Core are an object.
+static bool HasErrors(string content)
+{
+    try
+    {
+        using var document = JsonDocument.Parse(content);
+        var root = document.RootElement;
+
+        return root.ValueKind == JsonValueKind.Object
+               && root.TryGetProperty("errors", out var errors)
+               && errors.ValueKind is JsonValueKind.Array or JsonValueKind.Object;
+    }
+    catch (JsonException)
+    {
+        return false;
+    }
+}
+```
+
+* **An API with problem types of its own** is checked in the same way, by its `type` member.
+* **`ConfigureError` runs for every error,** so the status code is checked first. A body that is not *JSON* (e.g., the HTML page of a proxy), an empty one and one longer than `MaxErrorContentSize` throw a `JsonException`, and the error stays `Failure`.
+* **For [problem details of a success](#problem-details-of-a-success)** with `"status": 422`, `context.StatusCode` is the success status code, so this function leaves them `Failure`. Check `context.ProblemStatusCode` too, or use `MapStatus`, which gets the `status` of the body.
+
+**It depends on a body of the API: a `mapError` function.** The function replaces the reader of problem details, so use it only for an API that does not send them ([Custom Error Bodies](custom-error-bodies.md)). Add the rule to the function that reads the body of the API:
+
+```csharp
+var result = await response.ToResultAsync<Order, ApiError>((body, _, builder) =>
+{
+    // This API answers a 422 with the code "invalid_input" for input that is not valid.
+    if (body?.Code == "invalid_input")
+        builder.WithCategory(ErrorCategory.Validation);
+}, cancellationToken: cancellationToken);
+```
+
+**Other status codes.** The same recipes work for any status code that the table gives to `Failure` and that an API means otherwise, e.g., a 402 as `PermissionDenied`, or a 405 or a 415 as `Critical`, as they show a bug of the client. One `MapStatus` names several with a `switch`:
+
+```csharp
+var options = new MapleResultHttpClientOptions
+{
+    MapStatus = statusCode => statusCode switch
+    {
+        HttpStatusCode.PaymentRequired => ErrorCategory.PermissionDenied,
+        HttpStatusCode.MethodNotAllowed or HttpStatusCode.UnsupportedMediaType => ErrorCategory.Critical,
+        HttpStatusCode.UnprocessableContent => ErrorCategory.Validation,
+        _ => null
+    }
+};
+```
 
 ## Problem details
 The overloads without a `mapError` function read the body as problem details when its media type is `application/json` or has the `+json` suffix (e.g., `application/problem+json`), or when the response has no `Content-Type` and the body is a *JSON* object. Any other body (e.g., the HTML page of a proxy) is not read, and it is never used as the title.

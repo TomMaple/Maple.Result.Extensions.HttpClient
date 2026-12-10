@@ -53,11 +53,11 @@ The category comes from the status code of the response. The `status` member of 
 The status codes map to the categories as the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#category-and-status) of the core maps them, so an error written by `Maple.Result.Extensions.AspNetCore` comes back with its category. The package has no table of its own.
 
 ### A 422 is `Failure`, not `Validation`
-The core writes `Failure` as a 422, so a 422 is read back as `Failure`, the expected error of the domain. The status code alone cannot say more: a 422 is content that the server “was unable to process” (*RFC 9110*, section 15.5.21), which is a validation error for many APIs and a rule that rejected a valid request (e.g., *RFC 5789*, section 2.2) for others. Other libraries read every 422 as a validation error. Choose the category per API instead:
+The core writes `Failure` as a 422, so a 422 is read back as `Failure`, the expected error of the domain. The status code alone cannot say more: a 422 is content that the server “was unable to process” (*RFC 9110*, section 15.5.21), which is a validation error for many APIs and a rule that rejected a valid request (e.g., *RFC 5789*, section 2.2) for others. Other libraries read every 422 as a validation error. Choose the category per API instead; [A 422: `Failure` or `Validation`](guides/mapping-responses.md#a-422-failure-or-validation) has the recipes:
 
 ```csharp
 services.AddHttpClient<OrdersClient>()
-    .AddMapleResult(options => options.MapStatus = statusCode => statusCode == HttpStatusCode.UnprocessableEntity
+    .AddMapleResult(options => options.MapStatus = statusCode => statusCode == HttpStatusCode.UnprocessableContent
         ? ErrorCategory.Validation
         : null);
 ```

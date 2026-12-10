@@ -123,7 +123,7 @@ A status code from 200 to 299 is a success: `ToResultAsync<T>()` reads the conte
 | 500, any other 5xx, and an invalid code (0–99, 600–999) | `Critical` |
 | 422 and any other 1xx, 2xx, 3xx or 4xx | `Failure` |
 
-The status code of the response decides the category; the `status` member of a body is advisory and not read. `MapleResultHttpClientOptions.MapStatus` changes the category of the codes that it names.
+The status code of the response decides the category; the `status` member of a body is advisory and not read. `MapleResultHttpClientOptions.MapStatus` changes the category of the codes that it names. Many APIs send a 422 for input that is not valid; see [A 422: `Failure` or `Validation`](docs/guides/mapping-responses.md#a-422-failure-or-validation) to read it as `Validation`.
 
 Every error gets these metadata entries, which a body cannot change:
 

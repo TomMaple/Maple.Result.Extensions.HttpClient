@@ -429,8 +429,9 @@ public static class HttpResponseMessageExtensions
         ///     of the status code.
         /// </summary>
         /// <typeparam name="T">
-        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
-        ///     <c>0</c> that was sent.
+        ///     The type of the value of a successful response. A value type gives its default value for an absent value (e.g., <c>0</c> for
+        ///     an <c>int</c>), the same as for a body of <c>0</c>; read a nullable value type (e.g., <c>int?</c>) to get
+        ///     <see langword="null" /> instead.
         /// </typeparam>
         /// <returns>
         ///     A task with a successful result that has the value, or the default value of <typeparamref name="T" /> for a response without
@@ -448,10 +449,11 @@ public static class HttpResponseMessageExtensions
         ///         <see cref="HttpClientErrors.InvalidSuccessContent" />.
         ///     </para>
         ///     <para>
-        ///         As for <c>FirstOrDefault</c> of LINQ, the default value of a value type is not <see langword="null" />:
-        ///         <c>ToResultOrDefaultAsync&lt;int&gt;</c> gives <c>0</c> for a 204. Read an <c>int?</c> to tell an absent value from a
-        ///         <c>0</c> that was sent. The <i>JSON</i> value <c>null</c> is not an <see cref="int" />, so it is the error
-        ///         <see cref="HttpClientErrors.InvalidSuccessContent" /> for an <see cref="int" />.
+        ///         An absent value is the default value of <typeparamref name="T" />, as with <c>FirstOrDefault</c> of LINQ. For a value
+        ///         type, that default is not <see langword="null" />: for an <c>int</c>, it is <c>0</c>, so a 204 and a body of <c>0</c> give
+        ///         the same result. Read an <c>int?</c> to tell them apart. The <i>JSON</i> value <c>null</c> cannot be read as an
+        ///         <c>int</c> at all, so it is the error <see cref="HttpClientErrors.InvalidSuccessContent" /> for an <c>int</c>, and
+        ///         <see langword="null" /> for an <c>int?</c>.
         ///     </para>
         ///     <para>
         ///         Any other status code gives the error that
@@ -475,8 +477,9 @@ public static class HttpResponseMessageExtensions
         ///     <typeparamref name="TError" />.
         /// </summary>
         /// <typeparam name="T">
-        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
-        ///     <c>0</c> that was sent.
+        ///     The type of the value of a successful response. A value type gives its default value for an absent value (e.g., <c>0</c> for
+        ///     an <c>int</c>), the same as for a body of <c>0</c>; read a nullable value type (e.g., <c>int?</c>) to get
+        ///     <see langword="null" /> instead.
         /// </typeparam>
         /// <typeparam name="TError">The type of the body of an error response.</typeparam>
         /// <returns>
@@ -508,8 +511,9 @@ public static class HttpResponseMessageExtensions
         ///     error response is the one that a function returns for the body read as <typeparamref name="TError" />.
         /// </summary>
         /// <typeparam name="T">
-        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
-        ///     <c>0</c> that was sent.
+        ///     The type of the value of a successful response. A value type gives its default value for an absent value (e.g., <c>0</c> for
+        ///     an <c>int</c>), the same as for a body of <c>0</c>; read a nullable value type (e.g., <c>int?</c>) to get
+        ///     <see langword="null" /> instead.
         /// </typeparam>
         /// <typeparam name="TError">The type of the body of an error response.</typeparam>
         /// <returns>

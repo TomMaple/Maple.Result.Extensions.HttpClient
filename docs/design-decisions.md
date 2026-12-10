@@ -148,7 +148,7 @@ An enum is read as *JSON*: a number, or a name in quotes with `JsonStringEnumCon
 
 * **A method of its own.** A parameter or an option cannot change the return type from `T` to `T?`, and a `Result<T?>` for `ToResultAsync<T>` would make every caller check for `null`, and turn a broken response of a service that always sends a value into a success. Of the libraries compared, CoreEx, Trellis.Http and Remora.Rest let the call ask for an absent value, never an option of a client.
 * **`Result<T?>`, not an optional type.** The core has none, and `Result<T>.FromValue` permits `null` for a nullable `T`.
-* **The default value, as LINQ.** `OrDefault` says what `FirstOrDefault` says: `<int>` gives `0`, and `<int?>` tells an absent value from a `0` that was sent. A name that promises `null` would be wrong for a value type.
+* **The default value, as LINQ.** `OrDefault` says what `FirstOrDefault` says: `<int>` gives `0` for an absent value, the same as for a body of `0`, and `<int?>` gives `null`, so the two can be told apart. A name that promises `null` would be wrong for a value type.
 * **A 404 is an error.** A 404 of a proxy, of a wrong base address or of a route that does not exist would read as “none” for every request. An endpoint whose 404 means “none” is recognised by the caller, e.g., by its problem type, with `Else` of the core.
 * **A 204 and a 205 are absent by their status.** Neither has content (*RFC 9110*), so a body that a server sends all the same is not read; for `ToResultAsync<T>` they are `InvalidSuccessContent` with the detail of no content, as before.
 

@@ -19,7 +19,7 @@ Maps the task of a request to a [Result&lt;T&gt;](https://github.com/TomMaple/Ma
 
 
 ## ToResultOrDefaultAsync&lt;T, TError&gt;(Task&lt;HttpResponseMessage&gt;, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L439" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L441" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
 
 Maps the response that the task of a request gives to a `Result<T>` whose value may be absent, with a function that changes the error of an error response; a request that fails without a response becomes a failed result too.
 
@@ -29,7 +29,7 @@ public static Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(this Task<HttpR
 
 ### Type Parameters
 #### `T`
-The type of the value of a successful response. A nullable value type (e.g., `int?`) tells an absent value from a `0` that was sent.
+The type of the value of a successful response. A value type gives its default value for an absent value (e.g., `0` for an `int`), the same as for a body of `0`; read a nullable value type (e.g., `int?`) to get `null` instead.
 
 #### `TError`
 The type of the body of an error response.
@@ -76,7 +76,7 @@ var result = await httpClient.GetAsync($"orders/{id}/shipment", cancellationToke
 
 
 ## ToResultOrDefaultAsync&lt;T, TError&gt;(Task&lt;HttpResponseMessage&gt;, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L490" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L493" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
 
 Maps the response that the task of a request gives to a `Result<T>` whose value may be absent, with a function that returns the error of an error response; a request that fails without a response becomes a failed result too.
 
@@ -86,7 +86,7 @@ public static Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(this Task<HttpR
 
 ### Type Parameters
 #### `T`
-The type of the value of a successful response. A nullable value type (e.g., `int?`) tells an absent value from a `0` that was sent.
+The type of the value of a successful response. A value type gives its default value for an absent value (e.g., `0` for an `int`), the same as for a body of `0`; read a nullable value type (e.g., `int?`) to get `null` instead.
 
 #### `TError`
 The type of the body of an error response.
@@ -131,7 +131,7 @@ var result = await httpClient.GetAsync($"orders/{id}/shipment", cancellationToke
 
 
 ## ToResultOrDefaultAsync&lt;T&gt;(Task&lt;HttpResponseMessage&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L393" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L394" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
 
 Maps the response that the task of a request gives to a `Result<T>` whose value may be absent, as the overload for a response does; a request that fails without a response (e.g., no connection, or the timeout of the client) becomes a failed result too.
 
@@ -141,7 +141,7 @@ public static Task<Result<T?>> ToResultOrDefaultAsync<T>(this Task<HttpResponseM
 
 ### Type Parameters
 #### `T`
-The type of the value of a successful response. A nullable value type (e.g., `int?`) tells an absent value from a `0` that was sent.
+The type of the value of a successful response. A value type gives its default value for an absent value (e.g., `0` for an `int`), the same as for a body of `0`; read a nullable value type (e.g., `int?`) to get `null` instead.
 
 ### Parameters
 #### `responseTask` [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1)&lt;[HttpResponseMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage)&gt;

@@ -107,7 +107,7 @@ A function that sets the options starts from a copy of the options of the earlie
 services.ConfigureHttpClientDefaults(builder => builder.AddMapleResult(options =>
 {
     options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase;
-    options.MapStatus = statusCode => statusCode == HttpStatusCode.UnprocessableEntity
+    options.MapStatus = statusCode => statusCode == HttpStatusCode.UnprocessableContent
         ? ErrorCategory.Validation
         : null;
 

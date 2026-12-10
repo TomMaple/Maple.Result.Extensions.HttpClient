@@ -189,7 +189,7 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
 
     #region value types
 
-    // As FirstOrDefault of LINQ: the default of int is 0. A caller who needs to tell it from a 0 that was sent reads an int?.
+    // As with FirstOrDefault of LINQ, an absent int is 0, the same as a body of 0. A caller who needs to tell them apart reads an int?.
     [Fact]
     public async Task ToResultOrDefaultAsync_NoContentForAValueType_ReturnsSuccessWithTheDefaultValue()
     {

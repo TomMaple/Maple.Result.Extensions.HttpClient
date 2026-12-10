@@ -83,7 +83,13 @@ A response without a value is:
 
 Content that is not a `T` is still the error `InvalidSuccessContent`, e.g., only white space or the HTML page of a proxy: something was sent, and it is not a value. Everything else is as for `ToResultAsync<T>`: the overloads with a `mapError` function, the overloads for the task of a request, the error of an error response, and [problem details of a success](#problem-details-of-a-success), which are an error.
 
-**Value types.** As `FirstOrDefault` of LINQ, the method gives the default value of `T`, and that of a value type is not `null`: `ToResultOrDefaultAsync<int>()` gives `0` for a `204`. Read an `int?` to tell an absent value from a `0` that was sent. The *JSON* value `null` is not an `int`, so `ToResultOrDefaultAsync<int>()` returns `InvalidSuccessContent` for it, and `ToResultOrDefaultAsync<int?>()` returns `null`.
+**Value types.** An absent value is the default value of `T`, as with `FirstOrDefault` of LINQ. For a value type, that default is not `null`: for an `int`, it is `0`, so a `204` and a body of `0` give the same result. Read an `int?` to tell them apart. The *JSON* value `null` cannot be read as an `int` at all, so it is an error for an `int`:
+
+| Response | `ToResultOrDefaultAsync<int>()` | `ToResultOrDefaultAsync<int?>()` |
+| --- | --- | --- |
+| A `204`, or no content | `0` | `null` |
+| The *JSON* value `0` | `0` | `0` |
+| The *JSON* value `null` | the error `InvalidSuccessContent` | `null` |
 
 **A 404 is an error.** A `404` can come from a proxy, a wrong base address or a route that does not exist, and reading it as “none” would hide such a mistake. For an endpoint that answers “none” with a `404`, turn its own `404` into a success with `Else` of the core, e.g., by the problem type that it sends:
 

@@ -361,8 +361,9 @@ public static class HttpResponseMessageTaskExtensions
         ///     failed result too.
         /// </summary>
         /// <typeparam name="T">
-        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
-        ///     <c>0</c> that was sent.
+        ///     The type of the value of a successful response. A value type gives its default value for an absent value (e.g., <c>0</c> for
+        ///     an <c>int</c>), the same as for a body of <c>0</c>; read a nullable value type (e.g., <c>int?</c>) to get
+        ///     <see langword="null" /> instead.
         /// </typeparam>
         /// <param name="options">
         ///     The settings of the mapping; when <see langword="null" />, those of the request (stored under
@@ -402,8 +403,9 @@ public static class HttpResponseMessageTaskExtensions
         ///     that changes the error of an error response; a request that fails without a response becomes a failed result too.
         /// </summary>
         /// <typeparam name="T">
-        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
-        ///     <c>0</c> that was sent.
+        ///     The type of the value of a successful response. A value type gives its default value for an absent value (e.g., <c>0</c> for
+        ///     an <c>int</c>), the same as for a body of <c>0</c>; read a nullable value type (e.g., <c>int?</c>) to get
+        ///     <see langword="null" /> instead.
         /// </typeparam>
         /// <typeparam name="TError">The type of the body of an error response.</typeparam>
         /// <param name="mapError">
@@ -452,8 +454,9 @@ public static class HttpResponseMessageTaskExtensions
         ///     that returns the error of an error response; a request that fails without a response becomes a failed result too.
         /// </summary>
         /// <typeparam name="T">
-        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
-        ///     <c>0</c> that was sent.
+        ///     The type of the value of a successful response. A value type gives its default value for an absent value (e.g., <c>0</c> for
+        ///     an <c>int</c>), the same as for a body of <c>0</c>; read a nullable value type (e.g., <c>int?</c>) to get
+        ///     <see langword="null" /> instead.
         /// </typeparam>
         /// <typeparam name="TError">The type of the body of an error response.</typeparam>
         /// <param name="mapError">

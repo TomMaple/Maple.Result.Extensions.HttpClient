@@ -22,7 +22,7 @@ Maps the response to a [Result&lt;T&gt;](https://github.com/TomMaple/Maple.Resul
 
 Content that is not a `T` is still the error `InvalidSuccessContent`, e.g., only white space or the HTML page of a proxy: something was sent, and it is not a value.
 
-**Value types.** As for `FirstOrDefault` of LINQ, the default value of a value type is not `null`: `ToResultOrDefaultAsync<int>()` gives `0` for a 204. Read an `int?` to tell an absent value from a `0` that was sent. The *JSON* value `null` is not an `int`, so it is the error `InvalidSuccessContent` for an `int`.
+**Value types.** An absent value is the default value of `T`, as with `FirstOrDefault` of LINQ. For a value type, that default is not `null`: for an `int`, it is `0`, so a 204 and a body of `0` give the same result. Read an `int?` to tell them apart. The *JSON* value `null` cannot be read as an `int` at all, so it is the error `InvalidSuccessContent` for an `int`, and `null` for an `int?`.
 
 **Error responses** are mapped as by `ToResultAsync`, also a 404: a 404 of a proxy or of a wrong URL is not an absent value. To read a 404 as “none”, see [An absent value](../../guides/mapping-responses.md#an-absent-value). Problem details of a success are an error too (see [MapSuccessProblemDetailsAsError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapSuccessProblemDetailsAsError.md)).
 
@@ -30,7 +30,7 @@ Content that is not a `T` is still the error `InvalidSuccessContent`, e.g., only
 
 
 ## ToResultOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L494" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L497" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>` whose value may be absent: the content read as `T` for a success status code, or the default value of `T` when the response has none; the error of an error response is the error of the status code, changed by a function that gets the body read as `TError`.
 
@@ -40,7 +40,7 @@ public static Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(this HttpRespon
 
 ### Type Parameters
 #### `T`
-The type of the value of a successful response. A nullable value type (e.g., `int?`) tells an absent value from a `0` that was sent.
+The type of the value of a successful response. A value type gives its default value for an absent value (e.g., `0` for an `int`), the same as for a body of `0`; read a nullable value type (e.g., `int?`) to get `null` instead.
 
 #### `TError`
 The type of the body of an error response.
@@ -92,7 +92,7 @@ var result = await response.ToResultOrDefaultAsync<Order, ApiError>(
 
 
 ## ToResultOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L527" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L531" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>` whose value may be absent: the content read as `T` for a success status code, or the default value of `T` when the response has none; the error of an error response is the one that a function returns for the body read as `TError`.
 
@@ -102,7 +102,7 @@ public static Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(this HttpRespon
 
 ### Type Parameters
 #### `T`
-The type of the value of a successful response. A nullable value type (e.g., `int?`) tells an absent value from a `0` that was sent.
+The type of the value of a successful response. A value type gives its default value for an absent value (e.g., `0` for an `int`), the same as for a body of `0`; read a nullable value type (e.g., `int?`) to get `null` instead.
 
 #### `TError`
 The type of the body of an error response.
@@ -155,7 +155,7 @@ var result = await response.ToResultOrDefaultAsync<Order, ApiError>(
 
 
 ## ToResultOrDefaultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L464" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L466" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>` whose value may be absent: the content read as `T` for a success status code, or the default value of `T` when the response has none; otherwise the error of the status code.
 
@@ -165,7 +165,7 @@ public static Task<Result<T?>> ToResultOrDefaultAsync<T>(this HttpResponseMessag
 
 ### Type Parameters
 #### `T`
-The type of the value of a successful response. A nullable value type (e.g., `int?`) tells an absent value from a `0` that was sent.
+The type of the value of a successful response. A value type gives its default value for an absent value (e.g., `0` for an `int`), the same as for a body of `0`; read a nullable value type (e.g., `int?`) to get `null` instead.
 
 ### Parameters
 #### `response` [HttpResponseMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage)
@@ -200,7 +200,7 @@ The content of the `response` has to be read and was disposed.
 ### Remarks
 The content is read as [ToResultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)](HttpResponseMessageExtensions_ToResultAsync.md#toresultasyncthttpresponsemessage-mapleresulthttpclientoptions-cancellationtoken) describes, and a response without a value is a success with the default value of `T`: a 204 (No Content) or a 205 (Reset Content), whose content is not read (*RFC 9110*, sections 15.3.5 and 15.3.6); content without bytes (`Content-Length: 0`, or streamed content that ends at once); the *JSON* value `null`; and an empty text when `T` is `String` and the media type is a text one (`text/*`). Content that is not a `T` (e.g., only white space, or the HTML page of a proxy) is still the error [HttpClientErrors.InvalidSuccessContent](../HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md).
 
-As for `FirstOrDefault` of LINQ, the default value of a value type is not `null`: `ToResultOrDefaultAsync<int>` gives `0` for a 204. Read an `int?` to tell an absent value from a `0` that was sent. The *JSON* value `null` is not an `Int32`, so it is the error [HttpClientErrors.InvalidSuccessContent](../HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md) for an `Int32`.
+An absent value is the default value of `T`, as with `FirstOrDefault` of LINQ. For a value type, that default is not `null`: for an `int`, it is `0`, so a 204 and a body of `0` give the same result. Read an `int?` to tell them apart. The *JSON* value `null` cannot be read as an `int` at all, so it is the error [HttpClientErrors.InvalidSuccessContent](../HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md) for an `int`, and `null` for an `int?`.
 
 Any other status code gives the error that [ToResultAsync(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)](HttpResponseMessageExtensions_ToResultAsync.md#toresultasynchttpresponsemessage-mapleresulthttpclientoptions-cancellationtoken) describes, also a 404: a 404 of a proxy or of a wrong URL is not an absent value. Problem details of a success are an error too (see [MapSuccessProblemDetailsAsError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapSuccessProblemDetailsAsError.md)).
 

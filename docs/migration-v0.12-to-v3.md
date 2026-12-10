@@ -242,6 +242,7 @@ In 0.12, any exception while an error was mapped, including one of your mapper, 
 * **Retry hint:** the `Retry-After` header of 408, 413, 429, 502, 503 and 504 (and of the codes that `RetryAfterStatusCodes` adds) in the format of `Maple.Result.Extensions.Resilience.Abstractions`; see [Retry Hint](guides/retry-hint.md).
 * **Native AOT and trimming:** no reflection of its own; with a source-generated `JsonSerializerContext` for your types; see [Native AOT](../README.md#native-aot).
 * **Cancellation:** a `CancellationToken` on every overload.
+* **An absent value:** `ToResultOrDefaultAsync<T>` reads a 204, a response without content and the *JSON* value `null` as a success with the default value of `T`, where `ToResultAsync<T>` returns `InvalidSuccessContent`; see [An absent value](guides/mapping-responses.md#an-absent-value).
 
 ## Search-and-replace reference
 | Before | After |

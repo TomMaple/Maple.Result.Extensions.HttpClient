@@ -5,6 +5,7 @@ How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<
 ## Contents
 * [The methods](#the-methods)
 * [A successful response](#a-successful-response)
+* [An absent value](#an-absent-value)
 * [An error response](#an-error-response)
 * [The category of a status code](#the-category-of-a-status-code)
 * [Problem details](#problem-details)
@@ -29,6 +30,8 @@ How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<
 | `ToResultAsync<T>()` | the content read as `T` | the same |
 | `ToResultAsync<TError>(mapError)` | `Result.Success()` | the error that `mapError` builds from the body read as `TError` |
 | `ToResultAsync<T, TError>(mapError)` | the content read as `T` | the same |
+| `ToResultOrDefaultAsync<T>()` | the content read as `T`, or the default value of `T` when there is none | the error of the status code, read from a problem details body |
+| `ToResultOrDefaultAsync<T, TError>(mapError)` | the same | the error that `mapError` builds from the body read as `TError` |
 
 Every overload takes optional `MapleResultHttpClientOptions` and a `CancellationToken`; see [Options and Dependency Injection](options-and-dependency-injection.md). The `mapError` functions are described in [Custom Error Bodies](custom-error-bodies.md).
 
@@ -53,9 +56,45 @@ A status code from 200 to 299 is a success.
 * `ToResultAsync()` returns `Result.Success()` and does not read the content.
 * `ToResultAsync<T>()` reads the content as *JSON* with `MapleResultHttpClientOptions.JsonSerializerOptions` (`JsonSerializerOptions.Web` by default), whatever its media type. Only when `T` is `string` and the media type is a text one (`text/*`), the content is the value as it is.
 
-A successful result always has a value. When the response has no content, or its content is the *JSON* value `null` or cannot be read as a `T`, the result is the error [`InvalidSuccessContent`](#the-errors-of-this-package) of the category `Critical`.
+A successful result always has a value. When the response has no content, or its content is the *JSON* value `null` or cannot be read as a `T`, the result is the error [`InvalidSuccessContent`](#the-errors-of-this-package) of the category `Critical`. For an endpoint that may answer without a value, see [An absent value](#an-absent-value).
 
 A success with the media type `application/problem+json` is an error instead, unless `MapSuccessProblemDetailsAsError` is `false`; see [Problem details of a success](#problem-details-of-a-success).
+
+## An absent value
+Some endpoints answer “there is none” with a success: a `204 No Content`, or a `200` with the *JSON* value `null`. `ToResultAsync<T>` reads such a response as the error `InvalidSuccessContent`, as its successful result always has a value. `ToResultOrDefaultAsync<T>` reads it as a success with the default value of `T`, and returns a `Result<T?>`:
+
+```csharp
+// GET /orders/42/shipment: 200 with the shipment, or 204 when the order has not shipped yet.
+using var response = await httpClient.GetAsync($"orders/{id}/shipment", cancellationToken);
+var result = await response.ToResultOrDefaultAsync<Shipment>(cancellationToken: cancellationToken);
+
+if (result.TryGetValue(out var shipment, out var error))
+    Console.WriteLine(shipment is null ? "Not shipped yet" : $"Shipped on {shipment.Date}");
+else
+    Console.WriteLine($"{error.Category}: {error.Title}");
+```
+
+A response without a value is:
+
+* a `204 No Content` or a `205 Reset Content`, whose content is not read (*RFC 9110*, sections 15.3.5 and 15.3.6);
+* content without bytes: `Content-Length: 0`, or streamed content (e.g., chunked) that ends at once;
+* the *JSON* value `null`;
+* an empty text, when `T` is `string` and the media type is a text one (`text/*`).
+
+Content that is not a `T` is still the error `InvalidSuccessContent`, e.g., only white space or the HTML page of a proxy: something was sent, and it is not a value. Everything else is as for `ToResultAsync<T>`: the overloads with a `mapError` function, the overloads for the task of a request, the error of an error response, and [problem details of a success](#problem-details-of-a-success), which are an error.
+
+**Value types.** As `FirstOrDefault` of LINQ, the method gives the default value of `T`, and that of a value type is not `null`: `ToResultOrDefaultAsync<int>()` gives `0` for a `204`. Read an `int?` to tell an absent value from a `0` that was sent. The *JSON* value `null` is not an `int`, so `ToResultOrDefaultAsync<int>()` returns `InvalidSuccessContent` for it, and `ToResultOrDefaultAsync<int?>()` returns `null`.
+
+**A 404 is an error.** A `404` can come from a proxy, a wrong base address or a route that does not exist, and reading it as “none” would hide such a mistake. For an endpoint that answers “none” with a `404`, turn its own `404` into a success with `Else` of the core, e.g., by the problem type that it sends:
+
+```csharp
+private static readonly ErrorUri OrderNotFound = ErrorUri.Locator("https://api.example.com/problems/order-not-found");
+
+var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: cancellationToken);
+var order = result.Else(error => error.TypeUri == OrderNotFound
+    ? Result<Order?>.FromValue(null)
+    : result);
+```
 
 ## An error response
 Any other status code (1xx, 3xx, 4xx, 5xx, and an invalid code outside 100–599) is an error. Before its body is read, the error of the status code is:
@@ -407,7 +446,7 @@ if (error.TypeUri == HttpClientErrors.UnreadableContent.Uri)
 
 | Error | When | Category | Metadata |
 | --- | --- | --- | --- |
-| `InvalidSuccessContent`: “The HTTP response content could not be deserialized.” | A success status code, but the content is empty, the *JSON* value `null`, or not a `T`. | `Critical` | `exceptionType` when deserialization threw |
+| `InvalidSuccessContent`: “The HTTP response content could not be deserialized.” | A success status code, but the content is empty, the *JSON* value `null`, or not a `T`; with `ToResultOrDefaultAsync<T>`, only content that is not a `T`. | `Critical` | `exceptionType` when deserialization threw |
 | `UnreadableContent`: “The HTTP response content could not be read.” | The status code and the headers arrived, but reading the content failed (e.g., `HttpIOException` with `ResponseEnded` when the connection drops), for any status code. | `Unavailable` (transient) | `exceptionType`, and `httpRequestError` (e.g., `ResponseEnded`) |
 
 **`InvalidSuccessContent` is `Critical`,** not `Failure`: a 2xx whose content is not a `T` means that the server broke the contract of its API, or that `T` is wrong. Neither is an expected error that the caller could fix, and a service that passes the error on answers with a 500, not with a 422 that blames its own client. It is not retryable in either category; compare the type to tell it from other errors.

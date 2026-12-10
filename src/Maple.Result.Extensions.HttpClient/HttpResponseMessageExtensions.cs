@@ -204,7 +204,9 @@ public static class HttpResponseMessageExtensions
         ///         <see cref="HttpClientErrors.InvalidSuccessContent" /> of the category <see cref="ErrorCategory.Critical" />; when the
         ///         content could not be deserialized, its detail has the position where the reading stopped, and the type of the exception
         ///         is in its metadata (<see cref="HttpErrorMetadataKeys.ExceptionType" />). When the content cannot be read at all, it is the error
-        ///         <see cref="HttpClientErrors.UnreadableContent" />.
+        ///         <see cref="HttpClientErrors.UnreadableContent" />. A response without content is a 204 (No Content) or a 205 (Reset
+        ///         Content), whose content is not read, or one whose content has no bytes. To read such a response as a success without a
+        ///         value, call <see cref="ToResultOrDefaultAsync{T}(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)" />.
         ///     </para>
         ///     <para>
         ///         Any other status code gives the error that
@@ -418,6 +420,122 @@ public static class HttpResponseMessageExtensions
         }
 
         #endregion
+
+        #region a value that may be absent
+
+        /// <summary>
+        ///     Maps the response to a <see cref="Result{T}" /> whose value may be absent: the content read as <typeparamref name="T" />
+        ///     for a success status code, or the default value of <typeparamref name="T" /> when the response has none; otherwise the error
+        ///     of the status code.
+        /// </summary>
+        /// <typeparam name="T">
+        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
+        ///     <c>0</c> that was sent.
+        /// </typeparam>
+        /// <returns>
+        ///     A task with a successful result that has the value, or the default value of <typeparamref name="T" /> for a response without
+        ///     one (<see langword="null" /> for a reference type or a nullable value type), or with a failed result for any other status
+        ///     code and for content that is not a value.
+        /// </returns>
+        /// <remarks>
+        ///     <para>
+        ///         The content is read as <see cref="ToResultAsync{T}(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)" />
+        ///         describes, and a response without a value is a success with the default value of <typeparamref name="T" />: a 204 (No
+        ///         Content) or a 205 (Reset Content), whose content is not read (<i>RFC 9110</i>, sections 15.3.5 and 15.3.6); content without
+        ///         bytes (<c>Content-Length: 0</c>, or streamed content that ends at once); the <i>JSON</i> value <c>null</c>; and an empty
+        ///         text when <typeparamref name="T" /> is <see cref="string" /> and the media type is a text one (<c>text/*</c>). Content
+        ///         that is not a <typeparamref name="T" /> (e.g., only white space, or the HTML page of a proxy) is still the error
+        ///         <see cref="HttpClientErrors.InvalidSuccessContent" />.
+        ///     </para>
+        ///     <para>
+        ///         As for <c>FirstOrDefault</c> of LINQ, the default value of a value type is not <see langword="null" />:
+        ///         <c>ToResultOrDefaultAsync&lt;int&gt;</c> gives <c>0</c> for a 204. Read an <c>int?</c> to tell an absent value from a
+        ///         <c>0</c> that was sent. The <i>JSON</i> value <c>null</c> is not an <see cref="int" />, so it is the error
+        ///         <see cref="HttpClientErrors.InvalidSuccessContent" /> for an <see cref="int" />.
+        ///     </para>
+        ///     <para>
+        ///         Any other status code gives the error that
+        ///         <see cref="ToResultAsync(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)" /> describes, also a 404: a
+        ///         404 of a proxy or of a wrong URL is not an absent value. Problem details of a success are an error too (see
+        ///         <see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" />).
+        ///     </para>
+        /// </remarks>
+        /// <inheritdoc cref="ToResultAsync{T}(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)" />
+        public Task<Result<T?>> ToResultOrDefaultAsync<T>(MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(response);
+
+            return ToValueResultCoreAsync<T>(response, options, ProblemDetailsErrorMapper.Instance, false, cancellationToken);
+        }
+
+        /// <summary>
+        ///     Maps the response to a <see cref="Result{T}" /> whose value may be absent: the content read as <typeparamref name="T" />
+        ///     for a success status code, or the default value of <typeparamref name="T" /> when the response has none; the error of an
+        ///     error response is the error of the status code, changed by a function that gets the body read as
+        ///     <typeparamref name="TError" />.
+        /// </summary>
+        /// <typeparam name="T">
+        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
+        ///     <c>0</c> that was sent.
+        /// </typeparam>
+        /// <typeparam name="TError">The type of the body of an error response.</typeparam>
+        /// <returns>
+        ///     A task with a successful result that has the value, or the default value of <typeparamref name="T" /> for a response without
+        ///     one, or with a failed result for any other status code and for content that is not a value.
+        /// </returns>
+        /// <remarks>
+        ///     The value is read as
+        ///     <see cref="ToResultOrDefaultAsync{T}(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)" /> describes, and
+        ///     the error is mapped as
+        ///     <see cref="ToResultAsync{TError}(HttpResponseMessage, Action{TError, HttpErrorContext, ErrorBuilder}, MapleResultHttpClientOptions, CancellationToken)" />
+        ///     describes.
+        /// </remarks>
+        /// <inheritdoc cref="ToResultAsync{TError}(HttpResponseMessage, Action{TError, HttpErrorContext, ErrorBuilder}, MapleResultHttpClientOptions, CancellationToken)" />
+        public Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(Action<TError?, HttpErrorContext, ErrorBuilder> mapError,
+            MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(response);
+            ArgumentNullException.ThrowIfNull(mapError);
+
+            var errorMapper = new BuilderErrorMapper<TError>(mapError);
+
+            return ToValueResultCoreAsync<T>(response, options, errorMapper, false, cancellationToken);
+        }
+
+        /// <summary>
+        ///     Maps the response to a <see cref="Result{T}" /> whose value may be absent: the content read as <typeparamref name="T" />
+        ///     for a success status code, or the default value of <typeparamref name="T" /> when the response has none; the error of an
+        ///     error response is the one that a function returns for the body read as <typeparamref name="TError" />.
+        /// </summary>
+        /// <typeparam name="T">
+        ///     The type of the value of a successful response. A nullable value type (e.g., <c>int?</c>) tells an absent value from a
+        ///     <c>0</c> that was sent.
+        /// </typeparam>
+        /// <typeparam name="TError">The type of the body of an error response.</typeparam>
+        /// <returns>
+        ///     A task with a successful result that has the value, or the default value of <typeparamref name="T" /> for a response without
+        ///     one, or with a failed result for any other status code and for content that is not a value.
+        /// </returns>
+        /// <remarks>
+        ///     The value is read as
+        ///     <see cref="ToResultOrDefaultAsync{T}(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)" /> describes, and
+        ///     the error is mapped as
+        ///     <see cref="ToResultAsync{TError}(HttpResponseMessage, Func{TError, HttpErrorContext, Error}, MapleResultHttpClientOptions, CancellationToken)" />
+        ///     describes.
+        /// </remarks>
+        /// <inheritdoc cref="ToResultAsync{TError}(HttpResponseMessage, Func{TError, HttpErrorContext, Error}, MapleResultHttpClientOptions, CancellationToken)" />
+        public Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(Func<TError?, HttpErrorContext, Error> mapError,
+            MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(response);
+            ArgumentNullException.ThrowIfNull(mapError);
+
+            var errorMapper = new FunctionErrorMapper<TError>(mapError);
+
+            return ToValueResultCoreAsync<T>(response, options, errorMapper, false, cancellationToken);
+        }
+
+        #endregion
     }
 
     #region internal methods
@@ -438,18 +556,33 @@ public static class HttpResponseMessageExtensions
     }
 
     /// <summary>
-    ///     Maps a response to a <see cref="Result{T}" />, with the options of the call (the argument, of the request, or the default).
+    ///     Maps a response to a <see cref="Result{T}" /> that always has a value, with the options of the call (the argument, of the
+    ///     request, or the default).
     /// </summary>
     internal static async Task<Result<T>> ToResultCoreAsync<T>(HttpResponseMessage response, MapleResultHttpClientOptions? options, ErrorMapper errorMapper,
         CancellationToken cancellationToken)
     {
+        var result = await ToValueResultCoreAsync<T>(response, options, errorMapper, true, cancellationToken).ConfigureAwait(false);
+
+        // A value is required, so a successful result never has the default value of a nullable T.
+        return result!;
+    }
+
+    /// <summary>
+    ///     Maps a response to a <see cref="Result{T}" />, with the options of the call (the argument, of the request, or the default). A
+    ///     response without a value is the error <see cref="HttpClientErrors.InvalidSuccessContent" /> when a value is required, and
+    ///     otherwise a success with the default value of <typeparamref name="T" />.
+    /// </summary>
+    internal static async Task<Result<T?>> ToValueResultCoreAsync<T>(HttpResponseMessage response, MapleResultHttpClientOptions? options,
+        ErrorMapper errorMapper, bool isValueRequired, CancellationToken cancellationToken)
+    {
         var resolvedOptions = MapleResultHttpClientOptions.Resolve(response, options);
         if (!IsError(response, resolvedOptions))
-            return await ReadValueAsync<T>(response, resolvedOptions, cancellationToken).ConfigureAwait(false);
+            return await ReadValueAsync<T>(response, resolvedOptions, isValueRequired, cancellationToken).ConfigureAwait(false);
 
         var error = await ReadErrorAsync(response, resolvedOptions, errorMapper, cancellationToken).ConfigureAwait(false);
 
-        return Result<T>.FromError(error);
+        return Result<T?>.FromError(error);
     }
 
     #endregion
@@ -527,6 +660,16 @@ public static class HttpResponseMessageExtensions
     }
 
     /// <summary>
+    ///     Whether the response is known to have no content without reading it: a 204 (No Content) or a 205 (Reset Content), which have
+    ///     none (<i>RFC 9110</i>, sections 15.3.5 and 15.3.6), or content whose length is zero.
+    /// </summary>
+    private static bool HasNoContent(HttpResponseMessage response)
+    {
+        return response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.ResetContent
+               || HttpContentReader.IsEmpty(response.Content);
+    }
+
+    /// <summary>
     ///     Whether the response is mapped to an error: its status code is not a success, or it is problem details of a success and
     ///     <see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" /> is set.
     /// </summary>
@@ -591,7 +734,12 @@ public static class HttpResponseMessageExtensions
                && HttpContentReader.IsText(content);
     }
 
-    private static async Task<Result<T>> ReadValueAsync<T>(HttpResponseMessage response, MapleResultHttpClientOptions options,
+    /// <summary>
+    ///     Reads the value of a successful response. A response without a value (no content, the <i>JSON</i> value <c>null</c>, or an
+    ///     empty text) is the error <see cref="HttpClientErrors.InvalidSuccessContent" /> when <paramref name="isValueRequired" />, and
+    ///     otherwise a success with the default value of <typeparamref name="T" />.
+    /// </summary>
+    private static async Task<Result<T?>> ReadValueAsync<T>(HttpResponseMessage response, MapleResultHttpClientOptions options, bool isValueRequired,
         CancellationToken cancellationToken)
     {
         var content = response.Content;
@@ -599,9 +747,10 @@ public static class HttpResponseMessageExtensions
 
         try
         {
-            if (HttpContentReader.IsEmpty(content))
+            string missingValueDetail;
+            if (HasNoContent(response))
             {
-                errorBuilder = HttpClientErrors.InvalidSuccessContent.Create(HttpClientErrors.InvalidSuccessContent.NoContentDetail);
+                missingValueDetail = HttpClientErrors.InvalidSuccessContent.NoContentDetail;
             }
             else if (ReadsRawText<T>(content))
             {
@@ -614,20 +763,27 @@ public static class HttpResponseMessageExtensions
                     object textObject = text;
                     var textValue = (T)textObject;
 
-                    return Result<T>.FromValue(textValue);
+                    return Result<T?>.FromValue(textValue);
                 }
 
-                errorBuilder = HttpClientErrors.InvalidSuccessContent.Create(HttpClientErrors.InvalidSuccessContent.NoContentDetail);
+                missingValueDetail = HttpClientErrors.InvalidSuccessContent.NoContentDetail;
             }
             else
             {
                 var jsonTypeInfo = JsonReader.GetTypeInfo<T>(options.JsonSerializerOptions);
-                var value = await HttpContentReader.ReadJsonAsync(content, jsonTypeInfo, cancellationToken).ConfigureAwait(false);
-                if (value is not null)
-                    return Result<T>.FromValue(value);
+                var json = await HttpContentReader.ReadJsonAsync(content, jsonTypeInfo, cancellationToken).ConfigureAwait(false);
+                if (json.Value is not null)
+                    return Result<T?>.FromValue(json.Value);
 
-                errorBuilder = HttpClientErrors.InvalidSuccessContent.Create(HttpClientErrors.InvalidSuccessContent.NullContentDetail);
+                missingValueDetail = json.IsEmpty
+                    ? HttpClientErrors.InvalidSuccessContent.NoContentDetail
+                    : HttpClientErrors.InvalidSuccessContent.NullContentDetail;
             }
+
+            if (!isValueRequired)
+                return Result<T?>.FromValue(default);
+
+            errorBuilder = HttpClientErrors.InvalidSuccessContent.Create(missingValueDetail);
         }
         catch (JsonException exception)
         {
@@ -642,7 +798,7 @@ public static class HttpResponseMessageExtensions
         var context = CreateContext(response, options, string.Empty, false);
         var error = BuildError(errorBuilder, context, options, null);
 
-        return Result<T>.FromError(error);
+        return Result<T?>.FromError(error);
     }
 
     #endregion

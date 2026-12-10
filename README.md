@@ -97,7 +97,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 ```
 
 ## Features
-* **[Mapping responses](docs/guides/mapping-responses.md)** — `ToResultAsync()` and `ToResultAsync<T>()`: the value of a successful response, the error of any other status code, and the problem details body that it reads; the errors of this package for content that is not a value or cannot be read.
+* **[Mapping responses](docs/guides/mapping-responses.md)** — `ToResultAsync()`, `ToResultAsync<T>()` and `ToResultOrDefaultAsync<T>()`: the value of a successful response, an absent value (a 204 or the *JSON* value `null`), the error of any other status code, and the problem details body that it reads; the errors of this package for content that is not a value or cannot be read.
 * **[Custom error bodies](docs/guides/custom-error-bodies.md)** — `ToResultAsync<TError>(…)` and `ToResultAsync<T, TError>(…)` with a function that changes the error of the status code or returns its own, and `HttpErrorContext`.
 * **[Options and dependency injection](docs/guides/options-and-dependency-injection.md)** — `MapleResultHttpClientOptions` (the JSON options, `MapStatus`, `MapSuccessProblemDetailsAsError`, `ErrorKeyNamingPolicy`, `MetadataFromBody`, `MaxErrorContentSize`, `MaxErrorTextLength`, `MetadataFromHeaders`, `RetryAfterStatusCodes`, `ConfigureError`, `TimeProvider`) per call, per request or per client with `AddMapleResult`.
 * **[Members of the body](docs/guides/mapping-responses.md#members-of-the-body)** — `MetadataFromBody`: the members of a problem details body that you name, or a function over the name, as metadata of the error; `traceId` and the retry hint are read without it.
@@ -107,7 +107,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 * **Native AOT and trimming** — no reflection of its own; see [Native AOT](#native-aot).
 
 ## How a response is mapped
-A status code from 200 to 299 is a success: `ToResultAsync<T>()` reads the content as *JSON* (or a `text/*` body as a `string`). Any other status code is an error, with the category of its status code, the type `about:blank` and the phrase of the status code as its title, changed by a problem details body:
+A status code from 200 to 299 is a success: `ToResultAsync<T>()` reads the content as *JSON* (or a `text/*` body as a `string`), and `ToResultOrDefaultAsync<T>()` also reads a response without a value (a 204, no content or the *JSON* value `null`) as a success with the default value of `T`. Any other status code is an error, with the category of its status code, the type `about:blank` and the phrase of the status code as its title, changed by a problem details body:
 
 | Status code | `ErrorCategory` |
 | --- | --- |

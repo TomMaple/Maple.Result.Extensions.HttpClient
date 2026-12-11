@@ -69,9 +69,9 @@ public static class HttpClientErrors
     public static class InvalidSuccessContent
     {
         /// <summary>
-        ///     <c>tag:mapledev.engineer,2026-03-03:result.httpClient.invalidSuccessContent</c>, the type of the error.
+        ///     <c>tag:mapledev.engineer,2026-03-03:errors:result/http-client/invalid-success-content</c>, the type of the error.
         /// </summary>
-        public static ErrorUri Uri { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:result.httpClient.invalidSuccessContent");
+        public static ErrorUri Uri { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:errors:result/http-client/invalid-success-content");
 
         /// <summary>
         ///     “The HTTP response content could not be deserialized.”, the title of the error.
@@ -168,9 +168,9 @@ public static class HttpClientErrors
     public static class RequestFailed
     {
         /// <summary>
-        ///     <c>tag:mapledev.engineer,2026-03-03:result.httpClient.requestFailed</c>, the type of the error.
+        ///     <c>tag:mapledev.engineer,2026-03-03:errors:result/http-client/request-failed</c>, the type of the error.
         /// </summary>
-        public static ErrorUri Uri { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:result.httpClient.requestFailed");
+        public static ErrorUri Uri { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:errors:result/http-client/request-failed");
 
         /// <summary>
         ///     “The HTTP request failed without a response.”, the title of the error.
@@ -224,9 +224,9 @@ public static class HttpClientErrors
     public static class RequestTimedOut
     {
         /// <summary>
-        ///     <c>tag:mapledev.engineer,2026-03-03:result.httpClient.requestTimedOut</c>, the type of the error.
+        ///     <c>tag:mapledev.engineer,2026-03-03:errors:result/http-client/request-timed-out</c>, the type of the error.
         /// </summary>
-        public static ErrorUri Uri { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:result.httpClient.requestTimedOut");
+        public static ErrorUri Uri { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:errors:result/http-client/request-timed-out");
 
         /// <summary>
         ///     “The HTTP request timed out.”, the title of the error.
@@ -261,9 +261,9 @@ public static class HttpClientErrors
     public static class UnreadableContent
     {
         /// <summary>
-        ///     <c>tag:mapledev.engineer,2026-03-03:result.httpClient.unreadableContent</c>, the type of the error.
+        ///     <c>tag:mapledev.engineer,2026-03-03:errors:result/http-client/unreadable-content</c>, the type of the error.
         /// </summary>
-        public static ErrorUri Uri { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:result.httpClient.unreadableContent");
+        public static ErrorUri Uri { get; } = ErrorUri.Tag("tag:mapledev.engineer,2026-03-03:errors:result/http-client/unreadable-content");
 
         /// <summary>
         ///     “The HTTP response content could not be read.”, the title of the error.

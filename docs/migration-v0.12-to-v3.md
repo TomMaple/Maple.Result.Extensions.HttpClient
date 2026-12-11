@@ -216,7 +216,7 @@ The errors that this package creates have new types, titles and metadata:
 
 | 0.12 | 3.0 |
 | --- | --- |
-| `tag:mapledev.engineer,2026:result.httpClient.successResponse.json.invalid`, “Failed to deserialize the HTTP response content.” | `HttpClientErrors.InvalidSuccessContent`: `tag:mapledev.engineer,2026-03-03:result.httpClient.invalidSuccessContent`, “The HTTP response content could not be deserialized.” |
+| `tag:mapledev.engineer,2026:result.httpClient.successResponse.json.invalid`, “Failed to deserialize the HTTP response content.” | `HttpClientErrors.InvalidSuccessContent`: `tag:mapledev.engineer,2026-03-03:errors:result/http-client/invalid-success-content`, “The HTTP response content could not be deserialized.” |
 | `tag:mapledev.engineer,2026:result.httpClient.errorResponse.json.invalid`, “Failed to deserialize the HTTP error response content.” | none: see below |
 | the templated details `maple.result.httpClient.…` with `exceptionType`, `baseExceptionType`, `exceptionMessage` and `baseExceptionMessage` | a fixed detail (for content that is not a `T`, with the line and the byte where the reading stopped), `exceptionType`, and `exceptionMessage` only with `IncludeExceptionMessage` |
 | the category `Failure` for a success response whose content is not a value | `Critical` for `InvalidSuccessContent` |

@@ -219,7 +219,7 @@ The value is read as [ToResultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHtt
 
 ### Examples
 ```csharp
-private static readonly ErrorUri OrderLocked = ErrorUri.Tag("tag:example.com,2026:orders.locked");
+private static readonly ErrorUri OrderLocked = ErrorUri.Tag("tag:example.com,2026:errors:shop/orders/locked");
 
 var result = await response.ToResultAsync<Order, ApiError>(
     (body, context) => body?.Code == "order.locked"

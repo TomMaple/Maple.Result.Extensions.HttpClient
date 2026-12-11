@@ -52,7 +52,7 @@ For a 409 response with the body above, the error has the category `Conflict`, t
 The other style returns the whole error. The function gets the body and the context, whose `DefaultCategory` and `DefaultTitle` are the category and the phrase of the status code:
 
 ```csharp
-private static readonly ErrorUri OrderLocked = ErrorUri.Tag("tag:example.com,2026:orders.locked");
+private static readonly ErrorUri OrderLocked = ErrorUri.Tag("tag:example.com,2026:errors:shop/orders/locked");
 
 var result = await response.ToResultAsync<Order, ApiError>(
     (body, context) => body?.Code == "order.locked"

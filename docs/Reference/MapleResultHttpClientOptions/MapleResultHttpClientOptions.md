@@ -33,8 +33,8 @@ An instance is created with its parameterless constructor and the default settin
 | [MetadataFromBody](MapleResultHttpClientOptions_MetadataFromBody.md) | Gets the members of a problem details body that are stored in the metadata of its error, e.g., `orderId`. |
 | [MetadataFromHeaders](MapleResultHttpClientOptions_MetadataFromHeaders.md) | Gets the headers of a response that are stored in the metadata of its error, e.g., the identifier that the server gave the request. |
 | [RequestOptionsKey](MapleResultHttpClientOptions_RequestOptionsKey.md) | Gets the key under which an instance is stored in the options of a request, for the responses of that request. |
-| [RetryAfterStatusCodes](MapleResultHttpClientOptions_RetryAfterStatusCodes.md) | Gets the status codes of an error response whose retry hint is read: its `Retry-After` header and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body. |
-| [TimeProvider](MapleResultHttpClientOptions_TimeProvider.md) | Gets or sets the clock that gives the time when a response was received, from which a delay of its `Retry-After` header counts. |
+| [RetryAfterStatusCodes](MapleResultHttpClientOptions_RetryAfterStatusCodes.md) | Gets the status codes of an error response whose retry hint is read: its headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body. |
+| [TimeProvider](MapleResultHttpClientOptions_TimeProvider.md) | Gets or sets the clock that gives the time when a response was received, from which a delay of its retry hint (e.g., of its `Retry-After` header) counts. |
 
 ## Methods
 | Name | Description |

@@ -212,7 +212,7 @@ internal static class ProblemDetailsReader
         if (string.Equals(memberName, HttpMetadataKeys.TraceId, StringComparison.OrdinalIgnoreCase))
             return true;
 
-        // A hint makes any error retryable, so it is read only where the Retry-After header is.
+        // A hint makes any error retryable, so it is read only where the headers of the hint are.
         if (IsRetryHintKey(memberName))
             return options.RetryAfterStatusCodes.Contains(statusCode);
 

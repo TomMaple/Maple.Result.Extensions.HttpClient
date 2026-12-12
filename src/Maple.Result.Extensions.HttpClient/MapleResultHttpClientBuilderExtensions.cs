@@ -34,7 +34,7 @@ namespace Microsoft.Extensions.DependencyInjection;
 ///         handler runs first.
 ///     </para>
 ///     <para>
-///         The handler also notes when the response arrives, from which a delay of its <c>Retry-After</c> header counts (see
+///         The handler also notes when the response arrives, from which a delay of its retry hint (e.g., <c>Retry-After</c>) counts (see
 ///         <see cref="MapleResultHttpClientOptions.TimeProvider" />). It reads the clock of the options, or else the
 ///         <see cref="TimeProvider" /> of the service provider, or else <see cref="TimeProvider.System" />.
 ///     </para>
@@ -61,7 +61,7 @@ public static class MapleResultHttpClientBuilderExtensions
         ///     <para>
         ///         Without this method, a response of the client is mapped with the same options; the method states the choice where the
         ///         client is registered. Its handler also notes when the response arrives, with the <see cref="TimeProvider" /> of the
-        ///         service provider, so a delay of <c>Retry-After</c> counts from then rather than from the call of <c>ToResultAsync</c>.
+        ///         service provider, so a delay of the retry hint counts from then rather than from the call of <c>ToResultAsync</c>.
         ///     </para>
         ///     <para>
         ///         The last call for a client wins, also over a call in <c>ConfigureHttpClientDefaults</c>: its handler replaces the one of

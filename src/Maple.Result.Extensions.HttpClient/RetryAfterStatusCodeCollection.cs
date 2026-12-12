@@ -16,8 +16,8 @@ using System.Net;
 namespace Maple.Results.Extensions.HttpClient;
 
 /// <summary>
-///     The status codes of an error response whose retry hint is read: its <c>Retry-After</c> header, and the members <c>retryable</c>,
-///     <c>retryAfterSeconds</c> and <c>retryAfterDate</c> of its body.
+///     The status codes of an error response whose retry hint is read: its headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and
+///     <c>Retry-After</c>, and the members <c>retryable</c>, <c>retryAfterSeconds</c> and <c>retryAfterDate</c> of its body.
 /// </summary>
 /// <remarks>
 ///     <para>

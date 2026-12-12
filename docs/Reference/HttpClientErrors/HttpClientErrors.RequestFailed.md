@@ -39,7 +39,7 @@ An `HttpRequestException` with a status code and `HttpRequestError.Unknown` (e.g
 ## Properties
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L173" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:result.httpClient.requestFailed` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L173" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:errors:result/http-client/request-failed` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
 
 ## Fields
 | Name | Value | Description |

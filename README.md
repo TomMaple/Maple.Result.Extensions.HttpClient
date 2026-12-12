@@ -211,7 +211,7 @@ No requests: send them with `HttpClient` as usual. Called on a response (`using 
 | [RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585#section-4) | `429 Too Many Requests`, read as `LimitExceeded`, with its `Retry-After` header. |
 | [RFC 3986, section 5](https://www.rfc-editor.org/rfc/rfc3986#section-5) | How a relative `type` or `instance` is resolved against the *URI* of the request. |
 | [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) | The *JSON Pointers* of the error details, also those converted from the keys of ASP.NET Core. |
-| [RFC 4151](https://www.rfc-editor.org/rfc/rfc4151) | The *tag* URIs of the errors of this package. |
+| [RFC 4151](https://www.rfc-editor.org/rfc/rfc4151) | The *tag* URIs of the errors of this package, in the [scheme of the Maple.Result packages](https://github.com/TomMaple/Maple.Result/blob/main/docs/design-decisions.md#the-error-types-of-the-packages-are-uri-tags-of-one-scheme): `tag:mapledev.engineer,2026-03-03:errors:result/http-client/<error-type>`. |
 
 ## Give it a star ⭐
 Do you like it? Show your support by giving this project a star!

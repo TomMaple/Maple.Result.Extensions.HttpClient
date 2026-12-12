@@ -24,22 +24,22 @@ public class HttpClientErrorsUnitTests
             {
                 nameof(HttpClientErrors.InvalidSuccessContent),
                 HttpClientErrors.InvalidSuccessContent.Uri,
-                "tag:mapledev.engineer,2026-03-03:result.httpClient.invalidSuccessContent"
+                "tag:mapledev.engineer,2026-03-03:errors:result/http-client/invalid-success-content"
             },
             {
                 nameof(HttpClientErrors.RequestFailed),
                 HttpClientErrors.RequestFailed.Uri,
-                "tag:mapledev.engineer,2026-03-03:result.httpClient.requestFailed"
+                "tag:mapledev.engineer,2026-03-03:errors:result/http-client/request-failed"
             },
             {
                 nameof(HttpClientErrors.RequestTimedOut),
                 HttpClientErrors.RequestTimedOut.Uri,
-                "tag:mapledev.engineer,2026-03-03:result.httpClient.requestTimedOut"
+                "tag:mapledev.engineer,2026-03-03:errors:result/http-client/request-timed-out"
             },
             {
                 nameof(HttpClientErrors.UnreadableContent),
                 HttpClientErrors.UnreadableContent.Uri,
-                "tag:mapledev.engineer,2026-03-03:result.httpClient.unreadableContent"
+                "tag:mapledev.engineer,2026-03-03:errors:result/http-client/unreadable-content"
             },
         };
 

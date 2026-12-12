@@ -16,11 +16,11 @@ A decision here can be revisited: open a discussion with the case that it does n
 
 ## Scope
 ### The package maps a response; it does not send requests
-`ToResultAsync` maps an `HttpResponseMessage` that the caller already has. There are no send helpers on `HttpClient` (e.g., `GetResultAsync<T>(uri)`): sending stays with `HttpClient`, with its own overloads, options and handlers, and the package does not have to repeat them.
+`ToResultAsync` and `ToResultFromJsonAsync<T>` map an `HttpResponseMessage` that the caller already has. There are no send helpers on `HttpClient` (e.g., `GetResultAsync<T>(uri)`): sending stays with `HttpClient`, with its own overloads, options and handlers, and the package does not have to repeat them.
 
 ```csharp
 using var response = await httpClient.GetAsync($"orders/{id}", cancellationToken);
-var order = await response.ToResultAsync<Order>(cancellationToken: cancellationToken);
+var order = await response.ToResultFromJsonAsync<Order>(cancellationToken: cancellationToken);
 ```
 
 ### A failure before there is a response is an error on the task of the request
@@ -66,7 +66,7 @@ services.AddHttpClient<OrdersClient>()
 A code outside 100–599 is read as `Critical`, not `Failure`: a client processes it as a 5xx (*RFC 9110*, section 15), and implementations use 600–999 for the errors of a library, not for an expected error. `MapStatus` can read it differently.
 
 ### Content of a successful response that is not a value is `Critical`
-A 2xx whose content is empty, the *JSON* value `null`, or not a `T` is the error `HttpClientErrors.InvalidSuccessContent` of the category `Critical` (with [`ToResultOrDefaultAsync<T>`](#an-absent-value-is-asked-for-by-the-call), only content that is not a `T`). The other service broke the contract of its API, or `T` is wrong: neither is an expected error (`Failure`) that the client of a service could fix. A service that passes the error on answers with a 500, not with a 422 that blames its own client. Recognise the error by its type, `HttpClientErrors.InvalidSuccessContent.Uri`.
+A 2xx whose content is empty, the *JSON* value `null`, or not a `T` is the error `HttpClientErrors.InvalidSuccessContent` of the category `Critical` (with [`ToResultFromJsonOrDefaultAsync<T>`](#an-absent-value-is-asked-for-by-the-call), only content that is not a `T`). The other service broke the contract of its API, or `T` is wrong: neither is an expected error (`Failure`) that the client of a service could fix. A service that passes the error on answers with a 500, not with a 422 that blames its own client. Recognise the error by its type, `HttpClientErrors.InvalidSuccessContent.Uri`.
 
 ### The title is never the body or the reason phrase
 An error without a title of its own gets the phrase of its status code (e.g., “Not Found”), from a fixed table. The reason phrase of the response is not used, as HTTP/2 and HTTP/3 have none and a server can send any text. The body is not used either: a body that is not problem details can be a whole HTML page of a proxy, and the title is a short summary that is the same for every occurrence of a type (*RFC 9457*, section 3.1.3). The text of the body is in `HttpErrorContext.Content`.
@@ -137,20 +137,42 @@ One style changes the builder that the package has filled from the status code (
 The function gets `null`, and the raw text is in `HttpErrorContext.Content`, so it can read an HTML page of a proxy or a plain-text message. The response is still an error response, and its status code still gives the category. See [A body that is not a TError](guides/custom-error-bodies.md#a-body-that-is-not-a-terror).
 
 ## The value of a successful response
-### A `string` is read as it is only for a text media type
-`ToResultAsync<string>()` returns the body as it is for `text/*`, and reads any other body as a *JSON* string. The media type says what the body is; guessing from the content (as 0.12 did with quotes) cannot tell the text `"x"` from the *JSON* string `"x"`.
+### The methods that read a value say *JSON* in their name
+`ToResultFromJsonAsync<T>` and `ToResultFromJsonOrDefaultAsync<T>` read the content of a success as *JSON*. Their names follow `ReadFromJsonAsync` and `GetFromJsonAsync` of .NET ([#118](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/118)). `ToResultAsync()` maps the status and reads nothing from a success, so it has no format to name. 0.12 called the methods with a value `ToResultAsync<T>`, a name that leaves the format to be known. Other content gets readers that name their format as well (text, bytes, a stream: [#57](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/57)), and a rename after the release would be a breaking change.
+
+### The content of a success is always read as *JSON*
+`T` never changes the format: a `string` is a *JSON* string, and content that is not *JSON* is `InvalidSuccessContent` for every `T`, also the text `hello` of a `text/plain` response and an empty text. 0.12 returned any body as a `string` and took the quotes off one that had them, which cannot tell the text `"x"` from the *JSON* string `"x"`; one method with two meanings is the cost of reading both.
+
+Plain text has no reader in the package yet ([#111](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/111)). Map the status with `ToResultAsync()` on the response, and read the content with .NET; a connection that drops is then an exception of `HttpClient`, not `UnreadableContent`. On the task of a request there is no way, as the response is disposed there.
+
+```csharp
+using var response = await httpClient.GetAsync("version", cancellationToken);
+var result = await response.ToResultAsync(cancellationToken: cancellationToken);
+if (result.TryGetError(out var error))
+    return error;
+
+var version = await response.Content.ReadAsStringAsync(cancellationToken);
+```
+
+### The media type of a success is not checked
+The content of a success is read as *JSON* whatever its `Content-Type` says, and also without one: the status code decides, apart from [problem details of a success](#problem-details-of-a-success-are-an-error). Servers send *JSON* under other media types (e.g., GitHub serves a raw `.json` file as `text/plain`, and the iTunes Search API answers with `text/javascript`), and `ReadFromJsonAsync` of .NET, Refit and Flurl do not check the media type either; RestSharp chooses by it and falls back to the first character of the content. Only the character set of `Content-Type` is followed.
+
+There is no option that refuses a media type: none of these libraries has one, it would break such servers, and content that is not *JSON* fails in the parser anyway. To see the media type in the error, name `Content-Type` in `MetadataFromHeaders`.
+
+### Any *JSON* value is a `T`, also a value type
+A *JSON* text is any value, not only an object or an array (*RFC 8259*, section 2), so `42`, `true` or `"abc"` alone is valid *JSON*. `T` has no constraint: an `int`, a `bool`, a `Guid` or a struct of the caller is read as *System.Text.Json* reads it. A constraint to reference types would also refuse `int?`, which [`ToResultFromJsonOrDefaultAsync<T>`](#an-absent-value-is-asked-for-by-the-call) needs to tell an absent value from `0`.
 
 ### No enum names without quotes
 An enum is read as *JSON*: a number, or a name in quotes with `JsonStringEnumConverter`. 0.12 also read a bare name (`Shipped`), which is not *JSON*.
 
 ### An absent value is asked for by the call
-`ToResultOrDefaultAsync<T>` reads a 204, a 205, a response without content and the *JSON* value `null` as a success with the default value of `T`, and returns a `Result<T?>` ([#53](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/53)). `ToResultAsync<T>` is unchanged: its successful result always has a value. See [An absent value](guides/mapping-responses.md#an-absent-value).
+`ToResultFromJsonOrDefaultAsync<T>` reads a 204, a 205, a response without content and the *JSON* value `null` as a success with the default value of `T`, and returns a `Result<T?>` ([#53](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/53)). The successful result of `ToResultFromJsonAsync<T>` always has a value. See [An absent value](guides/mapping-responses.md#an-absent-value).
 
-* **A method of its own.** A parameter or an option cannot change the return type from `T` to `T?`, and a `Result<T?>` for `ToResultAsync<T>` would make every caller check for `null`, and turn a broken response of a service that always sends a value into a success. Of the libraries compared, CoreEx, Trellis.Http and Remora.Rest let the call ask for an absent value, never an option of a client.
+* **A method of its own.** A parameter or an option cannot change the return type from `T` to `T?`, and a `Result<T?>` for `ToResultFromJsonAsync<T>` would make every caller check for `null`, and turn a broken response of a service that always sends a value into a success. Of the libraries compared, CoreEx, Trellis.Http and Remora.Rest let the call ask for an absent value, never an option of a client.
 * **`Result<T?>`, not an optional type.** The core has none, and `Result<T>.FromValue` permits `null` for a nullable `T`.
 * **The default value, as LINQ.** `OrDefault` says what `FirstOrDefault` says: `<int>` gives `0` for an absent value, the same as for a body of `0`, and `<int?>` gives `null`, so the two can be told apart. A name that promises `null` would be wrong for a value type.
 * **A 404 is an error.** A 404 of a proxy, of a wrong base address or of a route that does not exist would read as “none” for every request. An endpoint whose 404 means “none” is recognised by the caller, e.g., by its problem type, with `Else` of the core.
-* **A 204 and a 205 are absent by their status.** Neither has content (*RFC 9110*), so a body that a server sends all the same is not read; for `ToResultAsync<T>` they are `InvalidSuccessContent` with the detail of no content, as before.
+* **A 204 and a 205 are absent by their status.** Neither has content (*RFC 9110*), so a body that a server sends all the same is not read; for `ToResultFromJsonAsync<T>` they are `InvalidSuccessContent` with the detail of no content.
 
 ## Options
 ### No global setting

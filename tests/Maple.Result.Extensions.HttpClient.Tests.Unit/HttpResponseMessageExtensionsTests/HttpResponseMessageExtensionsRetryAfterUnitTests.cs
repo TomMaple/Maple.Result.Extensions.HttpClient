@@ -26,11 +26,34 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 {
     private const string DelayHeader = "120";
     private const string DateHeader = "Wed, 21 Oct 2026 07:28:00 GMT";
+    private const string RetryAfterMsHeader = "retry-after-ms";
     private const string RetryAt = "2026-10-21T07:28:00+00:00";
+    private const string XMsRetryAfterMsHeader = "x-ms-retry-after-ms";
 
     private static readonly DateTimeOffset ReceivedAt = new(2026, 10, 21, 7, 26, 0, TimeSpan.Zero);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
+    /// <summary>
+    /// Values of a header in milliseconds that give no hint: not a number, negative, with a sign, an exponent, a unit or a list, empty,
+    /// and longer than a <see cref="TimeSpan" /> (its largest value is 922,337,203,685,477.5807 milliseconds).
+    /// </summary>
+    public static TheoryData<string> MillisecondsThatCannotBeParsed =>
+    [
+        "soon",
+        "-5",
+        "+1500",
+        "1e3",
+        "1500ms",
+        "1,500",
+        "1500, 2500",
+        "NaN",
+        "Infinity",
+        "",
+        ".",
+        "922337203685478",
+        "99999999999999999999999999999999"
+    ];
 
     #region a delay
 
@@ -145,6 +168,292 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
         retryAt.ShouldBe(RetryAt);
         timeProvider.ReadCount.ShouldBe(0);
+    }
+
+    #endregion
+
+    #region a delay in milliseconds
+
+    // retry-after-ms and x-ms-retry-after-ms (Azure.Core, the SDKs of OpenAI and Anthropic): a delay in milliseconds. The format of the hint
+    // holds whole seconds, so a fraction is rounded up, also in the date: the hint is never earlier than asked.
+    [Theory]
+    [InlineData(RetryAfterMsHeader, "120000", 120L, RetryAt)]
+    [InlineData(XMsRetryAfterMsHeader, "120000", 120L, RetryAt)]
+    [InlineData(RetryAfterMsHeader, "1500", 2L, "2026-10-21T07:26:02+00:00")]
+    [InlineData(RetryAfterMsHeader, "1500.5", 2L, "2026-10-21T07:26:02+00:00")]
+    [InlineData(RetryAfterMsHeader, "0.5", 1L, "2026-10-21T07:26:01+00:00")]
+    [InlineData(RetryAfterMsHeader, "0", 0L, "2026-10-21T07:26:00+00:00")]
+    [InlineData(RetryAfterMsHeader, " 1000 ", 1L, "2026-10-21T07:26:01+00:00")]
+    public async Task ToResultAsync_DelayInMilliseconds_StoresTheDelayInWholeSecondsAndWhenTheWaitEnds(string headerName, string value, long expectedSeconds,
+        string expectedRetryAt)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (headerName, value));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(expectedSeconds);
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe(expectedRetryAt);
+        timeProvider.ReadCount.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.RequestTimeout)]
+    [InlineData(HttpStatusCode.RequestEntityTooLarge)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.GatewayTimeout)]
+    public async Task ToResultAsync_DelayInMillisecondsOnARetryStatus_StoresTheDelay(HttpStatusCode statusCode)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(statusCode, (RetryAfterMsHeader, "120000"));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120L);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.MovedPermanently)]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task ToResultAsync_DelayInMillisecondsOnAnotherStatus_AddsNothing(HttpStatusCode statusCode)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(statusCode, (RetryAfterMsHeader, "120000"), (XMsRetryAfterMsHeader, "120000"));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
+        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+        timeProvider.ReadCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_DelayInMillisecondsOnAStatusThatTheOptionsAdd_StoresTheDelay()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.Conflict, (RetryAfterMsHeader, "120000"));
+        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RetryAfterStatusCodes = { HttpStatusCode.Conflict } };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120L);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_DelayInMillisecondsWithABodyThatTakesTime_CountsFromBeforeTheBodyIsRead()
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        var content = new SlowHttpContent("""{ "title": "Try again later." }""", timeProvider, TimeSpan.FromSeconds(30));
+        using var response = ResponseFactory.Create(HttpStatusCode.ServiceUnavailable, content);
+        response.Headers.TryAddWithoutValidation(RetryAfterMsHeader, "120000");
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.Title.ShouldBe("Try again later.");
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe(RetryAt);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_DelayInMillisecondsAndATimeOfReceiptOnTheRequest_CountsFromThatTime()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, (RetryAfterMsHeader, "120000"));
+        response.RequestMessage = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com/orders");
+        response.RequestMessage.Options.Set(MapleResultHttpHandler.ReceivedAtKey, ReceivedAt);
+        var timeProvider = new FakeTimeProvider(ReceivedAt.AddMinutes(5));
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe(RetryAt);
+        timeProvider.ReadCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_DelayInMillisecondsAndAHintInTheBody_KeepsOnlyTheHintOfTheHeader()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, """{ "retryAfterSeconds": 5 }""", (RetryAfterMsHeader, "120000"));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120L);
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe(RetryAt);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_DelayInMillisecondsAndABodyThatCannotBeRead_StoresTheHintOnUnreadableContent()
+    {
+        // Arrange
+        using var content = new ThrowingHttpContent(new HttpIOException(HttpRequestError.ResponseEnded, "The response ended prematurely."));
+        using var response = ResponseFactory.Create(HttpStatusCode.ServiceUnavailable, content);
+        response.Headers.TryAddWithoutValidation(XMsRetryAfterMsHeader, "120000");
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
+        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120L);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_DelayInMilliseconds_TryGetRetryAfterGivesTheTimeThatIsLeft()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (RetryAfterMsHeader, "1500"));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        var error = await ReadErrorAsync(response, timeProvider);
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+        // Act
+        var isRead = error.TryGetRetryAfter(out var retryAfter, timeProvider);
+
+        // Assert
+        isRead.ShouldBeTrue();
+        retryAfter.ShouldNotBeNull();
+        retryAfter.Kind.ShouldBe(RetryAfterKind.Delay);
+        retryAfter.Delay.ShouldBe(TimeSpan.FromSeconds(2));
+        retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.FromSeconds(1));
+        error.IsRetryable().ShouldBeTrue();
+    }
+
+    #endregion
+
+    #region the order of the headers
+
+    // The order of Azure.Core: retry-after-ms, then x-ms-retry-after-ms, then Retry-After.
+    [Fact]
+    public async Task ToResultAsync_RetryAfterMsAndXMsRetryAfterMs_StoresRetryAfterMs()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (XMsRetryAfterMsHeader, "30000"), (RetryAfterMsHeader, "1500"));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(2L);
+    }
+
+    [Theory]
+    [InlineData(RetryAfterMsHeader, DelayHeader)]
+    [InlineData(XMsRetryAfterMsHeader, DelayHeader)]
+    [InlineData(RetryAfterMsHeader, DateHeader)]
+    public async Task ToResultAsync_DelayInMillisecondsAndRetryAfter_StoresTheDelayInMilliseconds(string headerName, string retryAfter)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, ("Retry-After", retryAfter), (headerName, "1500"));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(2L);
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe("2026-10-21T07:26:02+00:00");
+    }
+
+    // A value that gives no hint passes on to the next header; Azure.Core would skip x-ms-retry-after-ms here.
+    [Theory]
+    [MemberData(nameof(MillisecondsThatCannotBeParsed))]
+    public async Task ToResultAsync_RetryAfterMsThatCannotBeParsed_ReadsXMsRetryAfterMs(string value)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (RetryAfterMsHeader, value), (XMsRetryAfterMsHeader, "1500"));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(2L);
+    }
+
+    [Theory]
+    [MemberData(nameof(MillisecondsThatCannotBeParsed))]
+    public async Task ToResultAsync_DelayInMillisecondsThatCannotBeParsed_ReadsRetryAfter(string value)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (RetryAfterMsHeader, value), (XMsRetryAfterMsHeader, value), ("Retry-After", DelayHeader));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120L);
+    }
+
+    [Theory]
+    [MemberData(nameof(MillisecondsThatCannotBeParsed))]
+    public async Task ToResultAsync_DelayInMillisecondsThatCannotBeParsedAlone_AddsNothing(string value)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (RetryAfterMsHeader, value));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
+        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+        timeProvider.ReadCount.ShouldBe(0);
+    }
+
+    // Two values of one header (two lines, or a list) do not say which one counts.
+    [Fact]
+    public async Task ToResultAsync_RetryAfterMsTwice_ReadsTheNextHeader()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (RetryAfterMsHeader, "1500"), (RetryAfterMsHeader, "2500"), ("Retry-After", DelayHeader));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120L);
     }
 
     #endregion
@@ -510,7 +819,96 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
     #endregion
 
+    #region the recipes of the guide Retry Hint
+
+    // "The server says whether to retry": x-should-retry is read in ConfigureError, and wins over the category and the hint.
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "false", false)]
+    [InlineData(HttpStatusCode.BadRequest, "true", true)]
+    public async Task ToResultAsync_ShouldRetryRecipe_StoresTheAnswerOfTheServer(HttpStatusCode statusCode, string shouldRetry, bool expected)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(statusCode, ("Retry-After", DelayHeader), ("x-should-retry", shouldRetry));
+        var options = CreateShouldRetryOptions();
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.TryGetMetadata<bool>(ResilienceMetadataKeys.Retryable, out var retryable).ShouldBeTrue();
+        retryable.ShouldBe(expected);
+        error.IsRetryable().ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("maybe")]
+    public async Task ToResultAsync_ShouldRetryRecipeWithoutAnAnswer_StoresNoFlag(string? shouldRetry)
+    {
+        // Arrange
+        using var response = CreateResponse(HttpStatusCode.ServiceUnavailable, DelayHeader);
+        if (shouldRetry is not null)
+            response.Headers.TryAddWithoutValidation("x-should-retry", shouldRetry);
+
+        var options = CreateShouldRetryOptions();
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.Retryable);
+        error.IsRetryable().ShouldBeTrue();
+    }
+
+    // "Rate limits": the limit and what is left of it are stored as text with MetadataFromHeaders.
+    [Fact]
+    public async Task ToResultAsync_RateLimitRecipe_StoresTheLimitAndWhatIsLeft()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, ("X-RateLimit-Limit", "60"), ("X-RateLimit-Remaining", "0"), ("X-RateLimit-Reset", "1793000000"));
+        var options = new MapleResultHttpClientOptions
+        {
+            MetadataFromHeaders =
+            {
+                { "rateLimitLimit", "X-RateLimit-Limit" },
+                { "rateLimitRemaining", "X-RateLimit-Remaining" }
+            }
+        };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.TryGetMetadata<string>("rateLimitLimit", out var limit).ShouldBeTrue();
+        limit.ShouldBe("60");
+        error.TryGetMetadata<string>("rateLimitRemaining", out var remaining).ShouldBeTrue();
+        remaining.ShouldBe("0");
+        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
+        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+    }
+
+    #endregion
+
     #region helper methods
+
+    /// <summary>
+    /// The options of the recipe “The server says whether to retry” of the guide Retry Hint.
+    /// </summary>
+    private static MapleResultHttpClientOptions CreateShouldRetryOptions()
+    {
+        return new MapleResultHttpClientOptions
+        {
+            TimeProvider = new FakeTimeProvider(ReceivedAt),
+            ConfigureError = (context, builder) =>
+            {
+                if (context.Response.Headers.TryGetValues("x-should-retry", out var values)
+                    && bool.TryParse(values.SingleOrDefault(), out var shouldRetry))
+                {
+                    builder.WithRetryable(shouldRetry);
+                }
+            }
+        };
+    }
 
     /// <summary>
     /// An error response, with the Retry-After header as given (not validated, as a server may send anything) and a problem details
@@ -524,6 +922,24 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         if (retryAfter is not null)
             response.Headers.TryAddWithoutValidation("Retry-After", retryAfter);
+
+        return response;
+    }
+
+    /// <summary>
+    /// An error response with the headers as given, in their order (not validated), and a problem details body when one is given.
+    /// </summary>
+    private static HttpResponseMessage CreateResponseWithHeaders(HttpStatusCode statusCode, params (string Name, string Value)[] headers)
+    {
+        return CreateResponseWithHeaders(statusCode, null, headers);
+    }
+
+    /// <inheritdoc cref="CreateResponseWithHeaders(HttpStatusCode, ValueTuple{string, string}[])" />
+    private static HttpResponseMessage CreateResponseWithHeaders(HttpStatusCode statusCode, string? body, params (string Name, string Value)[] headers)
+    {
+        var response = CreateResponse(statusCode, null, body);
+        foreach (var (name, value) in headers)
+            response.Headers.TryAddWithoutValidation(name, value);
 
         return response;
     }

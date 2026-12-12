@@ -17,7 +17,7 @@ The error has the category `Unavailable`: the failure is transient. Every `ToRes
 
 The detail is a fixed text for that `HttpRequestError`, e.g., “The response ended before it was complete.” for `ResponseEnded` or “The response is not valid HTTP.” for `InvalidResponse`; an exception without one has no detail. The message of the exception is not the detail, as it can name the host and the port: it is stored under [HttpErrorMetadataKeys.ExceptionMessage](../HttpErrorMetadataKeys.md) only with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md).
 
-On an error status code, the error has the retry hint of a `Retry-After` header too, as any error mapped from that status code.
+On an error status code, the error has the retry hint of the headers (e.g., `Retry-After`) too, as any error mapped from that status code.
 
 ## Properties
 | Name | Value | Description |

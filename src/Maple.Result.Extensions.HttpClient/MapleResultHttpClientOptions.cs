@@ -230,7 +230,7 @@ public sealed class MapleResultHttpClientOptions
     ///     <para>
     ///         The <c>status</c> member of the body plays the part of the status code of an error response, when it is an error code (400
     ///         to 599): it gives the category (with <see cref="MapStatus" />), the title of an error without one, and decides whether the
-    ///         retry hint is read (<see cref="RetryAfterStatusCodes" />), from the <c>Retry-After</c> header and from the body. Without such
+    ///         retry hint is read (<see cref="RetryAfterStatusCodes" />), from the headers (e.g., <c>Retry-After</c>) and from the body. Without such
     ///         a status, or when the body cannot be read as a <i>JSON</i> object or is longer than the limit, the error has the category
     ///         <see cref="ErrorCategory.Failure" />, the title “The response reports a problem.” and no retry hint.
     ///     </para>
@@ -379,8 +379,9 @@ public sealed class MapleResultHttpClientOptions
     /// <value>The entries: each has the key of the metadata and the names of one or more headers. Empty by default.</value>
     /// <remarks>
     ///     <para>
-    ///         Apart from the headers that are read by default (e.g., <c>Retry-After</c> for the retry hint), no header is stored unless
-    ///         an entry names it. An entry stores the first of its headers that has a value, as a <see cref="string" /> of at most
+    ///         Apart from the headers that are read by default (e.g., <c>Retry-After</c> and <c>retry-after-ms</c> for the retry hint), no
+    ///         header is stored unless an entry names it. An entry stores the first of its headers that has a value, as a
+    ///         <see cref="string" /> of at most
     ///         <see cref="MaxHeaderMetadataLength" /> characters, on every error that is mapped from a response;
     ///         <see cref="HeaderMetadataCollection" /> has the rules. A header that needs more than its text (e.g., a value that is
     ///         parsed, or one that depends on the status code) is read in <see cref="ConfigureError" />.
@@ -402,8 +403,9 @@ public sealed class MapleResultHttpClientOptions
     public static HttpRequestOptionsKey<MapleResultHttpClientOptions> RequestOptionsKey { get; } = new(RequestOptionsKeyName);
 
     /// <summary>
-    ///     Gets the status codes of an error response whose retry hint is read: its <c>Retry-After</c> header and the members
-    ///     <c>retryable</c>, <c>retryAfterSeconds</c> and <c>retryAfterDate</c> of its body.
+    ///     Gets the status codes of an error response whose retry hint is read: its headers <c>retry-after-ms</c>,
+    ///     <c>x-ms-retry-after-ms</c> and <c>Retry-After</c>, and the members <c>retryable</c>, <c>retryAfterSeconds</c> and
+    ///     <c>retryAfterDate</c> of its body.
     /// </summary>
     /// <value>The status codes; 408, 413, 429, 502, 503 and 504 by default.</value>
     /// <remarks>
@@ -417,8 +419,8 @@ public sealed class MapleResultHttpClientOptions
     public RetryAfterStatusCodeCollection RetryAfterStatusCodes { get; } = new();
 
     /// <summary>
-    ///     Gets or sets the clock that gives the time when a response was received, from which a delay of its <c>Retry-After</c> header
-    ///     counts.
+    ///     Gets or sets the clock that gives the time when a response was received, from which a delay of its retry hint (e.g., of its
+    ///     <c>Retry-After</c> header) counts.
     /// </summary>
     /// <value>
     ///     The clock, or <see langword="null" /> (the default) for the <see cref="System.TimeProvider" /> of the service provider of a client
@@ -426,11 +428,11 @@ public sealed class MapleResultHttpClientOptions
     /// </value>
     /// <remarks>
     ///     <para>
-    ///         On the status codes of <see cref="RetryAfterStatusCodes" /> (408, 413, 429, 502, 503 and 504 by default), a
-    ///         <c>Retry-After</c> header becomes the retry hint of the error, in the format of
-    ///         <i>Maple.Result.Extensions.Resilience.Abstractions</i> (<c>TryGetRetryAfter</c>). A delay (e.g., <c>Retry-After: 120</c>)
-    ///         counts from the moment the response was received (<i>RFC 9110</i>, section 10.2.3), so the hint stores that moment plus the
-    ///         delay too; a date needs no clock.
+    ///         On the status codes of <see cref="RetryAfterStatusCodes" /> (408, 413, 429, 502, 503 and 504 by default), the first of the
+    ///         headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and <c>Retry-After</c> that can be parsed becomes the retry hint of
+    ///         the error, in the format of <i>Maple.Result.Extensions.Resilience.Abstractions</i> (<c>TryGetRetryAfter</c>). A delay (e.g.,
+    ///         <c>Retry-After: 120</c> or <c>retry-after-ms: 1500</c>) counts from the moment the response was received (<i>RFC 9110</i>,
+    ///         section 10.2.3), so the hint stores that moment plus the delay too; a date needs no clock.
     ///     </para>
     ///     <para>
     ///         The handler of <c>AddMapleResult</c> (see <see cref="Microsoft.Extensions.DependencyInjection.MapleResultHttpClientBuilderExtensions" />)

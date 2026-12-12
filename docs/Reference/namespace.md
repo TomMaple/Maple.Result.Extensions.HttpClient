@@ -21,7 +21,7 @@ using Maple.Results.Extensions.HttpClient;
 | [HttpResponseMessageExtensions](HttpResponseMessageExtensions/HttpResponseMessageExtensions.md) | Extension methods that map an `HttpResponseMessage` to a `Result` or a `Result<T>`. |
 | [HttpResponseMessageTaskExtensions](HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions.md) | Extension methods that map the task of a request to a `Result` or a `Result<T>`: its response, and a failure without a response. |
 | [MapleResultHttpClientOptions](MapleResultHttpClientOptions/MapleResultHttpClientOptions.md) | The settings of the mapping of an `HttpResponseMessage` to a result. |
-| [RetryAfterStatusCodeCollection](RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection.md) | The status codes of an error response whose retry hint is read: its `Retry-After` header, and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body. |
+| [RetryAfterStatusCodeCollection](RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection.md) | The status codes of an error response whose retry hint is read: its headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body. |
 
 ## Microsoft.Extensions.DependencyInjection
 The extension methods of [IHttpClientBuilder](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.ihttpclientbuilder) are in the namespace of the other methods that register a client, so that no `using` directive is needed where clients are registered.

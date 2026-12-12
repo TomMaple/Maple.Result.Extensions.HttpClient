@@ -504,6 +504,41 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         seconds.ShouldBe(120L);
     }
 
+    [Fact]
+    public async Task ToResultAsync_RetryStatusInTheBody_ReadsTheRetryAfterMsHeader()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":503}""");
+        response.Headers.TryAddWithoutValidation("retry-after-ms", "1500");
+
+        // Act
+        var result = await response.ToResultAsync(CreateOptionsWithTime(), CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(2L);
+    }
+
+    [Theory]
+    [InlineData("""{"status":409}""")]
+    [InlineData("""{"status":200}""")]
+    [InlineData("""{"detail":"Try later."}""")]
+    public async Task ToResultAsync_NoRetryStatusInTheBody_IgnoresTheRetryAfterMsHeader(string body)
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, body);
+        response.Headers.TryAddWithoutValidation("retry-after-ms", "1500");
+
+        // Act
+        var result = await response.ToResultAsync(CreateOptionsWithTime(), CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
+        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+    }
+
     [Theory]
     [InlineData("""{"status":409}""")]
     [InlineData("""{"status":200}""")]

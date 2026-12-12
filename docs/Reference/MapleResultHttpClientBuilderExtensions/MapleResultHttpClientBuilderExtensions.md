@@ -19,7 +19,7 @@ A message handler of the client stores the options on each request under [Reques
 
 The options of a registration are created once (for each service provider), when the first client is created, and are made read-only. With more than one `AddMapleResult` for a client, the last one wins, also over one in `ConfigureHttpClientDefaults`: its handler replaces the one of an earlier call, so a client has one handler, where the last call adds it. A function that sets the options starts from a copy of the options of the earlier call; the other two overloads replace them as a whole.
 
-The handler also notes when the response arrives, from which a delay of its `Retry-After` header counts (see [TimeProvider](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_TimeProvider.md)). It reads the clock of the options, or else the [TimeProvider](https://learn.microsoft.com/dotnet/api/system.timeprovider) of the service provider, or else [TimeProvider.System](https://learn.microsoft.com/dotnet/api/system.timeprovider.system).
+The handler also notes when the response arrives, from which a delay of its retry hint (e.g., `Retry-After`) counts (see [TimeProvider](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_TimeProvider.md)). It reads the clock of the options, or else the [TimeProvider](https://learn.microsoft.com/dotnet/api/system.timeprovider) of the service provider, or else [TimeProvider.System](https://learn.microsoft.com/dotnet/api/system.timeprovider.system).
 
 The members are declared in a C# 14 extension block (`extension(IHttpClientBuilder builder)`). They compile to the static extension methods shown on their pages, which every C# version and other .NET languages can call.
 

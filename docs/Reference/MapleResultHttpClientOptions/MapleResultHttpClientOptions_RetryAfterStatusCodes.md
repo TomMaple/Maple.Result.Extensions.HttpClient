@@ -2,9 +2,9 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L417" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L419" target="_blank">MapleResultHttpClientOptions.cs</a>
 
-Gets the status codes of an error response whose retry hint is read: its `Retry-After` header and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body.
+Gets the status codes of an error response whose retry hint is read: its headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body.
 
 ```csharp
 public RetryAfterStatusCodeCollection RetryAfterStatusCodes { get; }

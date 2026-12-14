@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/RetryAfterStatusCodeCollection.cs#L79" target="_blank">RetryAfterStatusCodeCollection.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/RetryAfterStatusCodeCollection.cs#L83" target="_blank">RetryAfterStatusCodeCollection.cs</a>
 
 Adds a status code; a code that is in the collection already is kept once.
 

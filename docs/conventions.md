@@ -83,6 +83,11 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	  or without an empty line between the two blocks). A type that holds only constants and static readonly fields, or
 	  whose methods only build some of its values (e.g., `HttpClientErrors`, whose methods create the errors), has no
 	  `#region consts`.
+	* The constructors are in a `#region constructors`, after the fields, also in the tests: the `#region consts`, the
+	  fields, the `#region constructors`, then the other members. This includes an empty constructor that only
+	  restricts access (e.g., `internal BodyMetadataFilter() { }`), a static constructor and the constructor of a test
+	  class. A primary constructor, which is part of the type declaration, and a type whose only members are
+	  constructors (e.g., an exception type whose constructors call `base(…)`) have no `#region constructors`.
 	* Method names are verbs or start with a verb (e.g., `CreateError`, `GetDefaultCategory`, `TryGetHttpStatusCode`);
 	  nouns are for constants, fields and properties.
 	* Extension members are declared in C# 14 extension blocks, one block per receiver (e.g.,

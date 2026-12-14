@@ -2,20 +2,28 @@
 # https://git-cliff.org/docs/configuration
 #
 # Local preview:
-#   git cliff --unreleased --strip all      # notes for the next release
-#   git cliff --bumped-version              # next version
+#   git cliff --unreleased --tag vX.Y.Z --strip all   # notes for the next release (nothing is printed without --tag)
+#   git cliff --bumped-version                         # next version
 
 [changelog]
 # Only the body is used: the GitHub Release supplies the title.
 header = ""
 body = """
 {%- if version -%}
+{#- A breaking change is listed once (#123). A PR merge commit is kept when marked breaking (see commit_parsers), so when
+    its branch commit is marked breaking too, both would be listed: the branch commit is skipped when its first line
+    equals the merge commit's without the trailing "(#N)" references, and the merge commit's row stays. -#}
+{%- set_global merged = [] -%}
+{%- for commit in commits | filter(attribute="merge_commit", value=true) -%}
+{%- set_global merged = merged | concat(with=commit.message | split(pat="\n") | first | split(pat=" (#") | first | trim) -%}
+{%- endfor -%}
 {%- if commits | length == 0 %}
 No consumer-facing changes. Build and test dependency updates only.
 {% endif -%}
 {%- for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim }}
 {% for commit in commits %}
+{%- if not commit.merge_commit and commit.message | split(pat="\n") | first | split(pat=" (#") | first | trim in merged %}{% continue %}{% endif %}
 - {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }} \
   ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/commit/{{ commit.id }}))
 {%- endfor %}

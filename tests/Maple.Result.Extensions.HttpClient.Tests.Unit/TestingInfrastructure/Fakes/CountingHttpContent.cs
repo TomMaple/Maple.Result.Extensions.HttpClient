@@ -21,11 +21,15 @@ internal sealed class CountingHttpContent : HttpContent
 {
     private readonly CountingStream _stream;
 
+    #region constructors
+
     public CountingHttpContent(byte[] body, string contentType)
     {
         _stream = new CountingStream(body);
         Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
     }
+
+    #endregion
 
     /// <summary>
     /// Gets the number of the bytes that were read from the stream of the content.

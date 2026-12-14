@@ -20,6 +20,8 @@ internal sealed class UnknownLengthHttpContent : HttpContent
 {
     private readonly byte[] _body;
 
+    #region constructors
+
     public UnknownLengthHttpContent(byte[] body, string? contentType)
     {
         _body = body;
@@ -27,6 +29,8 @@ internal sealed class UnknownLengthHttpContent : HttpContent
         if (contentType is not null)
             Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
     }
+
+    #endregion
 
     protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context)
     {

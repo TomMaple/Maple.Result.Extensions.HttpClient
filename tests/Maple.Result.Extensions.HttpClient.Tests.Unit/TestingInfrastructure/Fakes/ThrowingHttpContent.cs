@@ -24,6 +24,8 @@ internal sealed class ThrowingHttpContent : HttpContent
 {
     private readonly Exception _exception;
 
+    #region constructors
+
     public ThrowingHttpContent(Exception exception, string? contentType = "application/json")
     {
         _exception = exception;
@@ -31,6 +33,8 @@ internal sealed class ThrowingHttpContent : HttpContent
         if (contentType is not null)
             Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
     }
+
+    #endregion
 
     protected override Task<Stream> CreateContentReadStreamAsync()
     {
@@ -53,10 +57,14 @@ internal sealed class ThrowingHttpContent : HttpContent
     {
         private readonly Exception _exception;
 
+        #region constructors
+
         public ThrowingStream(Exception exception)
         {
             _exception = exception;
         }
+
+        #endregion
 
         public override bool CanRead => true;
 

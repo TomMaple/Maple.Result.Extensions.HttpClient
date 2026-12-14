@@ -23,6 +23,8 @@ internal sealed class SlowHttpContent : HttpContent
     private readonly FakeTimeProvider _timeProvider;
     private readonly TimeSpan _readTime;
 
+    #region constructors
+
     public SlowHttpContent(string body, FakeTimeProvider timeProvider, TimeSpan readTime, string contentType = "application/problem+json")
     {
         _body = Encoding.UTF8.GetBytes(body);
@@ -30,6 +32,8 @@ internal sealed class SlowHttpContent : HttpContent
         _readTime = readTime;
         Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
     }
+
+    #endregion
 
     protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
     {

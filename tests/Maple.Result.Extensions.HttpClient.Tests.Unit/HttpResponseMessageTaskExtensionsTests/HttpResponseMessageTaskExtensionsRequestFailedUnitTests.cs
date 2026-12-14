@@ -21,8 +21,12 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageTask
 /// </summary>
 public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
 {
+    #region consts
+
     private const string Message = "Connection refused (orders.internal:443)";
     private const string StatusMessage = "Response status code does not indicate success: 404 (Not Found).";
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

@@ -24,10 +24,10 @@ How to set the options of the mapping, `MapleResultHttpClientOptions`: for one c
 | `MaxErrorTextLength` | 2048 | The greatest length of a text of an error body (the title, the detail, the texts of metadata), in characters; a longer text is cut, and `null` is no limit. See [The length of a text](mapping-responses.md#the-length-of-a-text). |
 | `MetadataFromHeaders` | empty | The headers of a response that are stored in the metadata of its error, e.g., a request identifier: each entry has a key and the names of one or more headers. See [Headers of the response](mapping-responses.md#headers-of-the-response). |
 | `MaxHeaderMetadataLength` | 1024 | The greatest length of a value that an entry of `MetadataFromHeaders` stores, in characters; a longer value is cut, and `null` is no limit. |
-| `RetryAfterStatusCodes` | 408, 413, 429, 502, 503, 504 | The status codes on which the retry hint is read: the `Retry-After` header and the hint of the body. See [More status codes](retry-hint.md#more-status-codes). |
+| `RetryAfterStatusCodes` | 408, 413, 429, 502, 503, 504 | The status codes on which the retry hint is read: the headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, and the hint of the body. See [More status codes](retry-hint.md#more-status-codes). |
 | `IncludeExceptionMessage` | `false` | Stores the message of the exception under `exceptionMessage` on an error of `HttpClientErrors`, whose detail is a fixed text. The message is not safe to pass on: it can name your .NET types, the host and the port. See [The errors of this package](mapping-responses.md#the-errors-of-this-package). |
 | `ConfigureError` | `null` | Changes every error last, e.g., to add the method of the request. See [What every error gets](mapping-responses.md#what-every-error-gets). |
-| `TimeProvider` | `null` | The clock that gives the time when a response was received, from which a `Retry-After` delay counts. See [The clock](#the-clock). |
+| `TimeProvider` | `null` | The clock that gives the time when a response was received, from which a delay of the retry hint (e.g., of `Retry-After`) counts. See [The clock](#the-clock). |
 
 `MapleResultHttpClientOptions.Default` is the read-only instance with these defaults, and `GetDefaultCategory(statusCode)` returns the default mapping of a status code.
 
@@ -150,7 +150,7 @@ It works only inside an ASP.NET Core request. Do not forward `traceparent`, `tra
 To store a header of a *response* with the error (e.g., the identifier that the server gave the request), see [Headers of the response](mapping-responses.md#headers-of-the-response).
 
 ## The clock
-A `Retry-After` delay (e.g., `Retry-After: 120`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the retry hint stores that moment plus the delay; see [Retry Hint](retry-hint.md). The clock that gives the moment is:
+A delay of the retry hint (e.g., `Retry-After: 120` or `retry-after-ms: 1500`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the retry hint stores that moment plus the delay; see [Retry Hint](retry-hint.md). The clock that gives the moment is:
 
 1. `MapleResultHttpClientOptions.TimeProvider` of the options (for the handler of `AddMapleResult`, those of the request);
 1. else, for a client with `AddMapleResult`, the `TimeProvider` registered in the service provider;

@@ -22,9 +22,26 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageTask
 /// </summary>
 public class HttpResponseMessageTaskExtensionsUnitTests
 {
+    #region consts
+
     private const string ErrorJson = """{"code":"E42","message":"Not here."}""";
     private const string OrderJson = """{"id":42,"customer":"Ada"}""";
     private const string ProblemJson = """{"type":"https://example.com/probs/out-of-stock","title":"Out of stock.","detail":"Only 2 left."}""";
+
+    private static readonly (string Overload, Func<Task<HttpResponseMessage>, Task> ToResultAsync)[] AllOverloads =
+    [
+        ("ToResultAsync()", task => task.ToResultAsync(cancellationToken: CancellationToken)),
+        ("ToResultAsync<T>()", task => task.ToResultAsync<Order>(cancellationToken: CancellationToken)),
+        ("ToResultAsync<TError>(Action)", task => task.ToResultAsync<ApiError>(ChangeError, cancellationToken: CancellationToken)),
+        ("ToResultAsync<T, TError>(Action)", task => task.ToResultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)),
+        ("ToResultAsync<TError>(Func)", task => task.ToResultAsync<ApiError>(CreateError, cancellationToken: CancellationToken)),
+        ("ToResultAsync<T, TError>(Func)", task => task.ToResultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)),
+        ("ToResultOrDefaultAsync<T>()", task => task.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken)),
+        ("ToResultOrDefaultAsync<T, TError>(Action)", task => task.ToResultOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)),
+        ("ToResultOrDefaultAsync<T, TError>(Func)", task => task.ToResultOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)),
+    ];
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -251,19 +268,6 @@ public class HttpResponseMessageTaskExtensionsUnitTests
     #endregion
 
     #region arguments
-
-    private static readonly (string Overload, Func<Task<HttpResponseMessage>, Task> ToResultAsync)[] AllOverloads =
-    [
-        ("ToResultAsync()", task => task.ToResultAsync(cancellationToken: CancellationToken)),
-        ("ToResultAsync<T>()", task => task.ToResultAsync<Order>(cancellationToken: CancellationToken)),
-        ("ToResultAsync<TError>(Action)", task => task.ToResultAsync<ApiError>(ChangeError, cancellationToken: CancellationToken)),
-        ("ToResultAsync<T, TError>(Action)", task => task.ToResultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)),
-        ("ToResultAsync<TError>(Func)", task => task.ToResultAsync<ApiError>(CreateError, cancellationToken: CancellationToken)),
-        ("ToResultAsync<T, TError>(Func)", task => task.ToResultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)),
-        ("ToResultOrDefaultAsync<T>()", task => task.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken)),
-        ("ToResultOrDefaultAsync<T, TError>(Action)", task => task.ToResultOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)),
-        ("ToResultOrDefaultAsync<T, TError>(Func)", task => task.ToResultOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)),
-    ];
 
     public static TheoryData<string, Func<Task<HttpResponseMessage>, Task>> Overloads
     {

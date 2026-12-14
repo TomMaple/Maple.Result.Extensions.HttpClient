@@ -18,7 +18,7 @@ namespace Maple.Results.Extensions.HttpClient.Handlers;
 /// <summary>
 ///     Stores the options of a client on each of its requests under <see cref="MapleResultHttpClientOptions.RequestOptionsKey" />, so that a
 ///     <c>ToResultAsync</c> method of a response of the client uses them; a request that has options of its own keeps them. When the
-///     response arrives, it notes the time under <see cref="ReceivedAtKey" />, from which a delay of <c>Retry-After</c> counts. When the
+///     response arrives, it notes the time under <see cref="ReceivedAtKey" />, from which a delay of the retry hint counts. When the
 ///     request fails without a response, it remembers the options of the request for the exception (<see cref="ExceptionOptions" />), so
 ///     that a <c>ToResultAsync</c> method on the task of the request uses them; the exception passes as it is.
 /// </summary>

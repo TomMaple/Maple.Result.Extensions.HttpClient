@@ -36,10 +36,10 @@ internal static class HttpContentReader
 
     private const string TextMediaTypePrefix = "text/";
 
-    #endregion
-
     // The order of FindByteOrderMarkEncoding: the mark of UTF-32 little endian starts with that of UTF-16 little endian.
     private static readonly Encoding[] ByteOrderMarkEncodings = [Encoding.UTF8, Encoding.UTF32, Encoding.Unicode, Encoding.BigEndianUnicode];
+
+    #endregion
 
     /// <summary>
     ///     Whether the content is known to be empty without reading it: its length is zero.

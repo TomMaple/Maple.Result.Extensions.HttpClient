@@ -22,6 +22,8 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// </summary>
 public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 {
+    #region consts
+
     private const string FixedTitle = "The response reports a problem.";
 
     private const string Problem = """
@@ -34,6 +36,8 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         """;
 
     private static readonly DateTimeOffset ReceivedAt = new(2026, 10, 21, 7, 26, 0, TimeSpan.Zero);
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -500,8 +504,43 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_RetryStatusInTheBody_ReadsTheRetryAfterMsHeader()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":503}""");
+        response.Headers.TryAddWithoutValidation("retry-after-ms", "1500");
+
+        // Act
+        var result = await response.ToResultAsync(CreateOptionsWithTime(), CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(1.5m);
+    }
+
+    [Theory]
+    [InlineData("""{"status":409}""")]
+    [InlineData("""{"status":200}""")]
+    [InlineData("""{"detail":"Try later."}""")]
+    public async Task ToResultAsync_NoRetryStatusInTheBody_IgnoresTheRetryAfterMsHeader(string body)
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, body);
+        response.Headers.TryAddWithoutValidation("retry-after-ms", "1500");
+
+        // Act
+        var result = await response.ToResultAsync(CreateOptionsWithTime(), CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
+        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
     }
 
     [Theory]
@@ -570,8 +609,8 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
     }
 
     #endregion

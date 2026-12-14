@@ -22,7 +22,11 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// </summary>
 public class HttpResponseMessageExtensionsContentFailureUnitTests
 {
+    #region consts
+
     private const string ResponseEndedMessage = "The response ended prematurely.";
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

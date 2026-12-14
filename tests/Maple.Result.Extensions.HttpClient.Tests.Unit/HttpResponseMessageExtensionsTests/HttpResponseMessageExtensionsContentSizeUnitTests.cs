@@ -24,9 +24,12 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// </summary>
 public class HttpResponseMessageExtensionsContentSizeUnitTests
 {
-    private const int DefaultMaxErrorContentSize = 1024 * 1024;
+    #region consts
 
+    private const int DefaultMaxErrorContentSize = 1024 * 1024;
     private const string ProblemDetails = """{"type":"https://example.com/problems/out-of-stock","title":"Out of stock","status":409}""";
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -211,8 +214,8 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120);
+        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
         result.Error.TryGetMetadata<string>("requestId", out var requestId).ShouldBeTrue();
         requestId.ShouldBe("req-1");
     }

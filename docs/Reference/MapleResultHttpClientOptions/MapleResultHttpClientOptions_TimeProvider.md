@@ -2,9 +2,9 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L442" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L444" target="_blank">MapleResultHttpClientOptions.cs</a>
 
-Gets or sets the clock that gives the time when a response was received, from which a delay of its `Retry-After` header counts.
+Gets or sets the clock that gives the time when a response was received, from which a delay of its retry hint (e.g., of its `Retry-After` header) counts.
 
 ```csharp
 public TimeProvider? TimeProvider { get; set; }
@@ -20,7 +20,7 @@ The clock, or `null` (the default) for the `TimeProvider` of the service provide
 The value is set on a read-only instance.
 
 ## Remarks
-On the status codes of [RetryAfterStatusCodes](MapleResultHttpClientOptions_RetryAfterStatusCodes.md) (408, 413, 429, 502, 503 and 504 by default), a `Retry-After` header becomes the retry hint of the error, in the format of *Maple.Result.Extensions.Resilience.Abstractions* ([TryGetRetryAfter](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_TryGetRetryAfter.md)). A delay (e.g., `Retry-After: 120`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the hint stores that moment plus the delay too; a date needs no clock.
+On the status codes of [RetryAfterStatusCodes](MapleResultHttpClientOptions_RetryAfterStatusCodes.md) (408, 413, 429, 502, 503 and 504 by default), the first of the headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After` that can be parsed becomes the retry hint of the error, in the format of *Maple.Result.Extensions.Resilience.Abstractions* ([TryGetRetryAfter](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_TryGetRetryAfter.md)). A delay (e.g., `Retry-After: 120` or `retry-after-ms: 1500`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the hint stores that moment plus the delay too; a date needs no clock.
 
 The handler of `AddMapleResult` (see [MapleResultHttpClientBuilderExtensions](../MapleResultHttpClientBuilderExtensions/MapleResultHttpClientBuilderExtensions.md)) reads the clock when the response arrives. Without it, a `ToResultAsync` method reads the clock once, before the content is read, so the time of reading the body is not added to the wait.
 

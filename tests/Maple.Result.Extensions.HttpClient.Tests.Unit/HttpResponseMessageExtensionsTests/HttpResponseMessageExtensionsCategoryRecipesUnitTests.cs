@@ -21,9 +21,13 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// </summary>
 public class HttpResponseMessageExtensionsCategoryRecipesUnitTests
 {
+    #region consts
+
     private const string ProblemDetailsWithAnErrorsArray = """{"title":"Invalid order","errors":[{"pointer":"/quantity","detail":"Must be positive."}]}""";
     private const string ProblemDetailsWithAnErrorsObject = """{"title":"Invalid order","errors":{"Quantity":["Must be positive."]}}""";
     private const string ProblemDetailsWithoutErrors = """{"title":"The order is closed","detail":"A closed order cannot be changed."}""";
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

@@ -328,7 +328,7 @@ A member that is not a standard one becomes a metadata entry only in these cases
 | Member | Stored |
 | --- | --- |
 | `traceId` | Always. ASP.NET Core adds it to its problem details: the identifier of the trace finds the request in the logs of the other service. |
-| `retryable`, `retryAfterSeconds`, `retryAfterDate` | On the status codes of `RetryAfterStatusCodes` only (408, 413, 429, 502, 503 and 504 by default), as the `Retry-After` header; see [Retry Hint](retry-hint.md#which-responses). |
+| `retryable`, `retryAfterSeconds`, `retryAfterDate` | On the status codes of `RetryAfterStatusCodes` only (408, 413, 429, 502, 503 and 504 by default), as the headers of the hint (e.g., `Retry-After`); see [Retry Hint](retry-hint.md#which-responses). |
 | `httpStatusCode`, `exceptionType`, `exceptionMessage`, `httpRequestError` | Never. They describe the call of this client: read from the body of another service (e.g., its own failed call to a third service), they would say that this call failed. |
 | `problemStatusCode` | Never as a member of that name: it is the `status` member of [problem details of a success](#problem-details-of-a-success). |
 | Any other member | When an entry of `MapleResultHttpClientOptions.MetadataFromBody` accepts it. None by default. |
@@ -422,7 +422,7 @@ After the body was mapped (by the problem details reader or by a `mapError` func
 | --- | --- | --- |
 | `httpStatusCode` | The status code of the response, an `int` (e.g., `404`). | `error.TryGetHttpStatusCode(out var statusCode)` |
 | `problemStatusCode` | The `status` member of [problem details of a success](#problem-details-of-a-success), an `int` (e.g., `409`), when it is from 100 to 599. | `error.TryGetMetadata<int>(HttpErrorMetadataKeys.ProblemStatusCode, out var status)` |
-| `retryAfterSeconds`, `retryAfterDate` | The retry hint of a `Retry-After` header on the status codes of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 and 504 by default), or on those `status` members of problem details of a success. | `error.TryGetRetryAfter(out var retryAfter)` |
+| `retryAfterSeconds`, `retryAfterDate` | The retry hint of the headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After` on the status codes of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 and 504 by default), or on those `status` members of problem details of a success. | `error.TryGetRetryAfter(out var retryAfter)` |
 | The keys of `MetadataFromHeaders` | The headers of the response that the options name, each a `string`; none by default. | `error.TryGetMetadata<string>(key, out var value)` |
 
 The retry hint is described in [Retry Hint](retry-hint.md), and the headers that the options name in [Headers of the response](#headers-of-the-response); [Response Headers](response-headers.md) lists the headers that are read by default. Then `MapleResultHttpClientOptions.ConfigureError` runs, last, so what it sets is kept. It runs for every error that `ToResultAsync` returns, also for the errors of this package.
@@ -458,7 +458,7 @@ if (error.IsRetryable()
 The request of a response is the last one that was sent: after a redirect of 301, 302 or 303, `HttpClient` has changed a `POST` to a `GET`.
 
 ## Headers of the response
-The package reads a few headers on its own, e.g., `Retry-After` for the retry hint; [Response Headers](response-headers.md) lists them, with their metadata keys and when they are added. Any other header of the response is stored only when the options name it. An entry of `MapleResultHttpClientOptions.MetadataFromHeaders` has the key of the metadata and the names of one or more headers:
+The package reads a few headers on its own, e.g., `Retry-After` and `retry-after-ms` for the retry hint; [Response Headers](response-headers.md) lists them, with their metadata keys and when they are added. Any other header of the response is stored only when the options name it. An entry of `MapleResultHttpClientOptions.MetadataFromHeaders` has the key of the metadata and the names of one or more headers:
 
 ```csharp
 var options = new MapleResultHttpClientOptions();

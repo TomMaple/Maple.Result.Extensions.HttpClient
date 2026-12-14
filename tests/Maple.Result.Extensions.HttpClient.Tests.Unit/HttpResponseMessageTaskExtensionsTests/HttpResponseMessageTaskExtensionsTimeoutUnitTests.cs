@@ -21,9 +21,13 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageTask
 /// </summary>
 public class HttpResponseMessageTaskExtensionsTimeoutUnitTests
 {
+    #region consts
+
     private const string TimeoutMessage = "The request was canceled due to the configured HttpClient.Timeout of 100 seconds elapsing.";
 
     private static readonly TimeSpan ShortTimeout = TimeSpan.FromMilliseconds(50);
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

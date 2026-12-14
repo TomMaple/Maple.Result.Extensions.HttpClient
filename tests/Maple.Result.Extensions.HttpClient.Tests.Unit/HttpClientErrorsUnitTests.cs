@@ -15,6 +15,13 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 
 public class HttpClientErrorsUnitTests
 {
+    #region consts
+
+    private const string ConnectionResetMessage = "Unable to read data from the transport connection: Connection reset by peer (orders.internal:443).";
+    private const string JsonExceptionMessage = "JSON deserialization for type 'Acme.Internal.OrderDto' was missing required properties including: 'id'.";
+
+    #endregion
+
     #region Uri
 
     // The types are part of the wire format: callers and other services recognise an error by them, so a change is a breaking change.
@@ -142,8 +149,6 @@ public class HttpClientErrorsUnitTests
 
     #region InvalidSuccessContent.Create
 
-    private const string JsonExceptionMessage = "JSON deserialization for type 'Acme.Internal.OrderDto' was missing required properties including: 'id'.";
-
     // A 2xx whose content is not a T: the other side broke its contract, or the type of the caller is wrong. Neither is an expected error
     // that the client of a service could fix (Failure, written as a 422).
     [Fact]
@@ -252,8 +257,6 @@ public class HttpClientErrorsUnitTests
     #endregion
 
     #region UnreadableContent.Create
-
-    private const string ConnectionResetMessage = "Unable to read data from the transport connection: Connection reset by peer (orders.internal:443).";
 
     [Fact]
     public void UnreadableContentCreate_Exception_HasCategoryUnavailable()

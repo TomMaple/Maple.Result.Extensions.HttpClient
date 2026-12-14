@@ -22,10 +22,14 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// </summary>
 public class HttpResponseMessageExtensionsMapperUnitTests
 {
+    #region consts
+
     private const string ErrorJson = """{"code":"E42","message":"The order is not here."}""";
     private const string OrderJson = """{"id":42,"customer":"Ada"}""";
 
     private static readonly ErrorUri OrderNotFound = ErrorUri.Tag("tag:acme.com,2026:orders.notFound");
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

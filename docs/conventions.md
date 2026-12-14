@@ -78,16 +78,29 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	* Formatting: `.editorconfig`; lines up to 160 characters.
 	* Every source file starts with the SPDX license identifier and the copyright header.
 	* A file has a `#region consts` at the top and a `#region helper methods` at the bottom where it needs them; members
-	  are ordered alphabetically within each `#region`. The `#region consts` holds every `private const` and every
-	  `private static readonly` field of the type, also in the tests: first the constants, then the static fields (with
-	  or without an empty line between the two blocks). A type that holds only constants and static readonly fields, or
-	  whose methods only build some of its values (e.g., `HttpClientErrors`, whose methods create the errors), has no
-	  `#region consts`.
+	  are ordered alphabetically within each `#region`. The `#region consts` holds every `const` and every
+	  `static readonly` field of the type, whatever its access (e.g., also a `public const`), also in the tests: first
+	  the constants, then the static fields (with or without an empty line between the two blocks). A static field whose
+	  initializer reads another static field comes after it, as static fields are initialized in the order of the code.
+	  A type that holds only constants and static readonly fields, or whose methods only build some of its values (e.g.,
+	  `HttpClientErrors`, whose methods create the errors), has no `#region consts`.
+	* The instance `readonly` fields are in a `#region read-only fields`, after the `#region consts`, also in the tests.
+	  A type whose only members are read-only fields has no `#region read-only fields`.
 	* The constructors are in a `#region constructors`, after the fields, also in the tests: the `#region consts`, the
-	  fields, the `#region constructors`, then the other members. This includes an empty constructor that only
-	  restricts access (e.g., `internal BodyMetadataFilter() { }`), a static constructor and the constructor of a test
-	  class. A primary constructor, which is part of the type declaration, and a type whose only members are
-	  constructors (e.g., an exception type whose constructors call `base(…)`) have no `#region constructors`.
+	  `#region read-only fields`, the other fields, the `#region constructors`, the other members, the
+	  `#region helper methods`, then the `#region nested types`. This includes an empty constructor that only restricts
+	  access (e.g., `internal BodyMetadataFilter() { }`), a static constructor and the constructor of a test class. A
+	  primary constructor, which is part of the type declaration, and a type whose only members are constructors (e.g.,
+	  an exception type whose constructors call `base(…)`) have no `#region constructors`.
+	* The `#region helper methods` holds the private, protected and private protected methods that no other region
+	  holds, also in the tests. An `internal` method is the API of its type in the assembly, never a helper, and neither
+	  is a method that a base type, an interface, the compiler or a generator binds: an override, an abstract or virtual
+	  method, an explicit interface implementation, a partial or extern method, and the `PrintMembers` of a record. A
+	  region that groups the private methods of a topic (e.g., `the recipes` of
+	  `HttpResponseMessageExtensionsCategoryRecipesUnitTests`) stays.
+	* The nested types are in a `#region nested types`, at the end of the type, also in the tests. A type used as a
+	  namespace, whose members are public nested types and the helper methods for them (e.g., `HttpClientErrors`), has
+	  no `#region nested types`; an `extension` block is not a nested type.
 	* Method names are verbs or start with a verb (e.g., `CreateError`, `GetDefaultCategory`, `TryGetHttpStatusCode`);
 	  nouns are for constants, fields and properties.
 	* Extension members are declared in C# 14 extension blocks, one block per receiver (e.g.,

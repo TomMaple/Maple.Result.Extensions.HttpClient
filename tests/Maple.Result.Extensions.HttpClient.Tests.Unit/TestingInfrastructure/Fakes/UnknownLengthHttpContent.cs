@@ -18,7 +18,11 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.F
 /// </summary>
 internal sealed class UnknownLengthHttpContent : HttpContent
 {
+    #region read-only fields
+
     private readonly byte[] _body;
+
+    #endregion
 
     #region constructors
 

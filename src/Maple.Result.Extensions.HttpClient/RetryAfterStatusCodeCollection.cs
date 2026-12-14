@@ -46,6 +46,8 @@ public sealed class RetryAfterStatusCodeCollection : IReadOnlyCollection<HttpSta
 
     #endregion
 
+    #region read-only fields
+
     private readonly SortedSet<HttpStatusCode> _statusCodes =
     [
         HttpStatusCode.RequestTimeout,
@@ -55,6 +57,8 @@ public sealed class RetryAfterStatusCodeCollection : IReadOnlyCollection<HttpSta
         HttpStatusCode.ServiceUnavailable,
         HttpStatusCode.GatewayTimeout
     ];
+
+    #endregion
 
     private volatile bool _isReadOnly;
 

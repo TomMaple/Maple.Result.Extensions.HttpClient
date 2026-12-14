@@ -599,5 +599,9 @@ public class HttpResponseMessageExtensionsMapperUnitTests
 
     #endregion
 
+    #region nested types
+
     private sealed record OtherError(string? Reason);
+
+    #endregion
 }

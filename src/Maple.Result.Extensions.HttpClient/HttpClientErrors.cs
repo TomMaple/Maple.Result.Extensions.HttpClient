@@ -121,6 +121,8 @@ public static class HttpClientErrors
             return builder.WithException(exception, includeExceptionMessage);
         }
 
+        #region helper methods
+
         /// <summary>
         ///     Returns the fixed detail, with the position of the <paramref name="exception" /> when it has one. <i>System.Text.Json</i>
         ///     counts the line and the byte from 0; the detail counts them from 1, as an editor does.
@@ -138,6 +140,8 @@ public static class HttpClientErrors
 
             return string.Format(CultureInfo.InvariantCulture, InvalidJsonAtPositionDetail, line, byteInLine);
         }
+
+        #endregion
     }
 
     /// <summary>
@@ -194,6 +198,8 @@ public static class HttpClientErrors
                 : builder;
         }
 
+        #region helper methods
+
         /// <summary>
         ///     Whether .NET reports the <paramref name="requestError" /> only for a cause that the same request meets again: a limit of the
         ///     client, a version of HTTP that the server refuses, or an extended CONNECT that it does not announce.
@@ -204,6 +210,8 @@ public static class HttpClientErrors
                 or HttpRequestError.VersionNegotiationError
                 or HttpRequestError.ExtendedConnectNotSupported;
         }
+
+        #endregion
     }
 
     /// <summary>

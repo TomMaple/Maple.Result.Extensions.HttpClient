@@ -843,5 +843,9 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
 
     #endregion
 
+    #region nested types
+
     private sealed record ApiError(string? Code);
+
+    #endregion
 }

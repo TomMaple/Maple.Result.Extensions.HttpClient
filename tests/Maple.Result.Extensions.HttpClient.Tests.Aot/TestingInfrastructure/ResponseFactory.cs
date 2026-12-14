@@ -18,7 +18,11 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Aot.TestingInfrastructure;
 /// </summary>
 internal static class ResponseFactory
 {
+    #region consts
+
     internal const string RequestUri = "https://api.example.com/orders/42";
+
+    #endregion
 
     internal static HttpResponseMessage Create(HttpStatusCode statusCode, HttpContent? content = null)
     {

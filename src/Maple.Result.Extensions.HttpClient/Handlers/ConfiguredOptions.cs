@@ -32,8 +32,12 @@ internal sealed class ConfiguredOptions(Action<MapleResultHttpClientOptions> con
 
     #endregion
 
+    #region read-only fields
+
     private readonly Lock _lock = new();
     private readonly Dictionary<object, MapleResultHttpClientOptions> _optionsByEarlierOptions = new(ReferenceEqualityComparer.Instance);
+
+    #endregion
 
     /// <summary>
     ///     Returns the options that start from the <paramref name="earlierOptions" />, or from new options when there are none.

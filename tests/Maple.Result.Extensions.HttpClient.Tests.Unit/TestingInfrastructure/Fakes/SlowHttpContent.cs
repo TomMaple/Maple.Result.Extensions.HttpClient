@@ -19,9 +19,13 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.F
 /// </summary>
 internal sealed class SlowHttpContent : HttpContent
 {
+    #region read-only fields
+
     private readonly byte[] _body;
-    private readonly FakeTimeProvider _timeProvider;
     private readonly TimeSpan _readTime;
+    private readonly FakeTimeProvider _timeProvider;
+
+    #endregion
 
     #region constructors
 

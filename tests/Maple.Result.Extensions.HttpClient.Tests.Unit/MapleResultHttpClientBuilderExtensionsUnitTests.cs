@@ -976,9 +976,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
 
     #endregion
 
-    #region test types
-
-    private sealed class PassThroughHandler : DelegatingHandler;
+    #region nested types
 
     private sealed class OrdersClient(System.Net.Http.HttpClient httpClient)
     {
@@ -988,6 +986,8 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
             return await response.ToResultAsync(cancellationToken: cancellationToken);
         }
     }
+
+    private sealed class PassThroughHandler : DelegatingHandler;
 
     #endregion
 }

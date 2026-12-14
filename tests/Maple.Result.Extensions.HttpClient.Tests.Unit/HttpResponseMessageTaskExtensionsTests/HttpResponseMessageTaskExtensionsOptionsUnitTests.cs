@@ -384,7 +384,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
 
     #endregion
 
-    #region test types
+    #region nested types
 
     /// <summary>
     /// Throws the exception of the status code of the response, as code that calls EnsureSuccessStatusCode in a handler does.
@@ -418,7 +418,11 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
     /// </summary>
     private sealed class WrappingHandler : DelegatingHandler
     {
+        #region consts
+
         public const string Message = "The request failed after the retries.";
+
+        #endregion
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {

@@ -19,7 +19,11 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.F
 /// </summary>
 internal sealed class CountingHttpContent : HttpContent
 {
+    #region read-only fields
+
     private readonly CountingStream _stream;
+
+    #endregion
 
     #region constructors
 
@@ -52,9 +56,15 @@ internal sealed class CountingHttpContent : HttpContent
         return false;
     }
 
+    #region nested types
+
     private sealed class CountingStream(byte[] body) : Stream
     {
+        #region read-only fields
+
         private readonly MemoryStream _inner = new(body, writable: false);
+
+        #endregion
 
         public long BytesRead { get; private set; }
 
@@ -107,4 +117,6 @@ internal sealed class CountingHttpContent : HttpContent
             throw new NotSupportedException();
         }
     }
+
+    #endregion
 }

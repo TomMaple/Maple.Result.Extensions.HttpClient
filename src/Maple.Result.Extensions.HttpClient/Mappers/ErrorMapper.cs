@@ -26,6 +26,8 @@ internal abstract class ErrorMapper
     /// </summary>
     internal abstract ErrorBuilder CreateBuilder(HttpErrorContext context, MapleResultHttpClientOptions options);
 
+    #region helper methods
+
     /// <summary>
     ///     Returns a builder with the error of the status code: its category, the type <c>about:blank</c> and its phrase as the title.
     /// </summary>
@@ -46,4 +48,6 @@ internal abstract class ErrorMapper
             ? default
             : JsonReader.ReadOrDefault<TError>(context.Content, options.JsonSerializerOptions);
     }
+
+    #endregion
 }

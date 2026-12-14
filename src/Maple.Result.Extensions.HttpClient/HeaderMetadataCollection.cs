@@ -84,7 +84,12 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
 
     #endregion
 
+    #region read-only fields
+
     private readonly List<KeyValuePair<string, IReadOnlyList<string>>> _entries = [];
+
+    #endregion
+
     private volatile bool _isReadOnly;
 
     #region constructors

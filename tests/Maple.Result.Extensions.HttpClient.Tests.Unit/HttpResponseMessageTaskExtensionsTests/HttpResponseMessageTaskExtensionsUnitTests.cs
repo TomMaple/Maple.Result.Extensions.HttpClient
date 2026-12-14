@@ -493,7 +493,7 @@ public class HttpResponseMessageTaskExtensionsUnitTests
 
     #endregion
 
-    #region test types
+    #region nested types
 
     /// <summary>
     /// Stands for the rejection of a resilience pipeline (e.g., an open circuit), which propagates.

@@ -22,12 +22,12 @@ On an error status code, the error has the retry hint of the headers (e.g., `Ret
 ## Properties
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L267" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:errors:result/http-client/unreadable-content` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L275" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:errors:result/http-client/unreadable-content` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
 
 ## Fields
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L272" target="_blank">Title</a> | `"The HTTP response content could not be read."` | The title of the error, a `String` constant. |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L280" target="_blank">Title</a> | `"The HTTP response content could not be read."` | The title of the error, a `String` constant. |
 
 ## Examples
 ```csharp

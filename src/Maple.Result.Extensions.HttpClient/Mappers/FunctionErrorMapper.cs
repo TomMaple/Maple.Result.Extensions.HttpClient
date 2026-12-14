@@ -25,7 +25,11 @@ internal sealed class FunctionErrorMapper<TError> : ErrorMapper
 
     #endregion
 
+    #region read-only fields
+
     private readonly Func<TError?, HttpErrorContext, Error> _mapError;
+
+    #endregion
 
     #region constructors
 

@@ -22,7 +22,11 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.F
 /// </remarks>
 internal sealed class ThrowingHttpContent : HttpContent
 {
+    #region read-only fields
+
     private readonly Exception _exception;
+
+    #endregion
 
     #region constructors
 
@@ -53,9 +57,15 @@ internal sealed class ThrowingHttpContent : HttpContent
         return false;
     }
 
+    #region nested types
+
     private sealed class ThrowingStream : Stream
     {
+        #region read-only fields
+
         private readonly Exception _exception;
+
+        #endregion
 
         #region constructors
 
@@ -104,4 +114,6 @@ internal sealed class ThrowingHttpContent : HttpContent
             throw new NotSupportedException();
         }
     }
+
+    #endregion
 }

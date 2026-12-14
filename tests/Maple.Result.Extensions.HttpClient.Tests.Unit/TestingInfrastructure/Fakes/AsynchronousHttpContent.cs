@@ -29,7 +29,11 @@ internal sealed class AsynchronousHttpContent : HttpContent
 
     #endregion
 
+    #region read-only fields
+
     private readonly byte[] _body;
+
+    #endregion
 
     #region constructors
 

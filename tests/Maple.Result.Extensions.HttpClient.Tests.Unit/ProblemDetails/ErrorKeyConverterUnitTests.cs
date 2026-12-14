@@ -155,7 +155,7 @@ public class ErrorKeyConverterUnitTests
 
     #endregion
 
-    #region helper classes
+    #region nested types
 
     private sealed class ThrowingNamingPolicy : JsonNamingPolicy
     {

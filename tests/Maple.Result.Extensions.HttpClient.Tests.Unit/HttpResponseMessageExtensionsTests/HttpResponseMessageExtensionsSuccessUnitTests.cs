@@ -839,6 +839,8 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
 
     #endregion
 
+    #region nested types
+
     private sealed record Shipment(int OrderId);
 
     private enum ShipmentStatus
@@ -846,4 +848,6 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         Pending,
         Shipped
     }
+
+    #endregion
 }

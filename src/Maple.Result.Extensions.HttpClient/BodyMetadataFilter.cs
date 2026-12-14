@@ -67,8 +67,13 @@ public sealed class BodyMetadataFilter
 
     #endregion
 
+    #region read-only fields
+
     private readonly HashSet<string> _names = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Func<string, bool>> _predicates = [];
+
+    #endregion
+
     private volatile bool _isReadOnly;
 
     #region constructors

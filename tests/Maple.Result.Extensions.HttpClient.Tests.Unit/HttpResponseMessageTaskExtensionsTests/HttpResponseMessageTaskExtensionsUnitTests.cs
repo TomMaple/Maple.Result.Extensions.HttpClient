@@ -31,14 +31,14 @@ public class HttpResponseMessageTaskExtensionsUnitTests
     private static readonly (string Overload, Func<Task<HttpResponseMessage>, Task> ToResultAsync)[] AllOverloads =
     [
         ("ToResultAsync()", task => task.ToResultAsync(cancellationToken: CancellationToken)),
-        ("ToResultAsync<T>()", task => task.ToResultAsync<Order>(cancellationToken: CancellationToken)),
+        ("ToResultFromJsonAsync<T>()", task => task.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken)),
         ("ToResultAsync<TError>(Action)", task => task.ToResultAsync<ApiError>(ChangeError, cancellationToken: CancellationToken)),
-        ("ToResultAsync<T, TError>(Action)", task => task.ToResultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)),
+        ("ToResultFromJsonAsync<T, TError>(Action)", task => task.ToResultFromJsonAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)),
         ("ToResultAsync<TError>(Func)", task => task.ToResultAsync<ApiError>(CreateError, cancellationToken: CancellationToken)),
-        ("ToResultAsync<T, TError>(Func)", task => task.ToResultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)),
-        ("ToResultOrDefaultAsync<T>()", task => task.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken)),
-        ("ToResultOrDefaultAsync<T, TError>(Action)", task => task.ToResultOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)),
-        ("ToResultOrDefaultAsync<T, TError>(Func)", task => task.ToResultOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)),
+        ("ToResultFromJsonAsync<T, TError>(Func)", task => task.ToResultFromJsonAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)),
+        ("ToResultFromJsonOrDefaultAsync<T>()", task => task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken)),
+        ("ToResultFromJsonOrDefaultAsync<T, TError>(Action)", task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)),
+        ("ToResultFromJsonOrDefaultAsync<T, TError>(Func)", task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)),
     ];
 
     #endregion
@@ -61,13 +61,13 @@ public class HttpResponseMessageTaskExtensionsUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_TaskWithJsonValue_ReturnsTheValue()
+    public async Task ToResultFromJsonAsync_TaskWithJsonValue_ReturnsTheValue()
     {
         // Arrange
         var responseTask = Task.FromResult(ResponseFactory.CreateJson(HttpStatusCode.OK, OrderJson));
 
         // Act
-        var result = await responseTask.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await responseTask.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -75,13 +75,13 @@ public class HttpResponseMessageTaskExtensionsUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_TaskWithNoContent_ReturnsSuccessWithNull()
+    public async Task ToResultFromJsonOrDefaultAsync_TaskWithNoContent_ReturnsSuccessWithNull()
     {
         // Arrange
         var responseTask = Task.FromResult(ResponseFactory.Create(HttpStatusCode.NoContent));
 
         // Act
-        var result = await responseTask.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await responseTask.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -89,13 +89,13 @@ public class HttpResponseMessageTaskExtensionsUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_TaskWithJsonValue_ReturnsTheValue()
+    public async Task ToResultFromJsonOrDefaultAsync_TaskWithJsonValue_ReturnsTheValue()
     {
         // Arrange
         var responseTask = Task.FromResult(ResponseFactory.CreateJson(HttpStatusCode.OK, OrderJson));
 
         // Act
-        var result = await responseTask.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await responseTask.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -106,8 +106,8 @@ public class HttpResponseMessageTaskExtensionsUnitTests
         => new()
         {
             { "ToResultAsync()", async task => (await task.ToResultAsync(cancellationToken: CancellationToken)).Error },
-            { "ToResultAsync<T>()", async task => (await task.ToResultAsync<Order>(cancellationToken: CancellationToken)).Error },
-            { "ToResultOrDefaultAsync<T>()", async task => (await task.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken)).Error },
+            { "ToResultFromJsonAsync<T>()", async task => (await task.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken)).Error },
+            { "ToResultFromJsonOrDefaultAsync<T>()", async task => (await task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken)).Error },
         };
 
     [Theory]
@@ -138,24 +138,24 @@ public class HttpResponseMessageTaskExtensionsUnitTests
                 async task => (await task.ToResultAsync<ApiError>(ChangeError, cancellationToken: CancellationToken)).Error
             },
             {
-                "ToResultAsync<T, TError>(Action)",
-                async task => (await task.ToResultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)).Error
+                "ToResultFromJsonAsync<T, TError>(Action)",
+                async task => (await task.ToResultFromJsonAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)).Error
             },
             {
                 "ToResultAsync<TError>(Func)",
                 async task => (await task.ToResultAsync<ApiError>(CreateError, cancellationToken: CancellationToken)).Error
             },
             {
-                "ToResultAsync<T, TError>(Func)",
-                async task => (await task.ToResultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)).Error
+                "ToResultFromJsonAsync<T, TError>(Func)",
+                async task => (await task.ToResultFromJsonAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)).Error
             },
             {
-                "ToResultOrDefaultAsync<T, TError>(Action)",
-                async task => (await task.ToResultOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)).Error
+                "ToResultFromJsonOrDefaultAsync<T, TError>(Action)",
+                async task => (await task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)).Error
             },
             {
-                "ToResultOrDefaultAsync<T, TError>(Func)",
-                async task => (await task.ToResultOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)).Error
+                "ToResultFromJsonOrDefaultAsync<T, TError>(Func)",
+                async task => (await task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)).Error
             },
         };
 
@@ -185,13 +185,13 @@ public class HttpResponseMessageTaskExtensionsUnitTests
         => new()
         {
             { "a success", HttpStatusCode.NoContent, task => task.ToResultAsync(cancellationToken: CancellationToken) },
-            { "a value", HttpStatusCode.OK, task => task.ToResultAsync<Order>(cancellationToken: CancellationToken) },
+            { "a value", HttpStatusCode.OK, task => task.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken) },
             { "an error", HttpStatusCode.NotFound, task => task.ToResultAsync(cancellationToken: CancellationToken) },
-            { "an error of a value", HttpStatusCode.NotFound, task => task.ToResultAsync<Order>(cancellationToken: CancellationToken) },
+            { "an error of a value", HttpStatusCode.NotFound, task => task.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken) },
             { "an error and mapError", HttpStatusCode.NotFound, task => task.ToResultAsync<ApiError>(ChangeError, cancellationToken: CancellationToken) },
-            { "no value", HttpStatusCode.NoContent, task => task.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken) },
-            { "a value or none", HttpStatusCode.OK, task => task.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken) },
-            { "an error of a value or none", HttpStatusCode.NotFound, task => task.ToResultOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken) },
+            { "no value", HttpStatusCode.NoContent, task => task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken) },
+            { "a value or none", HttpStatusCode.OK, task => task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken) },
+            { "an error of a value or none", HttpStatusCode.NotFound, task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken) },
         };
 
     // The caller has no response to dispose: the method that received it does.
@@ -215,7 +215,7 @@ public class HttpResponseMessageTaskExtensionsUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_TaskWithContentThatCannotBeRead_DisposesTheResponse()
+    public async Task ToResultFromJsonAsync_TaskWithContentThatCannotBeRead_DisposesTheResponse()
     {
         // Arrange
         var response = new DisposalTrackingResponse(HttpStatusCode.OK)
@@ -224,7 +224,7 @@ public class HttpResponseMessageTaskExtensionsUnitTests
         };
 
         // Act
-        var result = await Task.FromResult<HttpResponseMessage>(response).ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await Task.FromResult<HttpResponseMessage>(response).ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -249,7 +249,7 @@ public class HttpResponseMessageTaskExtensionsUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_CanceledReading_DisposesTheResponseAndThrows()
+    public async Task ToResultFromJsonAsync_CanceledReading_DisposesTheResponseAndThrows()
     {
         // Arrange
         var response = CreateTrackedResponse(HttpStatusCode.OK, OrderJson);
@@ -258,7 +258,7 @@ public class HttpResponseMessageTaskExtensionsUnitTests
 
         // Act
         var exception = await Record.ExceptionAsync(() => Task.FromResult<HttpResponseMessage>(response)
-            .ToResultAsync<Order>(cancellationToken: cancellation.Token));
+            .ToResultFromJsonAsync<Order>(cancellationToken: cancellation.Token));
 
         // Assert
         exception.ShouldBeAssignableTo<OperationCanceledException>();
@@ -302,24 +302,24 @@ public class HttpResponseMessageTaskExtensionsUnitTests
                 task => task.ToResultAsync((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!, cancellationToken: CancellationToken)
             },
             {
-                "ToResultAsync<T, TError>(Action)",
-                task => task.ToResultAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!, cancellationToken: CancellationToken)
+                "ToResultFromJsonAsync<T, TError>(Action)",
+                task => task.ToResultFromJsonAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!, cancellationToken: CancellationToken)
             },
             {
                 "ToResultAsync<TError>(Func)",
                 task => task.ToResultAsync((Func<ApiError?, HttpErrorContext, Error>)null!, cancellationToken: CancellationToken)
             },
             {
-                "ToResultAsync<T, TError>(Func)",
-                task => task.ToResultAsync<Order, ApiError>((Func<ApiError?, HttpErrorContext, Error>)null!, cancellationToken: CancellationToken)
+                "ToResultFromJsonAsync<T, TError>(Func)",
+                task => task.ToResultFromJsonAsync<Order, ApiError>((Func<ApiError?, HttpErrorContext, Error>)null!, cancellationToken: CancellationToken)
             },
             {
-                "ToResultOrDefaultAsync<T, TError>(Action)",
-                task => task.ToResultOrDefaultAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!, cancellationToken: CancellationToken)
+                "ToResultFromJsonOrDefaultAsync<T, TError>(Action)",
+                task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!, cancellationToken: CancellationToken)
             },
             {
-                "ToResultOrDefaultAsync<T, TError>(Func)",
-                task => task.ToResultOrDefaultAsync<Order, ApiError>((Func<ApiError?, HttpErrorContext, Error>)null!, cancellationToken: CancellationToken)
+                "ToResultFromJsonOrDefaultAsync<T, TError>(Func)",
+                task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Func<ApiError?, HttpErrorContext, Error>)null!, cancellationToken: CancellationToken)
             },
         };
 
@@ -407,7 +407,7 @@ public class HttpResponseMessageTaskExtensionsUnitTests
 
     // As for a response: the library does not continue on the context of its caller, also not after the task of the request.
     [Fact]
-    public async Task ToResultAsyncOfT_ResponseThatArrivesLaterAndASynchronizationContext_DoesNotContinueOnTheContext()
+    public async Task ToResultFromJsonAsync_ResponseThatArrivesLaterAndASynchronizationContext_DoesNotContinueOnTheContext()
     {
         // Arrange
         using var content = new AsynchronousHttpContent(OrderJson);
@@ -415,7 +415,7 @@ public class HttpResponseMessageTaskExtensionsUnitTests
         var context = new CountingSynchronizationContext();
 
         // Act
-        var result = await StartOnContext(context, () => ReceiveLaterAsync(response).ToResultAsync<Order>(cancellationToken: CancellationToken));
+        var result = await StartOnContext(context, () => ReceiveLaterAsync(response).ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();

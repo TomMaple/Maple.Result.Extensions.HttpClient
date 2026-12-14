@@ -325,13 +325,13 @@ public class HttpResponseMessageExtensionsMapperUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_BuilderFunctionAndAnErrorResponse_ReturnsTheMappedError()
+    public async Task ToResultFromJsonAsync_BuilderFunctionAndAnErrorResponse_ReturnsTheMappedError()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, ErrorJson);
 
         // Act
-        var result = await response.ToResultAsync<Order, ApiError>(
+        var result = await response.ToResultFromJsonAsync<Order, ApiError>(
             (body, context, builder) => builder.WithTitle(body?.Message ?? context.DefaultTitle),
             cancellationToken: CancellationToken);
 
@@ -344,14 +344,14 @@ public class HttpResponseMessageExtensionsMapperUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_BuilderFunctionAndASuccessResponse_ReturnsTheValue()
+    public async Task ToResultFromJsonAsync_BuilderFunctionAndASuccessResponse_ReturnsTheValue()
     {
         // Arrange
         var called = false;
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, OrderJson);
 
         // Act
-        var result = await response.ToResultAsync<Order, ApiError>((_, _, _) => called = true, cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order, ApiError>((_, _, _) => called = true, cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -552,13 +552,13 @@ public class HttpResponseMessageExtensionsMapperUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_ErrorFunctionAndAnErrorResponse_ReturnsItsError()
+    public async Task ToResultFromJsonAsync_ErrorFunctionAndAnErrorResponse_ReturnsItsError()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, ErrorJson);
 
         // Act
-        var result = await response.ToResultAsync<Order, ApiError>(
+        var result = await response.ToResultFromJsonAsync<Order, ApiError>(
             (body, context) => Error.NotFound(OrderNotFound, body?.Message ?? context.DefaultTitle),
             cancellationToken: CancellationToken);
 
@@ -571,13 +571,13 @@ public class HttpResponseMessageExtensionsMapperUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_ErrorFunctionAndASuccessResponse_ReturnsTheValue()
+    public async Task ToResultFromJsonAsync_ErrorFunctionAndASuccessResponse_ReturnsTheValue()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, OrderJson);
 
         // Act
-        var result = await response.ToResultAsync<Order, ApiError>(
+        var result = await response.ToResultFromJsonAsync<Order, ApiError>(
             (_, context) => Error.Failure(ErrorUri.None, context.DefaultTitle),
             cancellationToken: CancellationToken);
 

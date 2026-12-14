@@ -181,19 +181,19 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
 
     // The limit is about the body of an error; the body of a success is limited by #102.
     [Fact]
-    public async Task ToResultAsyncOfT_SuccessBodyOverMaxErrorContentSize_IsReadWhole()
+    public async Task ToResultFromJsonAsync_SuccessBodyOverMaxErrorContentSize_IsReadWhole()
     {
         // Arrange
-        var body = new string('a', 1000);
+        var text = new string('a', 1000);
         var options = new MapleResultHttpClientOptions { MaxErrorContentSize = 100 };
-        using var response = ResponseFactory.Create(HttpStatusCode.OK, body, "text/plain");
+        using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, $"\"{text}\"");
 
         // Act
-        var result = await response.ToResultAsync<string>(options, CancellationToken);
+        var result = await response.ToResultFromJsonAsync<string>(options, CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        result.Value.ShouldBe(body);
+        result.Value.ShouldBe(text);
     }
 
     #endregion
@@ -271,7 +271,7 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncWithFunctionMapper_ErrorBodyOverTheLimit_GetsNoBody()
+    public async Task ToResultFromJsonAsyncWithFunctionMapper_ErrorBodyOverTheLimit_GetsNoBody()
     {
         // Arrange
         ApiError? received = new(null, null);
@@ -280,7 +280,7 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
         using var response = ResponseFactory.CreateJson(HttpStatusCode.Conflict, body);
 
         // Act
-        var result = await response.ToResultAsync<Order, ApiError>(
+        var result = await response.ToResultFromJsonAsync<Order, ApiError>(
             (error, context) =>
             {
                 received = error;

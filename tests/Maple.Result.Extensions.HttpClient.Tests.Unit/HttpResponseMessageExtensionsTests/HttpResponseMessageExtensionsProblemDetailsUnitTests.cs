@@ -159,13 +159,13 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_ProblemDetails_ReadsTheProblemDetails()
+    public async Task ToResultFromJsonAsync_ProblemDetails_ReadsTheProblemDetails()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"title":"You do not have enough credit.","detail":"It costs 50."}""");
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsError.ShouldBeTrue();

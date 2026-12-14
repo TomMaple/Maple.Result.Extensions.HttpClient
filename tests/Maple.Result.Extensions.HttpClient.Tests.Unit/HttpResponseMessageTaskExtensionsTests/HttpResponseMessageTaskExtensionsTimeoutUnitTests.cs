@@ -57,13 +57,13 @@ public class HttpResponseMessageTaskExtensionsTimeoutUnitTests
 
     // SocketsHttpHandler.ConnectTimeout has the same shape, without the task.
     [Fact]
-    public async Task ToResultAsyncOfT_OperationCanceledExceptionWithATimeoutException_ReturnsRequestTimedOut()
+    public async Task ToResultFromJsonAsync_OperationCanceledExceptionWithATimeoutException_ReturnsRequestTimedOut()
     {
         // Arrange
         var responseTask = Task.FromException<HttpResponseMessage>(new OperationCanceledException("The connect timed out.", new TimeoutException()));
 
         // Act
-        var result = await responseTask.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await responseTask.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();

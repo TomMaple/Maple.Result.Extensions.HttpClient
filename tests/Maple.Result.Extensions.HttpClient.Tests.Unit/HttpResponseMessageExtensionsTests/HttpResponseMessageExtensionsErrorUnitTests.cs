@@ -104,13 +104,13 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_ErrorStatusCode_ReturnsTheErrorOfTheStatusCode()
+    public async Task ToResultFromJsonAsync_ErrorStatusCode_ReturnsTheErrorOfTheStatusCode()
     {
         // Arrange
         using var response = ResponseFactory.Create(HttpStatusCode.ServiceUnavailable);
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -124,7 +124,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
 
     // The metadata of T is needed only for a value: an error response is mapped also when the options do not have it.
     [Fact]
-    public async Task ToResultAsyncOfT_ErrorStatusCodeAndNoMetadataOfT_ReturnsTheError()
+    public async Task ToResultFromJsonAsync_ErrorStatusCodeAndNoMetadataOfT_ReturnsTheError()
     {
         // Arrange
         var jsonSerializerOptions = new JsonSerializerOptions { TypeInfoResolver = TestJsonContext.Default };
@@ -132,7 +132,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
 
         // Act
-        var result = await response.ToResultAsync<Uri>(options, CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Uri>(options, CancellationToken);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -374,14 +374,14 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_ConfigureError_ChangesTheError()
+    public async Task ToResultFromJsonAsync_ConfigureError_ChangesTheError()
     {
         // Arrange
         var options = new MapleResultHttpClientOptions { ConfigureError = (_, builder) => builder.WithMetadata("traceId", "abc") };
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
 
         // Act
-        var result = await response.ToResultAsync<Order>(options, CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(options, CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();

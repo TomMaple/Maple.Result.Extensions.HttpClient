@@ -33,14 +33,14 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
     #region the error
 
     [Fact]
-    public async Task ToResultAsyncOfT_SuccessResponseWhoseContentCannotBeRead_ReturnsUnreadableContent()
+    public async Task ToResultFromJsonAsync_SuccessResponseWhoseContentCannotBeRead_ReturnsUnreadableContent()
     {
         // Arrange
         using var content = new ThrowingHttpContent(new HttpIOException(HttpRequestError.ResponseEnded, ResponseEndedMessage));
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -56,14 +56,14 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
 
     // Read as a stream, the content throws the exception of the connection as it is.
     [Fact]
-    public async Task ToResultAsyncOfT_SuccessResponseWhoseContentCannotBeRead_StoresTheExceptionAndTheStatusCode()
+    public async Task ToResultFromJsonAsync_SuccessResponseWhoseContentCannotBeRead_StoresTheExceptionAndTheStatusCode()
     {
         // Arrange
         using var content = new ThrowingHttpContent(new HttpIOException(HttpRequestError.ResponseEnded, ResponseEndedMessage));
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -119,14 +119,14 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_ErrorResponseWhoseContentCannotBeRead_ReturnsUnreadableContent()
+    public async Task ToResultFromJsonAsync_ErrorResponseWhoseContentCannotBeRead_ReturnsUnreadableContent()
     {
         // Arrange
         using var content = new ThrowingHttpContent(new IOException("The connection was reset."));
         using var response = ResponseFactory.Create(HttpStatusCode.InternalServerError, content);
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsError.ShouldBeTrue();
@@ -134,23 +134,6 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         result.Error.Category.ShouldBe(ErrorCategory.Unavailable);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
         result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(500);
-    }
-
-    [Fact]
-    public async Task ToResultAsyncOfString_TextContentThatCannotBeRead_ReturnsUnreadableContent()
-    {
-        // Arrange
-        using var content = new ThrowingHttpContent(new IOException("The connection was reset."), "text/plain");
-        using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
-
-        // Act
-        var result = await response.ToResultAsync<string>(cancellationToken: CancellationToken);
-
-        // Assert
-        result.IsError.ShouldBeTrue();
-        result.Error.ShouldNotBeNull();
-        result.Error.Category.ShouldBe(ErrorCategory.Unavailable);
-        result.Error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
     }
 
     #endregion
@@ -169,14 +152,14 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
 
     [Theory]
     [MemberData(nameof(ExceptionsWithoutAnHttpRequestError))]
-    public async Task ToResultAsyncOfT_ExceptionWithoutAnHttpRequestError_StoresOnlyItsType(Exception thrown, string expectedType)
+    public async Task ToResultFromJsonAsync_ExceptionWithoutAnHttpRequestError_StoresOnlyItsType(Exception thrown, string expectedType)
     {
         // Arrange
         using var content = new ThrowingHttpContent(thrown);
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -188,7 +171,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_HttpRequestExceptionWithAnHttpRequestError_StoresItsName()
+    public async Task ToResultFromJsonAsync_HttpRequestExceptionWithAnHttpRequestError_StoresItsName()
     {
         // Arrange
         var thrown = new HttpRequestException(HttpRequestError.InvalidResponse, "The response is not valid.");
@@ -196,7 +179,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -206,14 +189,14 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
 
     // The message can name the host and the port, and the detail travels: it is not the detail, and it is stored only on request.
     [Fact]
-    public async Task ToResultAsyncOfT_ExceptionWithAMessage_DoesNotUseTheMessage()
+    public async Task ToResultFromJsonAsync_ExceptionWithAMessage_DoesNotUseTheMessage()
     {
         // Arrange
         using var content = new ThrowingHttpContent(new IOException("The connection was reset (orders.internal:443)."));
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -222,7 +205,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_IncludeExceptionMessage_StoresTheMessage()
+    public async Task ToResultFromJsonAsync_IncludeExceptionMessage_StoresTheMessage()
     {
         // Arrange
         var options = new MapleResultHttpClientOptions { IncludeExceptionMessage = true };
@@ -230,7 +213,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultAsync<Order>(options, CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(options, CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -263,7 +246,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task ToResultAsyncOfT_IncludeExceptionMessageAndABlankMessage_StoresNoMessage(string message)
+    public async Task ToResultFromJsonAsync_IncludeExceptionMessageAndABlankMessage_StoresNoMessage(string message)
     {
         // Arrange
         var options = new MapleResultHttpClientOptions { IncludeExceptionMessage = true };
@@ -271,7 +254,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultAsync<Order>(options, CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(options, CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -283,7 +266,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
     // Only a failure of the read is an error; any other exception is a bug or a cancellation. It is thrown as it is:
     // regression (in 2.x, a fault surfaced as an AggregateException).
     [Fact]
-    public async Task ToResultAsyncOfT_ContentThrowsAnotherException_ThrowsTheSameException()
+    public async Task ToResultFromJsonAsync_ContentThrowsAnotherException_ThrowsTheSameException()
     {
         // Arrange
         var thrown = new InvalidOperationException("Not a failure of the read.");
@@ -291,7 +274,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var exception = await Record.ExceptionAsync(() => response.ToResultAsync<Order>(cancellationToken: CancellationToken));
+        var exception = await Record.ExceptionAsync(() => response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken));
 
         // Assert
         exception.ShouldBeSameAs(thrown);
@@ -313,7 +296,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_ContentThrowsOperationCanceledException_ThrowsTheSameException()
+    public async Task ToResultFromJsonAsync_ContentThrowsOperationCanceledException_ThrowsTheSameException()
     {
         // Arrange
         var thrown = new OperationCanceledException("The read was canceled.");
@@ -321,7 +304,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var exception = await Record.ExceptionAsync(() => response.ToResultAsync<Order>(cancellationToken: CancellationToken));
+        var exception = await Record.ExceptionAsync(() => response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken));
 
         // Assert
         exception.ShouldBeSameAs(thrown);
@@ -420,7 +403,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_ConfigureErrorAndSuccessContentThatCannotBeRead_RunsWithTheContextOfTheResponse()
+    public async Task ToResultFromJsonAsync_ConfigureErrorAndSuccessContentThatCannotBeRead_RunsWithTheContextOfTheResponse()
     {
         // Arrange
         HttpErrorContext? received = null;
@@ -438,7 +421,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultAsync<Order>(options, CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(options, CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();

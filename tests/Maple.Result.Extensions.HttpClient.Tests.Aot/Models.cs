@@ -34,4 +34,6 @@ internal sealed record Invoice(int Id);
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(Order))]
 [JsonSerializable(typeof(ApiError))]
+[JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(string))]
 internal sealed partial class AppJsonContext : JsonSerializerContext;

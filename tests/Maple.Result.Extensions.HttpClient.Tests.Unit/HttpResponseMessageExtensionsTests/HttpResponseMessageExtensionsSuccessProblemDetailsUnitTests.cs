@@ -47,13 +47,13 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
     // The default: a server that sends problem details states that the body is a problem, whatever the status code says.
     [Fact]
-    public async Task ToResultAsyncOfT_DefaultOptions_ReturnsTheErrorOfTheBody()
+    public async Task ToResultFromJsonAsync_DefaultOptions_ReturnsTheErrorOfTheBody()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -80,13 +80,13 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
     // Turned off, the status code alone decides, and the members that Order does not have are skipped.
     [Fact]
-    public async Task ToResultAsyncOfT_OptionOff_ReadsTheValue()
+    public async Task ToResultFromJsonAsync_OptionOff_ReadsTheValue()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
 
         // Act
-        var result = await response.ToResultAsync<Order>(OptionOff, CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(OptionOff, CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -186,13 +186,13 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
     // A task with a title and a status is not a problem: only the media type decides, never the members of the body.
     [Fact]
-    public async Task ToResultAsyncOfT_JsonBodyWithTheMembersOfAProblem_ReadsTheValue()
+    public async Task ToResultFromJsonAsync_JsonBodyWithTheMembersOfAProblem_ReadsTheValue()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, """{"id":7,"customer":"Ann","title":"Buy milk","status":409}""");
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -435,13 +435,13 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
     [InlineData("""[{"status":409}]""")]
     [InlineData("409")]
     [InlineData("null")]
-    public async Task ToResultAsync_BodyThatIsNotAProblem_IsAFailureWithAFixedTitle(string body)
+    public async Task ToResultFromJsonAsync_BodyThatIsNotAProblem_IsAFailureWithAFixedTitle(string body)
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, body);
 
         // Act
-        var result = await response.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -674,7 +674,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_MapErrorWithABuilder_RunsWithTheBodyAndTheCategoryOfItsStatus()
+    public async Task ToResultFromJsonAsync_MapErrorWithABuilder_RunsWithTheBodyAndTheCategoryOfItsStatus()
     {
         // Arrange
         ApiError? receivedBody = null;
@@ -682,7 +682,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":409,"code":"out-of-stock","message":"Item 7 is not in stock."}""");
 
         // Act
-        var result = await response.ToResultAsync<Order, ApiError>(
+        var result = await response.ToResultFromJsonAsync<Order, ApiError>(
             (body, context, builder) =>
             {
                 receivedBody = body;
@@ -720,14 +720,14 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsync_TaskOfARequest_ReturnsTheErrorOfTheBody()
+    public async Task ToResultFromJsonAsync_TaskOfARequest_ReturnsTheErrorOfTheBody()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
         var responseTask = Task.FromResult(response);
 
         // Act
-        var result = await responseTask.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await responseTask.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();

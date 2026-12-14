@@ -75,13 +75,13 @@ public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
     [Theory]
     [InlineData(HttpRequestError.Unknown)]
     [InlineData((HttpRequestError)999)]
-    public async Task ToResultAsync_HttpRequestExceptionWithoutAKnownError_ReturnsRequestFailedWithoutADetail(HttpRequestError requestError)
+    public async Task ToResultFromJsonAsync_HttpRequestExceptionWithoutAKnownError_ReturnsRequestFailedWithoutADetail(HttpRequestError requestError)
     {
         // Arrange
         var responseTask = FailWith(new HttpRequestException(requestError, Message));
 
         // Act
-        var result = await responseTask.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await responseTask.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -136,14 +136,14 @@ public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
         Func<Task<HttpResponseMessage>, Task<Error?>>[] overloads =
         [
             async task => (await task.ToResultAsync(cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultAsync<Order>(cancellationToken: CancellationToken)).Error,
+            async task => (await task.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken)).Error,
             async task => (await task.ToResultAsync(changeError, cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultAsync<Order, ApiError>(changeError, cancellationToken: CancellationToken)).Error,
+            async task => (await task.ToResultFromJsonAsync<Order, ApiError>(changeError, cancellationToken: CancellationToken)).Error,
             async task => (await task.ToResultAsync(createError, cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultAsync<Order, ApiError>(createError, cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultOrDefaultAsync<Order, ApiError>(changeError, cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultOrDefaultAsync<Order, ApiError>(createError, cancellationToken: CancellationToken)).Error,
+            async task => (await task.ToResultFromJsonAsync<Order, ApiError>(createError, cancellationToken: CancellationToken)).Error,
+            async task => (await task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken)).Error,
+            async task => (await task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(changeError, cancellationToken: CancellationToken)).Error,
+            async task => (await task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(createError, cancellationToken: CancellationToken)).Error,
         ];
 
         foreach (var toResultAsync in overloads)
@@ -232,14 +232,14 @@ public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
     [Theory]
     [InlineData(HttpStatusCode.NotFound, ErrorCategory.NotFound, "Not Found", 404)]
     [InlineData(HttpStatusCode.ServiceUnavailable, ErrorCategory.Unavailable, "Service Unavailable", 503)]
-    public async Task ToResultAsync_HttpRequestExceptionWithAStatusCode_ReturnsTheErrorOfTheStatusCode(HttpStatusCode statusCode,
+    public async Task ToResultFromJsonAsync_HttpRequestExceptionWithAStatusCode_ReturnsTheErrorOfTheStatusCode(HttpStatusCode statusCode,
         ErrorCategory category, string title, int code)
     {
         // Arrange
         var responseTask = FailWith(new HttpRequestException(HttpRequestError.Unknown, StatusMessage, null, statusCode));
 
         // Act
-        var result = await responseTask.ToResultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await responseTask.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();

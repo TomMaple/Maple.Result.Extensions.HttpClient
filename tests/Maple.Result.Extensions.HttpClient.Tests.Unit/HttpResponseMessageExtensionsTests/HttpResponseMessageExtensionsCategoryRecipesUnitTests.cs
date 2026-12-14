@@ -174,13 +174,13 @@ public class HttpResponseMessageExtensionsCategoryRecipesUnitTests
     #region recipe 3: a mapError function
 
     [Fact]
-    public async Task ToResultAsync_UnprocessableContentWithTheCodeOfTheApi_ReturnsValidation()
+    public async Task ToResultFromJsonAsync_UnprocessableContentWithTheCodeOfTheApi_ReturnsValidation()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.UnprocessableContent, """{"code":"invalid_input","message":"The quantity must be positive."}""");
 
         // Act
-        var result = await response.ToResultAsync<Order, ApiError>(MapError, cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order, ApiError>(MapError, cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -189,13 +189,13 @@ public class HttpResponseMessageExtensionsCategoryRecipesUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsync_UnprocessableContentWithAnotherCodeOfTheApi_ReturnsFailure()
+    public async Task ToResultFromJsonAsync_UnprocessableContentWithAnotherCodeOfTheApi_ReturnsFailure()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.UnprocessableContent, """{"code":"order_closed","message":"The order is closed."}""");
 
         // Act
-        var result = await response.ToResultAsync<Order, ApiError>(MapError, cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order, ApiError>(MapError, cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -204,13 +204,13 @@ public class HttpResponseMessageExtensionsCategoryRecipesUnitTests
 
     // What the guide says of the recipe: a mapError function replaces the reader of problem details.
     [Fact]
-    public async Task ToResultAsync_ProblemDetailsAndAMapErrorFunction_DoesNotReadTheProblemDetails()
+    public async Task ToResultFromJsonAsync_ProblemDetailsAndAMapErrorFunction_DoesNotReadTheProblemDetails()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.UnprocessableContent, ProblemDetailsWithAnErrorsArray);
 
         // Act
-        var result = await response.ToResultAsync<Order, ApiError>(MapError, cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order, ApiError>(MapError, cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();

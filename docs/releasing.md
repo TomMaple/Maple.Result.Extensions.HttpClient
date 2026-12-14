@@ -59,7 +59,9 @@ creates them.
 
 Release notes list only `feat`, `fix`, `perf` and breaking commits. `docs:`, `chore:` (including dependency bumps),
 `test:`, `ci:`, `build:`, `style:` and `refactor:` commits never appear, and neither do PR merge commits unless they
-are marked breaking. Preview the notes locally with `git cliff --unreleased --strip all`.
+are marked breaking. A breaking merge commit is listed once: a branch commit with the same message (without the
+trailing `(#N)`) is left out, and the row of the merge commit stays. Preview the notes locally with
+`git cliff --unreleased --tag vX.Y.Z --strip all`; without `--tag`, nothing is printed.
 
 ## Version
 * Calculated from the commits since the last `v*` tag: `!` or a `BREAKING CHANGE:` footer bumps major, `feat` bumps

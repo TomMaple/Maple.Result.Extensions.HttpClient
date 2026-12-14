@@ -34,10 +34,10 @@ internal readonly struct RetryHint
     private const string RetryAfterMsHeaderName = "retry-after-ms";
     private const string XMsRetryAfterMsHeaderName = "x-ms-retry-after-ms";
 
-    #endregion
-
     // The largest number of milliseconds of a TimeSpan: 922,337,203,685,477.5807.
     private static readonly decimal MaxMilliseconds = (decimal)TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerMillisecond;
+
+    #endregion
 
     private RetryHint(TimeSpan? delay, DateTimeOffset time)
     {

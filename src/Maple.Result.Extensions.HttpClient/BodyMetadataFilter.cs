@@ -50,8 +50,6 @@ public sealed class BodyMetadataFilter
     private const string ReadOnlyMessage =
         "The members of the body are read-only, because their options were used or MakeReadOnly was called; create new options to add an entry.";
 
-    #endregion
-
     // The keys that the package decides about itself: it reads them (traceId, the retry hint, the status of problem details of a
     // success) or never reads them from a body.
     private static readonly FrozenSet<string> PackageKeys = new[]
@@ -66,6 +64,8 @@ public sealed class BodyMetadataFilter
         ResilienceMetadataKeys.RetryAfterSeconds,
         ResilienceMetadataKeys.Retryable
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    #endregion
 
     private readonly HashSet<string> _names = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Func<string, bool>> _predicates = [];

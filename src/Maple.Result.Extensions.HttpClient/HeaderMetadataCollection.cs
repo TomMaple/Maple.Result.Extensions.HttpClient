@@ -55,8 +55,6 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     private const string ReadOnlyMessage =
         "The headers are read-only, because their options were used or MakeReadOnly was called; create new options to add an entry.";
 
-    #endregion
-
     // The credentials of a request and the answer of the server to them (RFC 9110, sections 11.6 and 11.7), and cookies (RFC 6265).
     private static readonly FrozenSet<string> CredentialHeaderNames = new[]
     {
@@ -83,6 +81,8 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
         ResilienceMetadataKeys.RetryAfterSeconds,
         ResilienceMetadataKeys.Retryable
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    #endregion
 
     private readonly List<KeyValuePair<string, IReadOnlyList<string>>> _entries = [];
     private volatile bool _isReadOnly;

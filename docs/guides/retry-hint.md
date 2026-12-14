@@ -64,11 +64,11 @@ The headers are read in the order of *Azure.Core*, and the first that can be par
 
 A value in milliseconds is digits, with a fraction after a `.` or without (e.g., `1500` or `1500.5`), and white space at its ends. A sign, an exponent, a unit, a list, two lines of the header or a value longer than a `TimeSpan` cannot be parsed: the header is then skipped, and the next one is read.
 
-The format of the hint holds whole seconds, so the delay is rounded up, and so is when the wait ends: the hint is never earlier than the server asked.
+The hint keeps the fraction of a second, and so does when the wait ends: `1500` is 1.5 seconds, not 2. Only a part of a tick (100 ns) is rounded up, so the hint is never earlier than the server asked.
 
 | Header, received at 07:26:00 UTC | Metadata |
 | --- | --- |
-| `retry-after-ms: 1500` | `retryAfterSeconds`: `2`, `retryAfterDate`: `"2026-10-21T07:26:02+00:00"` |
+| `retry-after-ms: 1500` | `retryAfterSeconds`: `1.5`, `retryAfterDate`: `"2026-10-21T07:26:01.5+00:00"` |
 | `retry-after-ms: 1500` and `Retry-After: 2` | the same: `retry-after-ms` wins |
 | `retry-after-ms: soon` and `Retry-After: 2` | `retryAfterSeconds`: `2`, `retryAfterDate`: `"2026-10-21T07:26:02+00:00"` |
 

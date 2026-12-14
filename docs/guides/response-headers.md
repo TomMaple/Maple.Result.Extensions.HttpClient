@@ -12,7 +12,7 @@ These entries are added by default. A header that a later version reads on its o
 
 | Metadata key | Header | When it is added | Notes |
 | --- | --- | --- | --- |
-| `retryAfterSeconds` | `retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After` | The status code is one of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 or 504 by default), and the first of the headers that can be parsed is a delay: in milliseconds (e.g., `retry-after-ms: 1500`) or in whole seconds (e.g., `Retry-After: 120`). | The delay in whole seconds, rounded up, e.g., `2` or `120`. It is always stored together with `retryAfterDate`. Details: [Retry Hint](retry-hint.md#a-delay-in-milliseconds). |
+| `retryAfterSeconds` | `retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After` | The status code is one of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 or 504 by default), and the first of the headers that can be parsed is a delay: in milliseconds (e.g., `retry-after-ms: 1500`) or in whole seconds (e.g., `Retry-After: 120`). | The delay in seconds, with its fraction, e.g., `1.5` or `120`. It is always stored together with `retryAfterDate`. Details: [Retry Hint](retry-hint.md#a-delay-in-milliseconds). |
 | `retryAfterDate` | `retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After` | The status code is one of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 or 504 by default), and the first of the headers that can be parsed is a delay or an HTTP-date (e.g., `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`). | When the wait ends, e.g., `"2026-10-21T07:28:00+00:00"`. For a delay, it is the moment the response was received plus the delay. Details: [Retry Hint](retry-hint.md#when-the-delay-starts). |
 
 What holds for every row:

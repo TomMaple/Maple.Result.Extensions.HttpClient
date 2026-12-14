@@ -80,7 +80,9 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	* A file has a `#region consts` at the top and a `#region helper methods` at the bottom where it needs them; members
 	  are ordered alphabetically within each `#region`. The `#region consts` holds every `private const` and every
 	  `private static readonly` field of the type, also in the tests: first the constants, then the static fields (with
-	  or without an empty line between the two blocks).
+	  or without an empty line between the two blocks). A type that holds only constants and static readonly fields, or
+	  whose methods only build some of its values (e.g., `HttpClientErrors`, whose methods create the errors), has no
+	  `#region consts`.
 	* Method names are verbs or start with a verb (e.g., `CreateError`, `GetDefaultCategory`, `TryGetHttpStatusCode`);
 	  nouns are for constants, fields and properties.
 	* Extension members are declared in C# 14 extension blocks, one block per receiver (e.g.,

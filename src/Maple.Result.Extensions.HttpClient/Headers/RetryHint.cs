@@ -39,11 +39,15 @@ internal readonly struct RetryHint
 
     #endregion
 
+    #region constructors
+
     private RetryHint(TimeSpan? delay, DateTimeOffset time)
     {
         Delay = delay;
         Time = time;
     }
+
+    #endregion
 
     /// <summary>
     ///     Gets the delay as it was received (e.g., <c>Retry-After: 120</c> or <c>retry-after-ms: 1500</c>), or

@@ -758,7 +758,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_SuccessWithoutContent_StoresTheHeaderOnInvalidSuccessContent()
+    public async Task ToResultFromJsonAsync_SuccessWithoutContent_StoresTheHeaderOnInvalidSuccessContent()
     {
         // Arrange
         using var response = ResponseFactory.Create(HttpStatusCode.OK);
@@ -766,7 +766,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         var options = CreateOptions(Key, HeaderName);
 
         // Act
-        var result = await response.ToResultAsync<ApiError>(options, CancellationToken);
+        var result = await response.ToResultFromJsonAsync<ApiError>(options, CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -776,14 +776,14 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsyncOfT_ErrorResponse_StoresTheHeader()
+    public async Task ToResultFromJsonAsync_ErrorResponse_StoresTheHeader()
     {
         // Arrange
         using var response = CreateResponse(HeaderName, Value);
         var options = CreateOptions(Key, HeaderName);
 
         // Act
-        var result = await response.ToResultAsync<ApiError>(options, CancellationToken);
+        var result = await response.ToResultFromJsonAsync<ApiError>(options, CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();

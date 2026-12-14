@@ -18,7 +18,7 @@ using System.Text.Json;
 namespace Maple.Results.Extensions.HttpClient.Tests.Aot;
 
 /// <summary>
-/// The uses of the public API that must work in a Native AOT application: every overload of <c>ToResultAsync</c>, the problem details
+/// The uses of the public API that must work in a Native AOT application: every overload of <c>ToResultAsync</c> and <c>ToResultFromJsonAsync</c>, the problem details
 /// reader, the options (also those of a client of IHttpClientFactory), the retry hint of Retry-After and the errors of this package. The
 /// rules themselves are tested by the unit tests.
 /// </summary>
@@ -39,8 +39,9 @@ internal static class Scenarios
             new Scenario("Reads reflection-free: reflection-based System.Text.Json is off", CheckReflectionIsOffAsync),
             new Scenario("Reads a success body as T with a source-generated context", ReadSuccessValueAsync),
             new Scenario("Reads a success without a value", ReadSuccessAsync),
-            new Scenario("Reads a 204 and the JSON value null as an absent value with ToResultOrDefaultAsync", ReadAbsentValueAsync),
-            new Scenario("Reads a text body as a string without JSON metadata", ReadTextValueAsync),
+            new Scenario("Reads a 204 and the JSON value null as an absent value with ToResultFromJsonOrDefaultAsync", ReadAbsentValueAsync),
+            new Scenario("Reads a number as a value type", ReadValueTypeAsync),
+            new Scenario("Reads a JSON string sent as text/plain as a string", ReadJsonStringAsTextAsync),
             new Scenario("Reads problem details with the default options", ReadProblemDetailsAsync),
             new Scenario("Reads the errors of ASP.NET Core with a naming policy", ReadValidationProblemDetailsAsync),
             new Scenario("Maps an error body with a function that returns the error", MapErrorBodyToErrorAsync),
@@ -78,7 +79,7 @@ internal static class Scenarios
         using var response = ResponseFactory.Create(HttpStatusCode.Conflict, Body, JsonMediaType);
 
         // Act
-        var result = await response.ToResultAsync<Order, ApiError>(
+        var result = await response.ToResultFromJsonAsync<Order, ApiError>(
             (body, context) => ErrorBuilder
                 .Conflict(ErrorUri.Tag("tag:example.com,2026:" + body?.Code), body?.Message ?? context.DefaultTitle)
                 .Build(),
@@ -118,8 +119,8 @@ internal static class Scenarios
         using var nullResponse = ResponseFactory.Create(HttpStatusCode.OK, "null", JsonMediaType);
 
         // Act
-        var noContentResult = await noContentResponse.ToResultOrDefaultAsync<Order>(CreateOptions());
-        var nullResult = await nullResponse.ToResultOrDefaultAsync<Order>(CreateOptions());
+        var noContentResult = await noContentResponse.ToResultFromJsonOrDefaultAsync<Order>(CreateOptions());
+        var nullResult = await nullResponse.ToResultFromJsonOrDefaultAsync<Order>(CreateOptions());
 
         // Assert
         Expect.True(noContentResult.TryGetValue(out var noContentOrder));
@@ -224,7 +225,7 @@ internal static class Scenarios
         using var response = ResponseFactory.Create(HttpStatusCode.OK, "[1, 2, 3]", JsonMediaType);
 
         // Act
-        var result = await response.ToResultAsync<Order>(CreateOptions());
+        var result = await response.ToResultFromJsonAsync<Order>(CreateOptions());
 
         // Assert
         Expect.True(result.TryGetError(out var error));
@@ -328,7 +329,7 @@ internal static class Scenarios
         using var httpClient = new System.Net.Http.HttpClient(new HangingHandler()) { Timeout = TimeSpan.FromMilliseconds(50) };
 
         // Act
-        var result = await httpClient.GetAsync(ResponseFactory.RequestUri).ToResultAsync<Order>(CreateOptions());
+        var result = await httpClient.GetAsync(ResponseFactory.RequestUri).ToResultFromJsonAsync<Order>(CreateOptions());
 
         // Assert
         Expect.True(result.TryGetError(out var error));
@@ -378,7 +379,7 @@ internal static class Scenarios
         using var response = ResponseFactory.Create(HttpStatusCode.OK, Body, ProblemJsonMediaType);
 
         // Act
-        var result = await response.ToResultAsync<Order>(CreateOptions());
+        var result = await response.ToResultFromJsonAsync<Order>(CreateOptions());
 
         // Assert
         Expect.True(result.TryGetError(out var error));
@@ -396,7 +397,7 @@ internal static class Scenarios
         using var response = ResponseFactory.Create(HttpStatusCode.OK, """{ "id": 42, "name": "Book", "total": 12.50 }""", JsonMediaType);
 
         // Act
-        var result = await response.ToResultAsync<Order>(CreateOptions());
+        var result = await response.ToResultFromJsonAsync<Order>(CreateOptions());
 
         // Assert
         Expect.True(result.TryGetValue(out var order));
@@ -409,20 +410,33 @@ internal static class Scenarios
         var responseTask = Task.FromResult(ResponseFactory.Create(HttpStatusCode.OK, """{ "id": 42, "name": "Book", "total": 12.50 }""", JsonMediaType));
 
         // Act
-        var result = await responseTask.ToResultAsync<Order>(CreateOptions());
+        var result = await responseTask.ToResultFromJsonAsync<Order>(CreateOptions());
 
         // Assert
         Expect.True(result.TryGetValue(out var order));
         Expect.Equal(new Order(42, "Book", 12.50m), order);
     }
 
-    private static async Task ReadTextValueAsync()
+    private static async Task ReadValueTypeAsync()
     {
         // Arrange
-        using var response = ResponseFactory.Create(HttpStatusCode.OK, "Hello, world!", "text/plain");
+        using var response = ResponseFactory.Create(HttpStatusCode.OK, "42", JsonMediaType);
 
         // Act
-        var result = await response.ToResultAsync<string>(CreateOptions());
+        var result = await response.ToResultFromJsonAsync<int>(CreateOptions());
+
+        // Assert
+        Expect.True(result.TryGetValue(out var number));
+        Expect.Equal(42, number);
+    }
+
+    private static async Task ReadJsonStringAsTextAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.OK, "\"Hello, world!\"", "text/plain");
+
+        // Act
+        var result = await response.ToResultFromJsonAsync<string>(CreateOptions());
 
         // Assert
         Expect.True(result.TryGetValue(out var text));
@@ -503,7 +517,7 @@ internal static class Scenarios
         using var response = ResponseFactory.Create(HttpStatusCode.OK, """{ "id": 7 }""", JsonMediaType);
 
         // Act
-        var exception = await Expect.ThrowsAsync<NotSupportedException>(() => response.ToResultAsync<Invoice>(CreateOptions()));
+        var exception = await Expect.ThrowsAsync<NotSupportedException>(() => response.ToResultFromJsonAsync<Invoice>(CreateOptions()));
 
         // Assert
         Expect.True(exception.Message.Contains(nameof(Invoice), StringComparison.Ordinal));
@@ -520,7 +534,7 @@ internal static class Scenarios
         };
 
         // Act and assert
-        await Expect.ThrowsAsync<InvalidOperationException>(() => response.ToResultAsync<Order>(options));
+        await Expect.ThrowsAsync<InvalidOperationException>(() => response.ToResultFromJsonAsync<Order>(options));
     }
 
     #endregion

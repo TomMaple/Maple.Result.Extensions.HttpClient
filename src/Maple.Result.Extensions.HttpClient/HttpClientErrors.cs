@@ -35,9 +35,10 @@ namespace Maple.Results.Extensions.HttpClient;
 ///         <see cref="Error.Metadata" />.
 ///     </para>
 ///     <para>
-///         Like every error that a <c>ToResultAsync</c> method returns for a response, the errors of the content get the entries about the
-///         response (<see cref="HttpErrorMetadataKeys" />) and the changes of <see cref="MapleResultHttpClientOptions.ConfigureError" />. The
-///         errors of a request without a response (<see cref="RequestFailed" /> and <see cref="RequestTimedOut" />, from the methods of
+///         Like every error that a method of <see cref="HttpResponseMessageExtensions" /> returns for a response, the errors of the content
+///         get the entries about the response (<see cref="HttpErrorMetadataKeys" />) and the changes of
+///         <see cref="MapleResultHttpClientOptions.ConfigureError" />. The errors of a request without a response
+///         (<see cref="RequestFailed" /> and <see cref="RequestTimedOut" />, from the methods of
 ///         <see cref="HttpResponseMessageTaskExtensions" />) have no response, so they get neither.
 ///     </para>
 /// </remarks>
@@ -61,8 +62,8 @@ public static class HttpClientErrors
     ///         <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
     ///     </para>
     ///     <para>
-    ///         A <c>ToResultAsync&lt;T&gt;</c> method returns it for a response without content and for the <i>JSON</i> value
-    ///         <c>null</c> too, as a successful result always has a value. A <c>ToResultOrDefaultAsync&lt;T&gt;</c> method reads those as a
+    ///         A <c>ToResultFromJsonAsync&lt;T&gt;</c> method returns it for a response without content and for the <i>JSON</i> value
+    ///         <c>null</c> too, as a successful result always has a value. A <c>ToResultFromJsonOrDefaultAsync&lt;T&gt;</c> method reads those as a
     ///         success with the default value of <c>T</c>, and returns it only for content that is not a <c>T</c>.
     ///     </para>
     /// </remarks>

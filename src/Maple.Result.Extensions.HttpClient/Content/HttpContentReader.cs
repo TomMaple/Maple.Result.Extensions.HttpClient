@@ -34,8 +34,6 @@ internal static class HttpContentReader
 
     private const int InitialBufferSize = 16 * 1024;
 
-    private const string TextMediaTypePrefix = "text/";
-
     // The order of FindByteOrderMarkEncoding: the mark of UTF-32 little endian starts with that of UTF-16 little endian.
     private static readonly Encoding[] ByteOrderMarkEncodings = [Encoding.UTF8, Encoding.UTF32, Encoding.Unicode, Encoding.BigEndianUnicode];
 
@@ -48,15 +46,6 @@ internal static class HttpContentReader
     internal static bool IsEmpty(HttpContent content)
     {
         return content.Headers.ContentLength == 0;
-    }
-
-    /// <summary>
-    ///     Whether the media type of the content is a text one (<c>text/*</c>).
-    /// </summary>
-    internal static bool IsText(HttpContent content)
-    {
-        var mediaType = content.Headers.ContentType?.MediaType;
-        return mediaType?.StartsWith(TextMediaTypePrefix, StringComparison.OrdinalIgnoreCase) == true;
     }
 
     /// <summary>

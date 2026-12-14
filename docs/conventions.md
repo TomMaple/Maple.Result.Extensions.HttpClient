@@ -220,7 +220,7 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	  of the code, except those that the .NET API reference leaves out: the attributes of the nullable analysis (e.g.,
 	  `[NotNullWhen]`) and those for the debugger. The prose of the page says when a value is `null`.
 	* A heading names a member with its type parameters and the types of its parameters, the receiver included, e.g.,
-	  `ToResultAsync<T>(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)`. Types are written with
+	  `ToResultFromJsonAsync<T>(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)`. Types are written with
 	  their .NET names (`String`, `Boolean`), a nullable value type as `Nullable<T>` (e.g., `Nullable<ErrorCategory>`
 	  for `ErrorCategory?`), and a nullable reference type without the `?`. The *Type Parameters*, *Parameters*,
 	  *Returns* and *Property Value* sections follow the same rules, and a link that names a member with its parameters

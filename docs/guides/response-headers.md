@@ -32,9 +32,9 @@ These headers decide how the content is read. They add nothing to the metadata.
 
 | Header | What it decides |
 | --- | --- |
-| `Content-Type`, the media type | Whether the body of an error is read as problem details: `application/json` or a type with the `+json` suffix (e.g., `application/problem+json`); see [Problem details](mapping-responses.md#problem-details). Whether a value of the type `string` is the content as it is: a text type (`text/*`); see [A successful response](mapping-responses.md#a-successful-response). |
+| `Content-Type`, the media type | Whether the body of an error is read as problem details: `application/json` or a type with the `+json` suffix (e.g., `application/problem+json`); see [Problem details](mapping-responses.md#problem-details). The value of a success is read as *JSON* whatever the media type; see [A successful response](mapping-responses.md#a-successful-response). |
 | `Content-Type`, the `charset` parameter | The character set that the content is read in; *UTF-8* when there is none, or one that the runtime does not know. See [The response and its content](mapping-responses.md#the-response-and-its-content). |
-| `Content-Length` | A length of zero on a successful response of `ToResultAsync<T>()`: there is no value, and the result is the error `InvalidSuccessContent` without reading the content. |
+| `Content-Length` | A length of zero on a successful response of `ToResultFromJsonAsync<T>()`: there is no value, and the result is the error `InvalidSuccessContent` without reading the content. |
 
 ## Not read
 * **Any other header of the response,** unless an entry of `MapleResultHttpClientOptions.MetadataFromHeaders` names it (e.g., a request identifier in `X-Request-ID`), or the application reads it in `ConfigureError`, with `context.Response.Headers`.

@@ -23,7 +23,7 @@ namespace Maple.Results.Extensions.HttpClient;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Pass an instance to a <c>ToResultAsync</c> method of <see cref="HttpResponseMessageExtensions" />, or set it on the request under
+///         Pass an instance to a method of <see cref="HttpResponseMessageExtensions" />, or set it on the request under
 ///         <see cref="RequestOptionsKey" />, so that every response of that request uses it. A call without either uses
 ///         <see cref="Default" />. For a client of <see cref="IHttpClientFactory" />, <c>AddMapleResult</c> of
 ///         <see cref="Microsoft.Extensions.DependencyInjection.MapleResultHttpClientBuilderExtensions" /> sets the options on every request
@@ -67,10 +67,10 @@ public sealed class MapleResultHttpClientOptions
     /// <value>The function, or <see langword="null" /> (the default) for none.</value>
     /// <remarks>
     ///     It runs last: after the body was mapped and after the entries of <see cref="HttpErrorMetadataKeys" />, of the retry hint and
-    ///     of <see cref="MetadataFromHeaders" /> were added, so what it sets is kept. It runs for every error that a
-    ///     <c>ToResultAsync</c> method returns, also for the errors of <see cref="HttpClientErrors" />. An exception that it throws is
-    ///     not caught. It may run on a thread-pool thread, without the <see cref="System.Threading.SynchronizationContext" /> of the
-    ///     caller (see <see cref="HttpResponseMessageExtensions" />).
+    ///     of <see cref="MetadataFromHeaders" /> were added, so what it sets is kept. It runs for every error that a method returns for a
+    ///     response, also for the errors of <see cref="HttpClientErrors" />. An exception that it throws is not caught. It may run on a
+    ///     thread-pool thread, without the <see cref="System.Threading.SynchronizationContext" /> of the caller (see
+    ///     <see cref="HttpResponseMessageExtensions" />).
     /// </remarks>
     /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
     public Action<HttpErrorContext, ErrorBuilder>? ConfigureError
@@ -192,7 +192,7 @@ public sealed class MapleResultHttpClientOptions
     ///         the function then gets the <c>status</c> member of the body, when it is an error code (400 to 599).
     ///     </para>
     ///     <para>
-    ///         A value that is not a defined <see cref="ErrorCategory" /> makes the <c>ToResultAsync</c> method throw an
+    ///         A value that is not a defined <see cref="ErrorCategory" /> makes the method that maps the response throw an
     ///         <see cref="InvalidOperationException" />, and an exception that the function throws is not caught. It may run on a
     ///         thread-pool thread, without the <see cref="System.Threading.SynchronizationContext" /> of the caller (see
     ///         <see cref="HttpResponseMessageExtensions" />).
@@ -219,13 +219,14 @@ public sealed class MapleResultHttpClientOptions
     /// </value>
     /// <remarks>
     ///     <para>
-    ///         A server that sends problem details states that the body is a problem, whatever the status code says. Every
-    ///         <c>ToResultAsync</c> method maps such a response as an error response, with the <c>mapError</c> function of the caller when
-    ///         there is one. Set it to <see langword="false" /> to let the status code alone decide: a <c>200</c> with problem details is
-    ///         then a success, and <c>ToResultAsync&lt;T&gt;</c> reads its body as the value, which usually gives an empty value or
-    ///         <see cref="HttpClientErrors.InvalidSuccessContent" />. Only the media type decides, exactly <c>application/problem+json</c> (its case and its parameters
-    ///         ignored): never <c>application/json</c> or another <c>+json</c> type, which are those of a normal success, and never the
-    ///         members of the body. The body is read up to <see cref="MaxErrorContentSize" />.
+    ///         A server that sends problem details states that the body is a problem, whatever the status code says. Every method of
+    ///         <see cref="HttpResponseMessageExtensions" /> maps such a response as an error response, with the <c>mapError</c> function of
+    ///         the caller when there is one. Set it to <see langword="false" /> to let the status code alone decide: a <c>200</c> with
+    ///         problem details is then a success, and <c>ToResultFromJsonAsync&lt;T&gt;</c> reads its body as the value, which usually
+    ///         gives an empty value or <see cref="HttpClientErrors.InvalidSuccessContent" />. Only the media type decides, exactly
+    ///         <c>application/problem+json</c> (its case and its parameters ignored): never <c>application/json</c> or another <c>+json</c>
+    ///         type, which are those of a normal success, and never the members of the body. The body is read up to
+    ///         <see cref="MaxErrorContentSize" />.
     ///     </para>
     ///     <para>
     ///         The <c>status</c> member of the body plays the part of the status code of an error response, when it is an error code (400
@@ -395,8 +396,8 @@ public sealed class MapleResultHttpClientOptions
     ///     responses of that request.
     /// </summary>
     /// <remarks>
-    ///     A <c>ToResultAsync</c> method uses its <c>options</c> argument; without one, the instance of the request of the response;
-    ///     without that, <see cref="Default" />. <c>AddMapleResult</c> of
+    ///     A method of <see cref="HttpResponseMessageExtensions" /> uses its <c>options</c> argument; without one, the instance of the
+    ///     request of the response; without that, <see cref="Default" />. <c>AddMapleResult</c> of
     ///     <see cref="Microsoft.Extensions.DependencyInjection.MapleResultHttpClientBuilderExtensions" /> sets it on every request of a
     ///     client that has none yet.
     /// </remarks>
@@ -436,8 +437,8 @@ public sealed class MapleResultHttpClientOptions
     ///     </para>
     ///     <para>
     ///         The handler of <c>AddMapleResult</c> (see <see cref="Microsoft.Extensions.DependencyInjection.MapleResultHttpClientBuilderExtensions" />)
-    ///         reads the clock when the response arrives. Without it, a <c>ToResultAsync</c> method reads the clock once, before the content
-    ///         is read, so the time of reading the body is not added to the wait.
+    ///         reads the clock when the response arrives. Without it, the method that maps the response reads the clock once, before the
+    ///         content is read, so the time of reading the body is not added to the wait.
     ///     </para>
     /// </remarks>
     /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
@@ -500,8 +501,8 @@ public sealed class MapleResultHttpClientOptions
     /// </summary>
     /// <remarks>
     ///     The <see cref="JsonSerializerOptions" />, the <see cref="MetadataFromBody" />, the <see cref="MetadataFromHeaders" /> and the
-    ///     <see cref="RetryAfterStatusCodes" /> become read-only too. A <c>ToResultAsync</c>
-    ///     method calls this for the options that it uses.
+    ///     <see cref="RetryAfterStatusCodes" /> become read-only too. A method of <see cref="HttpResponseMessageExtensions" /> calls this
+    ///     for the options that it uses.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
     ///     If the <see cref="JsonSerializerOptions" /> have no <see cref="System.Text.Json.JsonSerializerOptions.TypeInfoResolver" /> and

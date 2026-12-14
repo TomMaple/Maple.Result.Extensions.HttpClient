@@ -17,7 +17,7 @@ using System.Net;
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
 
 /// <summary>
-/// ToResultOrDefaultAsync: a response without a value is a success with the default value of T (#53).
+/// ToResultFromJsonOrDefaultAsync: a response without a value is a success with the default value of T (#53).
 /// </summary>
 public class HttpResponseMessageExtensionsOrDefaultUnitTests
 {
@@ -32,56 +32,60 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     #region a value
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_JsonValue_ReturnsTheValue()
+    public async Task ToResultFromJsonOrDefaultAsync_JsonValue_ReturnsTheValue()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, OrderJson);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldBe(new Order(42, "Ada"));
     }
 
+    // JSON is read under any media type, also as text (#118).
     [Fact]
-    public async Task ToResultOrDefaultAsync_TextBodyOfAString_ReturnsTheRawText()
+    public async Task ToResultFromJsonOrDefaultAsync_JsonStringAsText_ReturnsTheString()
     {
         // Arrange
-        using var response = ResponseFactory.Create(HttpStatusCode.OK, "Shipped", "text/plain");
+        using var response = ResponseFactory.Create(HttpStatusCode.OK, "\"Shipped\"", "text/plain");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<string>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<string>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldBe("Shipped");
     }
 
-    // Text is a value as it is: only an empty text is none.
-    [Fact]
-    public async Task ToResultOrDefaultAsync_WhiteSpaceTextOfAString_ReturnsTheWhiteSpace()
+    // A string is a JSON string (#118): text that is not JSON, white space too, is not a value; only content without bytes is none.
+    [Theory]
+    [InlineData("Shipped")]
+    [InlineData(" ")]
+    public async Task ToResultFromJsonOrDefaultAsync_TextThatIsNotJsonForAString_ReturnsInvalidSuccessContent(string body)
     {
         // Arrange
-        using var response = ResponseFactory.Create(HttpStatusCode.OK, " ", "text/plain");
+        using var response = ResponseFactory.Create(HttpStatusCode.OK, body, "text/plain");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<string>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<string>(cancellationToken: CancellationToken);
 
         // Assert
-        result.IsSuccess.ShouldBeTrue();
-        result.Value.ShouldBe(" ");
+        result.IsError.ShouldBeTrue();
+        result.Error.ShouldNotBeNull();
+        result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_ValueOfANullableValueType_ReturnsTheValue()
+    public async Task ToResultFromJsonOrDefaultAsync_ValueOfANullableValueType_ReturnsTheValue()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, "7");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<int?>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<int?>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -97,13 +101,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     [InlineData(HttpStatusCode.Created)]
     [InlineData(HttpStatusCode.NoContent)]
     [InlineData(HttpStatusCode.ResetContent)]
-    public async Task ToResultOrDefaultAsync_NoContent_ReturnsSuccessWithNull(HttpStatusCode statusCode)
+    public async Task ToResultFromJsonOrDefaultAsync_NoContent_ReturnsSuccessWithNull(HttpStatusCode statusCode)
     {
         // Arrange
         using var response = ResponseFactory.Create(statusCode);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -114,14 +118,14 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     [Theory]
     [InlineData(HttpStatusCode.NoContent)]
     [InlineData(HttpStatusCode.ResetContent)]
-    public async Task ToResultOrDefaultAsync_NoContentStatusWithABody_DoesNotReadTheBody(HttpStatusCode statusCode)
+    public async Task ToResultFromJsonOrDefaultAsync_NoContentStatusWithABody_DoesNotReadTheBody(HttpStatusCode statusCode)
     {
         // Arrange
         using var content = new ThrowingHttpContent(new IOException("The connection was reset."));
         using var response = ResponseFactory.Create(statusCode, content);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -130,14 +134,14 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
 
     // The body of a chunked response: that it is empty is known only after it is read.
     [Fact]
-    public async Task ToResultOrDefaultAsync_EmptyBodyOfUnknownLength_ReturnsSuccessWithNull()
+    public async Task ToResultFromJsonOrDefaultAsync_EmptyBodyOfUnknownLength_ReturnsSuccessWithNull()
     {
         // Arrange
         using var content = new UnknownLengthHttpContent([], "application/json");
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -147,13 +151,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     [Theory]
     [InlineData("null")]
     [InlineData(" null ")]
-    public async Task ToResultOrDefaultAsync_JsonNull_ReturnsSuccessWithNull(string json)
+    public async Task ToResultFromJsonOrDefaultAsync_JsonNull_ReturnsSuccessWithNull(string json)
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, json);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -161,13 +165,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_EmptyTextOfAString_ReturnsSuccessWithNull()
+    public async Task ToResultFromJsonOrDefaultAsync_EmptyTextOfAString_ReturnsSuccessWithNull()
     {
         // Arrange
         using var response = ResponseFactory.Create(HttpStatusCode.OK, "", "text/plain");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<string>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<string>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -175,14 +179,14 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_EmptyTextOfUnknownLengthOfAString_ReturnsSuccessWithNull()
+    public async Task ToResultFromJsonOrDefaultAsync_EmptyTextOfUnknownLengthOfAString_ReturnsSuccessWithNull()
     {
         // Arrange
         using var content = new UnknownLengthHttpContent([], "text/plain");
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<string>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<string>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -195,13 +199,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
 
     // As with FirstOrDefault of LINQ, an absent int is 0, the same as a body of 0. A caller who needs to tell them apart reads an int?.
     [Fact]
-    public async Task ToResultOrDefaultAsync_NoContentForAValueType_ReturnsSuccessWithTheDefaultValue()
+    public async Task ToResultFromJsonOrDefaultAsync_NoContentForAValueType_ReturnsSuccessWithTheDefaultValue()
     {
         // Arrange
         using var response = ResponseFactory.Create(HttpStatusCode.NoContent);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<int>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<int>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -209,13 +213,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_NoContentForANullableValueType_ReturnsSuccessWithNull()
+    public async Task ToResultFromJsonOrDefaultAsync_NoContentForANullableValueType_ReturnsSuccessWithNull()
     {
         // Arrange
         using var response = ResponseFactory.Create(HttpStatusCode.NoContent);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<int?>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<int?>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -223,13 +227,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_JsonNullForANullableValueType_ReturnsSuccessWithNull()
+    public async Task ToResultFromJsonOrDefaultAsync_JsonNullForANullableValueType_ReturnsSuccessWithNull()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, "null");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<int?>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<int?>(cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -238,13 +242,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
 
     // The serializer rejects null for an int before there is a value: the body is not an int.
     [Fact]
-    public async Task ToResultOrDefaultAsync_JsonNullForAValueType_ReturnsInvalidSuccessContent()
+    public async Task ToResultFromJsonOrDefaultAsync_JsonNullForAValueType_ReturnsInvalidSuccessContent()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, "null");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<int>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<int>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -261,13 +265,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     [InlineData("\r\n")]
     [InlineData("""{"id":""")]
     [InlineData("<html></html>")]
-    public async Task ToResultOrDefaultAsync_BodyThatIsNotJson_ReturnsInvalidSuccessContent(string body)
+    public async Task ToResultFromJsonOrDefaultAsync_BodyThatIsNotJson_ReturnsInvalidSuccessContent(string body)
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, body);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -278,14 +282,14 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_ContentThatCannotBeRead_ReturnsUnreadableContent()
+    public async Task ToResultFromJsonOrDefaultAsync_ContentThatCannotBeRead_ReturnsUnreadableContent()
     {
         // Arrange
         using var content = new ThrowingHttpContent(new IOException("The connection was reset."));
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -301,13 +305,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     [InlineData(HttpStatusCode.NotFound, ErrorCategory.NotFound)]
     [InlineData(HttpStatusCode.Gone, ErrorCategory.NotFound)]
     [InlineData(HttpStatusCode.ServiceUnavailable, ErrorCategory.Unavailable)]
-    public async Task ToResultOrDefaultAsync_ErrorStatusWithoutContent_ReturnsTheErrorOfTheStatusCode(HttpStatusCode statusCode, ErrorCategory category)
+    public async Task ToResultFromJsonOrDefaultAsync_ErrorStatusWithoutContent_ReturnsTheErrorOfTheStatusCode(HttpStatusCode statusCode, ErrorCategory category)
     {
         // Arrange
         using var response = ResponseFactory.Create(statusCode);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -316,13 +320,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_ProblemDetails_ReturnsTheErrorOfTheBody()
+    public async Task ToResultFromJsonOrDefaultAsync_ProblemDetails_ReturnsTheErrorOfTheBody()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, """{"title":"Out of stock","detail":"Only 2 left."}""");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -331,15 +335,15 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
         result.Error.Detail.ShouldBe("Only 2 left.");
     }
 
-    // As for ToResultAsync<T> (#56): the media type says that the body is a problem.
+    // As for ToResultFromJsonAsync<T> (#56): the media type says that the body is a problem.
     [Fact]
-    public async Task ToResultOrDefaultAsync_ProblemDetailsOfASuccess_ReturnsTheErrorOfTheBody()
+    public async Task ToResultFromJsonOrDefaultAsync_ProblemDetailsOfASuccess_ReturnsTheErrorOfTheBody()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"title":"Out of stock","status":409}""");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -348,14 +352,14 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_ProblemDetailsOfASuccessWithTheOptionOff_ReturnsTheValueOfTheBody()
+    public async Task ToResultFromJsonOrDefaultAsync_ProblemDetailsOfASuccessWithTheOptionOff_ReturnsTheValueOfTheBody()
     {
         // Arrange
         var options = new MapleResultHttpClientOptions { MapSuccessProblemDetailsAsError = false };
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, "null");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(options, CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(options, CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -364,14 +368,14 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
 
     // The recipe of the guides (Mapping Responses, An absent value): the 404 of one endpoint, told by its problem type, is none.
     [Fact]
-    public async Task ToResultOrDefaultAsync_NotFoundOfTheEndpointAndElse_ReturnsSuccessWithNull()
+    public async Task ToResultFromJsonOrDefaultAsync_NotFoundOfTheEndpointAndElse_ReturnsSuccessWithNull()
     {
         // Arrange
         var orderNotFound = ErrorUri.Locator("https://api.example.com/problems/order-not-found");
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.NotFound, """{"type":"https://api.example.com/problems/order-not-found","title":"No order"}""");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
         var order = result.Else(error => error.TypeUri == orderNotFound
             ? Result<Order?>.FromValue(null)
             : result);
@@ -382,14 +386,14 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_NotFoundOfAProxyAndElse_StaysAnError()
+    public async Task ToResultFromJsonOrDefaultAsync_NotFoundOfAProxyAndElse_StaysAnError()
     {
         // Arrange
         var orderNotFound = ErrorUri.Locator("https://api.example.com/problems/order-not-found");
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound, "<html><body>Not Found</body></html>", "text/html");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
         var order = result.Else(error => error.TypeUri == orderNotFound
             ? Result<Order?>.FromValue(null)
             : result);
@@ -404,13 +408,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     #region a function that maps the error
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_ErrorResponseAndAFunctionThatChangesTheBuilder_ReturnsTheChangedError()
+    public async Task ToResultFromJsonOrDefaultAsync_ErrorResponseAndAFunctionThatChangesTheBuilder_ReturnsTheChangedError()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, """{"code":"E42","message":"Not here."}""");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -419,13 +423,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_ErrorResponseAndAFunctionThatReturnsTheError_ReturnsTheErrorWithTheStatusCode()
+    public async Task ToResultFromJsonOrDefaultAsync_ErrorResponseAndAFunctionThatReturnsTheError_ReturnsTheErrorWithTheStatusCode()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.Conflict, """{"code":"E42","message":"Taken."}""");
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -435,14 +439,14 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_NoContentAndAFunctionThatChangesTheBuilder_ReturnsSuccessWithNullWithoutCallingTheFunction()
+    public async Task ToResultFromJsonOrDefaultAsync_NoContentAndAFunctionThatChangesTheBuilder_ReturnsSuccessWithNullWithoutCallingTheFunction()
     {
         // Arrange
         var isCalled = false;
         using var response = ResponseFactory.Create(HttpStatusCode.NoContent);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order, ApiError>((_, _, _) => isCalled = true, cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order, ApiError>((_, _, _) => isCalled = true, cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -451,13 +455,13 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     }
 
     [Fact]
-    public async Task ToResultOrDefaultAsync_NoContentAndAFunctionThatReturnsTheError_ReturnsSuccessWithNull()
+    public async Task ToResultFromJsonOrDefaultAsync_NoContentAndAFunctionThatReturnsTheError_ReturnsSuccessWithNull()
     {
         // Arrange
         using var response = ResponseFactory.Create(HttpStatusCode.NoContent);
 
         // Act
-        var result = await response.ToResultOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -471,14 +475,14 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
     public static TheoryData<string, Func<HttpResponseMessage, Task>> Overloads
         => new()
         {
-            { "ToResultOrDefaultAsync<T>()", response => response.ToResultOrDefaultAsync<Order>(cancellationToken: CancellationToken) },
-            { "ToResultOrDefaultAsync<T, TError>(Action)", response => response.ToResultOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken) },
-            { "ToResultOrDefaultAsync<T, TError>(Func)", response => response.ToResultOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken) },
+            { "ToResultFromJsonOrDefaultAsync<T>()", response => response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken) },
+            { "ToResultFromJsonOrDefaultAsync<T, TError>(Action)", response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken) },
+            { "ToResultFromJsonOrDefaultAsync<T, TError>(Func)", response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken) },
         };
 
     [Theory]
     [MemberData(nameof(Overloads))]
-    public void ToResultOrDefaultAsync_NullResponse_ThrowsArgumentNullException(string overload, Func<HttpResponseMessage, Task> toResultOrDefaultAsync)
+    public void ToResultFromJsonOrDefaultAsync_NullResponse_ThrowsArgumentNullException(string overload, Func<HttpResponseMessage, Task> toResultOrDefaultAsync)
     {
         // Act
         var exception = Record.Exception(() => { _ = toResultOrDefaultAsync(null!); });
@@ -492,18 +496,18 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
         => new()
         {
             {
-                "ToResultOrDefaultAsync<T, TError>(Action)",
-                response => response.ToResultOrDefaultAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!, cancellationToken: CancellationToken)
+                "ToResultFromJsonOrDefaultAsync<T, TError>(Action)",
+                response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!, cancellationToken: CancellationToken)
             },
             {
-                "ToResultOrDefaultAsync<T, TError>(Func)",
-                response => response.ToResultOrDefaultAsync<Order, ApiError>((Func<ApiError?, HttpErrorContext, Error>)null!, cancellationToken: CancellationToken)
+                "ToResultFromJsonOrDefaultAsync<T, TError>(Func)",
+                response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Func<ApiError?, HttpErrorContext, Error>)null!, cancellationToken: CancellationToken)
             },
         };
 
     [Theory]
     [MemberData(nameof(OverloadsWithoutAFunction))]
-    public void ToResultOrDefaultAsync_NullMapError_ThrowsArgumentNullException(string overload, Func<HttpResponseMessage, Task> toResultOrDefaultAsync)
+    public void ToResultFromJsonOrDefaultAsync_NullMapError_ThrowsArgumentNullException(string overload, Func<HttpResponseMessage, Task> toResultOrDefaultAsync)
     {
         // Arrange
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);

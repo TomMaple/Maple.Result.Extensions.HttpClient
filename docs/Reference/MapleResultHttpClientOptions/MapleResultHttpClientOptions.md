@@ -13,7 +13,7 @@ public sealed class MapleResultHttpClientOptions
 Inheritance [Object](https://learn.microsoft.com/dotnet/api/system.object) → MapleResultHttpClientOptions
 
 ## Remarks
-Pass an instance to a `ToResultAsync` method of [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md), or set it on the request under [RequestOptionsKey](MapleResultHttpClientOptions_RequestOptionsKey.md), so that every response of that request uses it. A call without either uses [Default](MapleResultHttpClientOptions_Default.md). For a client of `IHttpClientFactory`, `AddMapleResult` of [MapleResultHttpClientBuilderExtensions](../MapleResultHttpClientBuilderExtensions/MapleResultHttpClientBuilderExtensions.md) sets the options on every request of the client.
+Pass an instance to a method of [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md), or set it on the request under [RequestOptionsKey](MapleResultHttpClientOptions_RequestOptionsKey.md), so that every response of that request uses it. A call without either uses [Default](MapleResultHttpClientOptions_Default.md). For a client of `IHttpClientFactory`, `AddMapleResult` of [MapleResultHttpClientBuilderExtensions](../MapleResultHttpClientBuilderExtensions/MapleResultHttpClientBuilderExtensions.md) sets the options on every request of the client.
 
 An instance is created with its parameterless constructor and the default settings. It can be changed until it is first used or [MakeReadOnly()](MapleResultHttpClientOptions_MakeReadOnly.md) is called; after that, the setters throw an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception), as those of [JsonSerializerOptions](https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions) do. A read-only instance is safe to share between threads and requests. There is no global setting: create an instance once (e.g., in a static field) and reuse it.
 
@@ -49,7 +49,7 @@ private static readonly MapleResultHttpClientOptions Options = new()
     ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase
 };
 
-var result = await response.ToResultAsync<Order>(Options, cancellationToken);
+var result = await response.ToResultFromJsonAsync<Order>(Options, cancellationToken);
 ```
 
 ## See Also

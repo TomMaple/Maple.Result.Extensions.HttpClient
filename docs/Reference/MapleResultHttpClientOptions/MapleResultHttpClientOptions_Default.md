@@ -16,7 +16,7 @@ public static MapleResultHttpClientOptions Default { get; }
 The instance; its setters throw an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception).
 
 ## Remarks
-A `ToResultAsync` method uses it when it has no `options` argument and the request of the response has no options under [RequestOptionsKey](MapleResultHttpClientOptions_RequestOptionsKey.md). Its [JsonSerializerOptions](MapleResultHttpClientOptions_JsonSerializerOptions.md) are [JsonSerializerOptions.Web](https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions.web), which a trimmed or Native AOT application cannot use for its own types: set options with a source-generated resolver there.
+A method that maps a response uses it when it has no `options` argument and the request of the response has no options under [RequestOptionsKey](MapleResultHttpClientOptions_RequestOptionsKey.md). Its [JsonSerializerOptions](MapleResultHttpClientOptions_JsonSerializerOptions.md) are [JsonSerializerOptions.Web](https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions.web), which a trimmed or Native AOT application cannot use for its own types: set options with a source-generated resolver there.
 
 To change a setting, create a new instance.
 

@@ -40,7 +40,7 @@ var options = new MapleResultHttpClientOptions();
 options.MetadataFromHeaders.Add("requestId", "X-Request-ID", "Request-Id");
 options.MetadataFromHeaders.Add("correlationId", "X-Correlation-ID", "Correlation-ID");
 
-var result = await response.ToResultAsync<Order>(options, cancellationToken);
+var result = await response.ToResultFromJsonAsync<Order>(options, cancellationToken);
 if (result.TryGetError(out var error)
     && error.TryGetMetadata<string>("requestId", out var requestId))
 {

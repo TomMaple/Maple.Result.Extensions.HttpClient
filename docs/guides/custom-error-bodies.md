@@ -33,7 +33,7 @@ The function gets the body, the [context](#httperrorcontext) of the response, an
 using Maple.Results;
 using Maple.Results.Extensions.HttpClient;
 
-var result = await response.ToResultAsync<Order, ApiError>(
+var result = await response.ToResultFromJsonAsync<Order, ApiError>(
     (body, context, builder) =>
     {
         if (body is null)
@@ -54,7 +54,7 @@ The other style returns the whole error. The function gets the body and the cont
 ```csharp
 private static readonly ErrorUri OrderLocked = ErrorUri.Tag("tag:example.com,2026:errors:shop/orders/locked");
 
-var result = await response.ToResultAsync<Order, ApiError>(
+var result = await response.ToResultFromJsonAsync<Order, ApiError>(
     (body, context) => body?.Code == "order.locked"
         ? Error.Conflict(OrderLocked, "The order is locked.", Truncate(body.Message))
         : ErrorBuilder.Failure(ErrorUri.None, context.DefaultTitle)
@@ -141,12 +141,12 @@ After the function, every error gets the entries about the response, which repla
 An exception that the function throws is not caught: it is a bug of the function, not a failure of the response.
 
 ## Threads and the synchronization context
-`ToResultAsync` reads the content with `ConfigureAwait(false)`, as a library should, so a `mapError` function, `MapleResultHttpClientOptions.MapStatus` and `MapleResultHttpClientOptions.ConfigureError` may run on a thread-pool thread, without the `SynchronizationContext` of the caller. This holds in an application with a user interface too: WPF, Windows Forms, .NET MAUI or Blazor Server.
+The methods read the content with `ConfigureAwait(false)`, as a library should, so a `mapError` function, `MapleResultHttpClientOptions.MapStatus` and `MapleResultHttpClientOptions.ConfigureError` may run on a thread-pool thread, without the `SynchronizationContext` of the caller. This holds in an application with a user interface too: WPF, Windows Forms, .NET MAUI or Blazor Server.
 
 These functions only build the error. Do not access the elements of a user interface or other state bound to the context in them; read what they need from their arguments, and update the user interface after the `await`:
 
 ```csharp
-var result = await response.ToResultAsync<Order, ApiError>(MapError);
+var result = await response.ToResultFromJsonAsync<Order, ApiError>(MapError);
 
 // Back on the context of the caller (e.g., the UI thread):
 statusLabel.Text = result.TryGetError(out var error)

@@ -24,9 +24,9 @@ namespace Microsoft.Extensions.DependencyInjection;
 /// <remarks>
 ///     <para>
 ///         A message handler of the client stores the options on each request under <see cref="MapleResultHttpClientOptions.RequestOptionsKey" />, so
-///         a <c>ToResultAsync</c> method of <see cref="HttpResponseMessageExtensions" /> needs no <c>options</c> argument for a response of
-///         the client. A request that already has options under that key keeps them, so a caller can change the options of one request.
-///         An <c>options</c> argument of <c>ToResultAsync</c> wins over both.
+///         a method of <see cref="HttpResponseMessageExtensions" /> needs no <c>options</c> argument for a response of the client. A
+///         request that already has options under that key keeps them, so a caller can change the options of one request. An <c>options</c>
+///         argument of the method wins over both.
 ///     </para>
 ///     <para>
 ///         The options of a registration are created once (for each service provider), when the first client is created, and are made
@@ -61,7 +61,8 @@ public static class MapleResultHttpClientBuilderExtensions
         ///     <para>
         ///         Without this method, a response of the client is mapped with the same options; the method states the choice where the
         ///         client is registered. Its handler also notes when the response arrives, with the <see cref="TimeProvider" /> of the
-        ///         service provider, so a delay of the retry hint counts from then rather than from the call of <c>ToResultAsync</c>.
+        ///         service provider, so a delay of the retry hint counts from then rather than from the call of the method that maps the
+        ///         response.
         ///     </para>
         ///     <para>
         ///         The last call for a client wins, also over a call in <c>ConfigureHttpClientDefaults</c>: its handler replaces the one of

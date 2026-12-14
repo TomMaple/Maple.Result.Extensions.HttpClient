@@ -500,8 +500,8 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
     }
 
     [Fact]
@@ -516,8 +516,8 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(2L);
+        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(1.5m);
     }
 
     [Theory]
@@ -605,8 +605,8 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
     }
 
     #endregion

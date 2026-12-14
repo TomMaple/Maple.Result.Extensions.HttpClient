@@ -14,6 +14,7 @@ using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.Resilience.Abstractions;
 using Maple.Results.Http;
+using System.Globalization;
 using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
@@ -76,8 +77,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
         error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
         retryAt.ShouldBe(RetryAt);
     }
@@ -93,8 +94,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(0L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(0m);
         error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
         retryAt.ShouldBe("2026-10-21T07:26:00+00:00");
     }
@@ -174,17 +175,18 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
     #region a delay in milliseconds
 
-    // retry-after-ms and x-ms-retry-after-ms (Azure.Core, the SDKs of OpenAI and Anthropic): a delay in milliseconds. The format of the hint
-    // holds whole seconds, so a fraction is rounded up, also in the date: the hint is never earlier than asked.
+    // retry-after-ms and x-ms-retry-after-ms (Azure.Core, the SDKs of OpenAI and Anthropic): a delay in milliseconds. The hint keeps the
+    // fraction of a second, also in the date; only a part of a tick (100 ns) is rounded up, so the hint is never earlier than asked.
     [Theory]
-    [InlineData(RetryAfterMsHeader, "120000", 120L, RetryAt)]
-    [InlineData(XMsRetryAfterMsHeader, "120000", 120L, RetryAt)]
-    [InlineData(RetryAfterMsHeader, "1500", 2L, "2026-10-21T07:26:02+00:00")]
-    [InlineData(RetryAfterMsHeader, "1500.5", 2L, "2026-10-21T07:26:02+00:00")]
-    [InlineData(RetryAfterMsHeader, "0.5", 1L, "2026-10-21T07:26:01+00:00")]
-    [InlineData(RetryAfterMsHeader, "0", 0L, "2026-10-21T07:26:00+00:00")]
-    [InlineData(RetryAfterMsHeader, " 1000 ", 1L, "2026-10-21T07:26:01+00:00")]
-    public async Task ToResultAsync_DelayInMilliseconds_StoresTheDelayInWholeSecondsAndWhenTheWaitEnds(string headerName, string value, long expectedSeconds,
+    [InlineData(RetryAfterMsHeader, "120000", "120", RetryAt)]
+    [InlineData(XMsRetryAfterMsHeader, "120000", "120", RetryAt)]
+    [InlineData(RetryAfterMsHeader, "1500", "1.5", "2026-10-21T07:26:01.5+00:00")]
+    [InlineData(RetryAfterMsHeader, "1500.5", "1.5005", "2026-10-21T07:26:01.5005+00:00")]
+    [InlineData(RetryAfterMsHeader, "0.5", "0.0005", "2026-10-21T07:26:00.0005+00:00")]
+    [InlineData(RetryAfterMsHeader, "0.00001", "0.0000001", "2026-10-21T07:26:00.0000001+00:00")]
+    [InlineData(RetryAfterMsHeader, "0", "0", "2026-10-21T07:26:00+00:00")]
+    [InlineData(RetryAfterMsHeader, " 1000 ", "1", "2026-10-21T07:26:01+00:00")]
+    public async Task ToResultAsync_DelayInMilliseconds_StoresTheDelayAndWhenTheWaitEnds(string headerName, string value, string expectedSeconds,
         string expectedRetryAt)
     {
         // Arrange
@@ -195,8 +197,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(expectedSeconds);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(decimal.Parse(expectedSeconds, CultureInfo.InvariantCulture));
         error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
         retryAt.ShouldBe(expectedRetryAt);
         timeProvider.ReadCount.ShouldBe(1);
@@ -219,8 +221,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
     }
 
     [Theory]
@@ -254,8 +256,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
     }
 
     [Fact]
@@ -305,8 +307,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
         error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
         retryAt.ShouldBe(RetryAt);
     }
@@ -325,8 +327,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
     }
 
     [Fact]
@@ -345,8 +347,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         isRead.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
         retryAfter.Kind.ShouldBe(RetryAfterKind.Delay);
-        retryAfter.Delay.ShouldBe(TimeSpan.FromSeconds(2));
-        retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.FromSeconds(1));
+        retryAfter.Delay.ShouldBe(TimeSpan.FromMilliseconds(1500));
+        retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.FromMilliseconds(500));
         error.IsRetryable().ShouldBeTrue();
     }
 
@@ -366,8 +368,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(2L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(1.5m);
     }
 
     [Theory]
@@ -384,10 +386,10 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(2L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(1.5m);
         error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe("2026-10-21T07:26:02+00:00");
+        retryAt.ShouldBe("2026-10-21T07:26:01.5+00:00");
     }
 
     // A value that gives no hint passes on to the next header; Azure.Core would skip x-ms-retry-after-ms here.
@@ -403,8 +405,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(2L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(1.5m);
     }
 
     [Theory]
@@ -419,8 +421,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
     }
 
     [Theory]
@@ -452,8 +454,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
     }
 
     #endregion
@@ -587,8 +589,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
             .ToList();
 
         hintKeys.ShouldBe([ResilienceMetadataKeys.RetryAfterSeconds, ResilienceMetadataKeys.RetryAfterDate], ignoreOrder: true);
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
         error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
         retryAt.ShouldBe(RetryAt);
     }
@@ -642,8 +644,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
     }
 
     [Fact]
@@ -658,8 +660,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
     }
 
     // ConfigureError runs last, so the caller can still change the hint.
@@ -679,8 +681,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(5L);
+        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(5m);
         result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
     }
 
@@ -703,8 +705,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
         error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
         retryAt.ShouldBe(RetryAt);
     }
@@ -724,8 +726,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120L);
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
         error.IsRetryable().ShouldBeTrue();
     }
 

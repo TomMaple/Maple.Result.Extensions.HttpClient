@@ -211,8 +211,8 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<long>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120);
+        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
         result.Error.TryGetMetadata<string>("requestId", out var requestId).ShouldBeTrue();
         requestId.ShouldBe("req-1");
     }

@@ -49,7 +49,7 @@ internal static class Scenarios
             new Scenario("Reads the options of a client of IHttpClientFactory (AddMapleResult)", ReadClientOptionsAsync),
             new Scenario("Stores a Retry-After delay as the retry hint that TryGetRetryAfter reads", ReadRetryAfterDelayAsync),
             new Scenario("Stores a Retry-After date as the retry hint that TryGetRetryAfter reads", ReadRetryAfterDateAsync),
-            new Scenario("Stores a retry-after-ms delay, rounded up to whole seconds, as the retry hint", ReadRetryAfterMsAsync),
+            new Scenario("Stores a retry-after-ms delay, with its fraction of a second, as the retry hint", ReadRetryAfterMsAsync),
             new Scenario("Stores a header that the options name in the metadata of the error", ReadHeaderMetadataAsync),
             new Scenario("Returns InvalidSuccessContent for a body that is not a T", ReadInvalidSuccessValueAsync),
             new Scenario("Returns UnreadableContent when the content cannot be read", ReadUnreadableContentAsync),
@@ -198,8 +198,8 @@ internal static class Scenarios
         // Assert
         Expect.True(result.TryGetError(out var error));
         Expect.True(error.TryGetRetryAfter(out var retryAfter));
-        Expect.Equal(TimeSpan.FromSeconds(2), retryAfter.Delay);
-        Expect.True(retryAfter.RetryAt >= before.AddSeconds(2));
+        Expect.Equal(TimeSpan.FromMilliseconds(1500.5), retryAfter.Delay);
+        Expect.True(retryAfter.RetryAt >= before.AddMilliseconds(1500.5));
     }
 
     private static async Task ReadHeaderMetadataAsync()

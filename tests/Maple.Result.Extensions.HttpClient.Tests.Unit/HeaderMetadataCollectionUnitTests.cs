@@ -18,8 +18,12 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 /// </summary>
 public class HeaderMetadataCollectionUnitTests
 {
-    private const string Key = "requestId";
+    #region consts
+
     private const string HeaderName = "X-Request-ID";
+    private const string Key = "requestId";
+
+    #endregion
 
     #region Add
 

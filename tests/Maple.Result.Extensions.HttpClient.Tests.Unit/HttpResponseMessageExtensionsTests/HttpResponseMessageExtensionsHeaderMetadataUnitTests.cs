@@ -20,9 +20,13 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// </summary>
 public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
 {
-    private const string Key = "requestId";
+    #region consts
+
     private const string HeaderName = "X-Request-ID";
+    private const string Key = "requestId";
     private const string Value = "8f4a2c1e-0b7d-4e59-9c3a-5d6f7a8b9c0d";
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

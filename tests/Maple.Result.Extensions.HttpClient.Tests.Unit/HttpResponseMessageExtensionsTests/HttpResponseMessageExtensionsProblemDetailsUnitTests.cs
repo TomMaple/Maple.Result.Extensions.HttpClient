@@ -25,7 +25,11 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// </summary>
 public class HttpResponseMessageExtensionsProblemDetailsUnitTests
 {
+    #region consts
+
     private const string RequestUri = "https://api.example.com/orders/42";
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

@@ -14,8 +14,12 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 
 public class HttpErrorContextUnitTests
 {
+    #region consts
+
     private const string Content = """{"message":"Not here."}""";
     private const string DefaultTitle = "Not Found";
+
+    #endregion
 
     #region constructor
 

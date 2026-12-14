@@ -24,9 +24,12 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// </summary>
 public class HttpResponseMessageExtensionsContentSizeUnitTests
 {
-    private const int DefaultMaxErrorContentSize = 1024 * 1024;
+    #region consts
 
+    private const int DefaultMaxErrorContentSize = 1024 * 1024;
     private const string ProblemDetails = """{"type":"https://example.com/problems/out-of-stock","title":"Out of stock","status":409}""";
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

@@ -24,12 +24,16 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 /// </summary>
 public class MapleResultHttpClientBuilderExtensionsUnitTests
 {
+    #region consts
+
     private const string ClientName = "orders";
     private const string OtherClientName = "invoices";
     private const string RequestUri = "https://api.example.com/orders/42";
     private const string RetryAt = "2026-10-21T07:28:00+00:00";
 
     private static readonly DateTimeOffset ReceivedAt = new(2026, 10, 21, 7, 26, 0, TimeSpan.Zero);
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

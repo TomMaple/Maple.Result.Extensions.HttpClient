@@ -19,6 +19,8 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 /// </summary>
 public class RetryAfterStatusCodeCollectionUnitTests
 {
+    #region consts
+
     private static readonly HttpStatusCode[] DefaultStatusCodes =
     [
         HttpStatusCode.RequestTimeout,
@@ -28,6 +30,8 @@ public class RetryAfterStatusCodeCollectionUnitTests
         HttpStatusCode.ServiceUnavailable,
         HttpStatusCode.GatewayTimeout
     ];
+
+    #endregion
 
     #region constructor
 

@@ -23,7 +23,11 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.F
 /// </remarks>
 internal sealed class AsynchronousHttpContent : HttpContent
 {
+    #region consts
+
     private static readonly TimeSpan Delay = TimeSpan.FromMilliseconds(20);
+
+    #endregion
 
     private readonly byte[] _body;
 

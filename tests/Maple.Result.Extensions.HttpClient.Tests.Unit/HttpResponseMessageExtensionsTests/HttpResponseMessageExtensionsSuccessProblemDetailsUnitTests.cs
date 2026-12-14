@@ -22,6 +22,8 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// </summary>
 public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 {
+    #region consts
+
     private const string FixedTitle = "The response reports a problem.";
 
     private const string Problem = """
@@ -34,6 +36,8 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         """;
 
     private static readonly DateTimeOffset ReceivedAt = new(2026, 10, 21, 7, 26, 0, TimeSpan.Zero);
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

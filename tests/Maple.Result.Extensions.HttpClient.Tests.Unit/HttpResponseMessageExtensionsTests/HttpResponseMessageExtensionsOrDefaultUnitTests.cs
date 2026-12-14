@@ -21,7 +21,11 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// </summary>
 public class HttpResponseMessageExtensionsOrDefaultUnitTests
 {
+    #region consts
+
     private const string OrderJson = """{"id":42,"customer":"Ada"}""";
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

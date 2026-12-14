@@ -25,13 +25,17 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// </summary>
 public class HttpResponseMessageExtensionsRetryAfterUnitTests
 {
-    private const string DelayHeader = "120";
+    #region consts
+
     private const string DateHeader = "Wed, 21 Oct 2026 07:28:00 GMT";
+    private const string DelayHeader = "120";
     private const string RetryAfterMsHeader = "retry-after-ms";
     private const string RetryAt = "2026-10-21T07:28:00+00:00";
     private const string XMsRetryAfterMsHeader = "x-ms-retry-after-ms";
 
     private static readonly DateTimeOffset ReceivedAt = new(2026, 10, 21, 7, 26, 0, TimeSpan.Zero);
+
+    #endregion
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

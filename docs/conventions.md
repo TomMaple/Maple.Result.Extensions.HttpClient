@@ -78,7 +78,8 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	* Formatting: `.editorconfig`; lines up to 160 characters.
 	* Every source file starts with the SPDX license identifier and the copyright header.
 	* A file has a `#region consts` at the top and a `#region helper methods` at the bottom where it needs them; members
-	  are ordered alphabetically within each `#region`.
+	  are ordered alphabetically within each `#region`. Where a `#region consts` exists, it also holds the
+	  `private static readonly` fields, after the block of constants (with or without an empty line between them).
 	* Method names are verbs or start with a verb (e.g., `CreateError`, `GetDefaultCategory`, `TryGetHttpStatusCode`);
 	  nouns are for constants, fields and properties.
 	* Extension members are declared in C# 14 extension blocks, one block per receiver (e.g.,

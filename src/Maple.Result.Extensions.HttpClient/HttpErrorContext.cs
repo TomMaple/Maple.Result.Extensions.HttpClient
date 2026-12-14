@@ -19,8 +19,8 @@ namespace Maple.Results.Extensions.HttpClient;
 ///     What a function that maps or configures an error may need about the response, besides its body read as a type.
 /// </summary>
 /// <remarks>
-///     It is passed to the <c>mapError</c> functions of the <c>ToResultAsync</c> methods of <see cref="HttpResponseMessageExtensions" />
-///     and to <see cref="MapleResultHttpClientOptions.ConfigureError" />.
+///     It is passed to the <c>mapError</c> functions of the methods of <see cref="HttpResponseMessageExtensions" /> and to
+///     <see cref="MapleResultHttpClientOptions.ConfigureError" />.
 /// </remarks>
 public sealed class HttpErrorContext
 {

@@ -14,8 +14,8 @@ using System.Runtime.CompilerServices;
 namespace Maple.Results.Extensions.HttpClient.Handlers;
 
 /// <summary>
-///     The options of the request that an exception passed in the handler of <c>AddMapleResult</c>, so that a <c>ToResultAsync</c> method on
-///     the task of the request finds the options of the client without a response.
+///     The options of the request that an exception passed in the handler of <c>AddMapleResult</c>, so that a method of
+///     <see cref="HttpResponseMessageTaskExtensions" /> on the task of the request finds the options of the client without a response.
 /// </summary>
 /// <remarks>
 ///     An entry lives as long as its exception (<see cref="ConditionalWeakTable{TKey,TValue}" />): the table keeps neither the exception

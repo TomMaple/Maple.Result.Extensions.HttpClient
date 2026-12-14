@@ -29,7 +29,7 @@ namespace Maple.Results.Extensions.HttpClient;
 ///     </para>
 ///     <code>
 ///         var result = await httpClient.GetAsync($"orders/{id}", cancellationToken)
-///             .ToResultAsync&lt;Order&gt;(cancellationToken: cancellationToken);
+///             .ToResultFromJsonAsync&lt;Order&gt;(cancellationToken: cancellationToken);
 ///     </code>
 ///     <para>When the task fails without a response:</para>
 ///     <list type="bullet">
@@ -140,7 +140,7 @@ public static class HttpResponseMessageTaskExtensions
         ///     and a request that failed without a response.
         /// </returns>
         /// <remarks>
-        ///     A response is mapped as by <c>ToResultAsync&lt;T&gt;(options, cancellationToken)</c> of
+        ///     A response is mapped as by <c>ToResultFromJsonAsync&lt;T&gt;(options, cancellationToken)</c> of
         ///     <see cref="HttpResponseMessageExtensions" />, and then disposed. A failure without a response is mapped as
         ///     <see cref="HttpResponseMessageTaskExtensions" /> describes.
         /// </remarks>
@@ -154,7 +154,7 @@ public static class HttpResponseMessageTaskExtensions
         /// <exception cref="OperationCanceledException">
         ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.
         /// </exception>
-        public Task<Result<T>> ToResultAsync<T>(MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
+        public Task<Result<T>> ToResultFromJsonAsync<T>(MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(responseTask);
 
@@ -231,7 +231,7 @@ public static class HttpResponseMessageTaskExtensions
         ///     and a request that failed without a response.
         /// </returns>
         /// <remarks>
-        ///     A response is mapped as by <c>ToResultAsync&lt;T, TError&gt;(mapError, options, cancellationToken)</c> of
+        ///     A response is mapped as by <c>ToResultFromJsonAsync&lt;T, TError&gt;(mapError, options, cancellationToken)</c> of
         ///     <see cref="HttpResponseMessageExtensions" />, and then disposed. A failure without a response is mapped as
         ///     <see cref="HttpResponseMessageTaskExtensions" /> describes, without the function.
         /// </remarks>
@@ -245,7 +245,7 @@ public static class HttpResponseMessageTaskExtensions
         /// <exception cref="OperationCanceledException">
         ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.
         /// </exception>
-        public Task<Result<T>> ToResultAsync<T, TError>(Action<TError?, HttpErrorContext, ErrorBuilder> mapError,
+        public Task<Result<T>> ToResultFromJsonAsync<T, TError>(Action<TError?, HttpErrorContext, ErrorBuilder> mapError,
             MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(responseTask);
@@ -326,7 +326,7 @@ public static class HttpResponseMessageTaskExtensions
         ///     and a request that failed without a response.
         /// </returns>
         /// <remarks>
-        ///     A response is mapped as by <c>ToResultAsync&lt;T, TError&gt;(mapError, options, cancellationToken)</c> of
+        ///     A response is mapped as by <c>ToResultFromJsonAsync&lt;T, TError&gt;(mapError, options, cancellationToken)</c> of
         ///     <see cref="HttpResponseMessageExtensions" />, and then disposed. A failure without a response is mapped as
         ///     <see cref="HttpResponseMessageTaskExtensions" /> describes, without the function.
         /// </remarks>
@@ -340,7 +340,7 @@ public static class HttpResponseMessageTaskExtensions
         /// <exception cref="OperationCanceledException">
         ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.
         /// </exception>
-        public Task<Result<T>> ToResultAsync<T, TError>(Func<TError?, HttpErrorContext, Error> mapError,
+        public Task<Result<T>> ToResultFromJsonAsync<T, TError>(Func<TError?, HttpErrorContext, Error> mapError,
             MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(responseTask);
@@ -377,7 +377,7 @@ public static class HttpResponseMessageTaskExtensions
         ///     response.
         /// </returns>
         /// <remarks>
-        ///     A response is mapped as by <c>ToResultOrDefaultAsync&lt;T&gt;(options, cancellationToken)</c> of
+        ///     A response is mapped as by <c>ToResultFromJsonOrDefaultAsync&lt;T&gt;(options, cancellationToken)</c> of
         ///     <see cref="HttpResponseMessageExtensions" />, and then disposed. A failure without a response is mapped as
         ///     <see cref="HttpResponseMessageTaskExtensions" /> describes.
         /// </remarks>
@@ -391,7 +391,7 @@ public static class HttpResponseMessageTaskExtensions
         /// <exception cref="OperationCanceledException">
         ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.
         /// </exception>
-        public Task<Result<T?>> ToResultOrDefaultAsync<T>(MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
+        public Task<Result<T?>> ToResultFromJsonOrDefaultAsync<T>(MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(responseTask);
 
@@ -424,7 +424,7 @@ public static class HttpResponseMessageTaskExtensions
         ///     response.
         /// </returns>
         /// <remarks>
-        ///     A response is mapped as by <c>ToResultOrDefaultAsync&lt;T, TError&gt;(mapError, options, cancellationToken)</c> of
+        ///     A response is mapped as by <c>ToResultFromJsonOrDefaultAsync&lt;T, TError&gt;(mapError, options, cancellationToken)</c> of
         ///     <see cref="HttpResponseMessageExtensions" />, and then disposed. A failure without a response is mapped as
         ///     <see cref="HttpResponseMessageTaskExtensions" /> describes, without the function.
         /// </remarks>
@@ -438,7 +438,7 @@ public static class HttpResponseMessageTaskExtensions
         /// <exception cref="OperationCanceledException">
         ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.
         /// </exception>
-        public Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(Action<TError?, HttpErrorContext, ErrorBuilder> mapError,
+        public Task<Result<T?>> ToResultFromJsonOrDefaultAsync<T, TError>(Action<TError?, HttpErrorContext, ErrorBuilder> mapError,
             MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(responseTask);
@@ -475,7 +475,7 @@ public static class HttpResponseMessageTaskExtensions
         ///     response.
         /// </returns>
         /// <remarks>
-        ///     A response is mapped as by <c>ToResultOrDefaultAsync&lt;T, TError&gt;(mapError, options, cancellationToken)</c> of
+        ///     A response is mapped as by <c>ToResultFromJsonOrDefaultAsync&lt;T, TError&gt;(mapError, options, cancellationToken)</c> of
         ///     <see cref="HttpResponseMessageExtensions" />, and then disposed. A failure without a response is mapped as
         ///     <see cref="HttpResponseMessageTaskExtensions" /> describes, without the function.
         /// </remarks>
@@ -490,7 +490,7 @@ public static class HttpResponseMessageTaskExtensions
         /// <exception cref="OperationCanceledException">
         ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.
         /// </exception>
-        public Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(Func<TError?, HttpErrorContext, Error> mapError,
+        public Task<Result<T?>> ToResultFromJsonOrDefaultAsync<T, TError>(Func<TError?, HttpErrorContext, Error> mapError,
             MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(responseTask);

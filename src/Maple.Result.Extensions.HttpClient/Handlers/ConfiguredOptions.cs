@@ -25,8 +25,12 @@ namespace Maple.Results.Extensions.HttpClient.Handlers;
 /// </remarks>
 internal sealed class ConfiguredOptions(Action<MapleResultHttpClientOptions> configure)
 {
+    #region consts
+
     // The key of the options of a registration without an earlier one.
     private static readonly object NoEarlierOptions = new();
+
+    #endregion
 
     private readonly Lock _lock = new();
     private readonly Dictionary<object, MapleResultHttpClientOptions> _optionsByEarlierOptions = new(ReferenceEqualityComparer.Instance);

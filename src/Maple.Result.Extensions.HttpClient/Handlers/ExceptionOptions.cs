@@ -23,7 +23,11 @@ namespace Maple.Results.Extensions.HttpClient.Handlers;
 /// </remarks>
 internal static class ExceptionOptions
 {
+    #region consts
+
     private static readonly ConditionalWeakTable<Exception, MapleResultHttpClientOptions> OptionsByException = new();
+
+    #endregion
 
     /// <summary>
     ///     Returns the options that were remembered for the <paramref name="exception" /> or for one of its inner exceptions, as

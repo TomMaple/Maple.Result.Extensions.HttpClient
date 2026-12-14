@@ -31,11 +31,15 @@ internal sealed class AsynchronousHttpContent : HttpContent
 
     private readonly byte[] _body;
 
+    #region constructors
+
     public AsynchronousHttpContent(string body, string contentType = "application/json")
     {
         _body = Encoding.UTF8.GetBytes(body);
         Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
     }
+
+    #endregion
 
     protected override async Task<Stream> CreateContentReadStreamAsync(CancellationToken cancellationToken)
     {

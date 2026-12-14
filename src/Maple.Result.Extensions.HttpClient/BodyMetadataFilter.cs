@@ -71,9 +71,13 @@ public sealed class BodyMetadataFilter
     private readonly List<Func<string, bool>> _predicates = [];
     private volatile bool _isReadOnly;
 
+    #region constructors
+
     internal BodyMetadataFilter()
     {
     }
+
+    #endregion
 
     /// <summary>
     ///     Adds the names of members that are stored, e.g., <c>orderId</c>.

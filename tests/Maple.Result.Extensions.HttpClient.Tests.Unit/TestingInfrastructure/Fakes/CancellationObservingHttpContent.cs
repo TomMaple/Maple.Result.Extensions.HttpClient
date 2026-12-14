@@ -22,11 +22,15 @@ internal sealed class CancellationObservingHttpContent : HttpContent
 {
     private readonly byte[] _body;
 
+    #region constructors
+
     public CancellationObservingHttpContent(string body, string contentType = "application/json")
     {
         _body = Encoding.UTF8.GetBytes(body);
         Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
     }
+
+    #endregion
 
     protected override Task<Stream> CreateContentReadStreamAsync(CancellationToken cancellationToken)
     {

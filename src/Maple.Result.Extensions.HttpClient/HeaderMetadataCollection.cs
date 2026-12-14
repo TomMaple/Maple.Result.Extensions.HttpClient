@@ -87,9 +87,13 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     private readonly List<KeyValuePair<string, IReadOnlyList<string>>> _entries = [];
     private volatile bool _isReadOnly;
 
+    #region constructors
+
     internal HeaderMetadataCollection()
     {
     }
+
+    #endregion
 
     /// <summary>
     ///     Gets the number of entries.

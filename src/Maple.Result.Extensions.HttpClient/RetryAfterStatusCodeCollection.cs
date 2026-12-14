@@ -58,9 +58,13 @@ public sealed class RetryAfterStatusCodeCollection : IReadOnlyCollection<HttpSta
 
     private volatile bool _isReadOnly;
 
+    #region constructors
+
     internal RetryAfterStatusCodeCollection()
     {
     }
+
+    #endregion
 
     /// <summary>
     ///     Gets the number of status codes.

@@ -79,10 +79,9 @@ internal readonly struct RetryHint
         if (!options.RetryAfterStatusCodes.Contains(statusCode))
             return null;
 
-        var headers = response.Headers;
-        var retryAfter = headers.RetryAfter;
-        var delay = ReadMilliseconds(headers, RetryAfterMsHeaderName)
-                    ?? ReadMilliseconds(headers, XMsRetryAfterMsHeaderName)
+        var retryAfter = response.Headers.RetryAfter;
+        var delay = ReadMilliseconds(response.Headers, RetryAfterMsHeaderName)
+                    ?? ReadMilliseconds(response.Headers, XMsRetryAfterMsHeaderName)
                     ?? retryAfter?.Delta;
 
         if (delay is { } value)

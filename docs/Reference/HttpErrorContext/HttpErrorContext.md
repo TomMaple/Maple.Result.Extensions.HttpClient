@@ -13,7 +13,7 @@ public sealed class HttpErrorContext
 Inheritance [Object](https://learn.microsoft.com/dotnet/api/system.object) → HttpErrorContext
 
 ## Remarks
-It is passed to the `mapError` functions of the `ToResultAsync` methods of [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md) and to [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md). The package creates it: it has no public constructor.
+It is passed to the `mapError` functions of the methods of [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md) and to [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md). The package creates it: it has no public constructor.
 
 ## Properties
 | Name | Description |
@@ -29,7 +29,7 @@ It is passed to the `mapError` functions of the `ToResultAsync` methods of [Http
 
 ## Examples
 ```csharp
-var result = await response.ToResultAsync<Order, ApiError>(
+var result = await response.ToResultFromJsonAsync<Order, ApiError>(
     (body, context, builder) =>
     {
         if (body is not null)

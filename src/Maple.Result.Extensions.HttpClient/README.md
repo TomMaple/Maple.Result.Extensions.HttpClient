@@ -27,7 +27,7 @@ using Maple.Results.Extensions.HttpClient;
 Map a response to a `Result<T>`:
 ```csharp
 using var response = await httpClient.GetAsync($"orders/{id}", cancellationToken);
-var result = await response.ToResultAsync<Order>(cancellationToken: cancellationToken);
+var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: cancellationToken);
 
 if (result.TryGetValue(out var order, out var error))
     Console.WriteLine($"Order {order.Id}");
@@ -45,7 +45,7 @@ An API whose errors are not problem details needs a function that reads them:
 ```csharp
 public sealed record ApiError(string Code, string Message);
 
-var result = await response.ToResultAsync<Order, ApiError>(
+var result = await response.ToResultFromJsonAsync<Order, ApiError>(
     (body, context, builder) =>
     {
         if (body is not null)
@@ -66,7 +66,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 * [Custom error bodies](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/custom-error-bodies.md) — the two styles of a `mapError` function, `HttpErrorContext`, and the thread that the functions run on
 * [Options and dependency injection](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/options-and-dependency-injection.md) — `MapleResultHttpClientOptions` per call, per request or per client with `AddMapleResult`
 * [Response headers](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/response-headers.md) — the headers that are read by default, with their metadata keys and when they are added
-* [Requests without a response](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/requests-without-a-response.md) — `ToResultAsync` on the task of a request: no connection and the timeout of the client as errors
+* [Requests without a response](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/requests-without-a-response.md) — the methods on the task of a request: no connection and the timeout of the client as errors
 * [Retry hint](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/guides/retry-hint.md) — the `Retry-After` header as the retry hint of the error
 * [Migrating from 0.12 to 3.0](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/migration-v0.12-to-v3.md) — every breaking change, and how to update your code
 * [Design decisions](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/docs/design-decisions.md) — what the package leaves out on purpose, and why

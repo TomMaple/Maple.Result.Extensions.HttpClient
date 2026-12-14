@@ -13,7 +13,7 @@ public static class HttpClientErrors.RequestFailed
 Inheritance [Object](https://learn.microsoft.com/dotnet/api/system.object) → HttpClientErrors.RequestFailed
 
 ## Remarks
-A `ToResultAsync` method on the task of a request ([HttpResponseMessageTaskExtensions](../HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions.md)) returns it when the task fails with an `HttpRequestException`; a `mapError` function and [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md) do not run, as there is no response. The error has the category `Unavailable`: the failure is transient, as *Microsoft.Extensions.Http.Resilience* treats every `HttpRequestException`.
+A method on the task of a request ([HttpResponseMessageTaskExtensions](../HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions.md)) returns it when the task fails with an `HttpRequestException`; a `mapError` function and [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md) do not run, as there is no response. The error has the category `Unavailable`: the failure is transient, as *Microsoft.Extensions.Http.Resilience* treats every `HttpRequestException`.
 
 The detail is a fixed text for the [HttpRequestError](https://learn.microsoft.com/dotnet/api/system.net.http.httprequesterror) of the exception, whose name is stored under [HttpMetadataKeys.HttpRequestError](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Http/HttpMetadataKeys.md) of the core; `Unknown` gives neither. The full name of the type of the exception is under [HttpErrorMetadataKeys.ExceptionType](../HttpErrorMetadataKeys.md). The message of the exception is not the detail, as it can name the host and the port (“No such host is known. (orders.internal:443)”): it is stored under [HttpErrorMetadataKeys.ExceptionMessage](../HttpErrorMetadataKeys.md) only with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md).
 
@@ -39,17 +39,17 @@ An `HttpRequestException` with a status code and `HttpRequestError.Unknown` (e.g
 ## Properties
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L173" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:errors:result/http-client/request-failed` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L174" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:errors:result/http-client/request-failed` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
 
 ## Fields
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L178" target="_blank">Title</a> | `"The HTTP request failed without a response."` | The title of the error, a `String` constant. |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L179" target="_blank">Title</a> | `"The HTTP request failed without a response."` | The title of the error, a `String` constant. |
 
 ## Examples
 ```csharp
 var result = await httpClient.GetAsync($"orders/{id}", cancellationToken)
-    .ToResultAsync<Order>(cancellationToken: cancellationToken);
+    .ToResultFromJsonAsync<Order>(cancellationToken: cancellationToken);
 
 if (result.TryGetError(out var error)
     && error.TypeUri == HttpClientErrors.RequestFailed.Uri

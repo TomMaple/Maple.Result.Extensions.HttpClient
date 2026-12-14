@@ -9,6 +9,7 @@ Version 3.0 is a rewrite for `Maple.Result` 3.0, and its version follows the cor
 * [Breaking changes](#breaking-changes)
   * [Maple.Result 3.0 and .NET 10](#mapleresult-30-and-net-10)
   * [Namespace renamed to `Maple.Results.Extensions.HttpClient`](#namespace-renamed-to-mapleresultsextensionshttpclient)
+  * [The methods with a value renamed to `ToResultFromJsonAsync`](#the-methods-with-a-value-renamed-to-toresultfromjsonasync)
   * [`ResultSettingsForHttpClient` replaced by `MapleResultHttpClientOptions`](#resultsettingsforhttpclient-replaced-by-mapleresulthttpclientoptions)
   * [Different default JSON options](#different-default-json-options)
   * [Four overloads with one context for custom error bodies](#four-overloads-with-one-context-for-custom-error-bodies)
@@ -26,6 +27,8 @@ Version 3.0 is a rewrite for `Maple.Result` 3.0, and its version follows the cor
 ## Quick checklist
 1. Upgrade `Maple.Result` to 3.0 together with this package and every other `Maple.Result.Extensions.*` package, and target .NET 10; follow the [migration guide of the core](https://github.com/TomMaple/Maple.Result/blob/main/docs/migration-v2-to-v3.md).
 1. Replace `using Maple.Result.Extensions.HttpClient;` with `using Maple.Results.Extensions.HttpClient;`, and remove `using Maple.Result.Extensions.HttpClient.Helpers;`.
+1. Rename `ToResultAsync<T>` and `ToResultAsync<T, TError>` to `ToResultFromJsonAsync<T>` and `ToResultFromJsonAsync<T, TError>`; `ToResultAsync()` and `ToResultAsync<TError>` keep their names.
+1. Make an API that returns plain text as the value of a success read it yourself: the content of a success is always *JSON*.
 1. Replace the `jsonSerializerOptions` arguments and `ResultSettingsForHttpClient.ConfigureJsonSerializerOptions` with `MapleResultHttpClientOptions`, per call or per client (`AddMapleResult`).
 1. Add `JsonStringEnumConverter` to your options if the bodies have enums as names.
 1. Rewrite each custom mapper as `(body, context, builder) => …` or `(body, context) => error`.
@@ -59,6 +62,20 @@ using Maple.Results;
 using Maple.Results.Extensions.HttpClient;
 ```
 
+### The methods with a value renamed to `ToResultFromJsonAsync`
+The methods that read the value of a success say its format in their name: `ToResultAsync<T>` and `ToResultAsync<T, TError>` are `ToResultFromJsonAsync<T>` and `ToResultFromJsonAsync<T, TError>`, on a response and on the task of a request. `ToResultAsync()` and `ToResultAsync<TError>`, which read no value, keep their names. The methods that read an absent value as the default value of `T` are new, and named `ToResultFromJsonOrDefaultAsync<T>` and `ToResultFromJsonOrDefaultAsync<T, TError>`.
+
+**Why:** the names follow `ReadFromJsonAsync` and `GetFromJsonAsync` of .NET, and leave room for readers of other formats; see [The methods that read a value say JSON in their name](design-decisions.md#the-methods-that-read-a-value-say-json-in-their-name).
+
+**How to update:**
+```csharp
+// Before
+var result = await response.ToResultAsync<Order>();
+
+// After
+var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: cancellationToken);
+```
+
 ### `ResultSettingsForHttpClient` replaced by `MapleResultHttpClientOptions`
 `ResultSettingsForHttpClient.ConfigureJsonSerializerOptions` changed the JSON options of every call in the process, and each `ToResultAsync` had an optional `jsonSerializerOptions` argument. Both are gone. `MapleResultHttpClientOptions` holds the JSON options and the other settings of the mapping, and is passed per call, stored on a request, or set for a client of `IHttpClientFactory`.
 
@@ -76,7 +93,7 @@ private static readonly MapleResultHttpClientOptions Options = new()
     JsonSerializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web) { Converters = { new MoneyConverter() } }
 };
 
-var result = await response.ToResultAsync<Order>(Options, cancellationToken);
+var result = await response.ToResultFromJsonAsync<Order>(Options, cancellationToken);
 
 // After: per client
 services.AddHttpClient<OrdersClient>()
@@ -124,7 +141,7 @@ var result = await response.ToResultAsync<Order, ApiError>((body, statusCode, bu
     builder.WithDetail(body?.Message));
 
 // After
-var result = await response.ToResultAsync<Order, ApiError>((body, context, builder) =>
+var result = await response.ToResultFromJsonAsync<Order, ApiError>((body, context, builder) =>
 {
     if (body is not null)
         builder.WithDetail(Truncate(body.Message));
@@ -204,12 +221,14 @@ In 0.12, the title of an error without a problem details title was the body itse
 ### The value of a successful response
 | | 0.12 | 3.0 |
 | --- | --- | --- |
-| `string` | the body as it is, unless it was quoted | the body as it is for a `text/*` media type; otherwise *JSON* (a *JSON* string is unquoted) |
+| `string` | the body as it is, unless it was quoted | *JSON* only, whatever the media type: a *JSON* string (`"abc"`); text that is not *JSON* is the error `InvalidSuccessContent` |
 | An enum | parsed from unquoted text, ignoring case | *JSON* only: a number, or a name with `JsonStringEnumConverter` |
 | No content | an empty `string`, or an error for another `T` | the error `InvalidSuccessContent` |
 | The *JSON* value `null` | an error | the error `InvalidSuccessContent` |
 
-**How to update:** an API that returns plain text has to send it as `text/plain` (or another `text/*` type) to be read as a `string`.
+**Why:** one method with two formats cannot tell the text `"x"` from the *JSON* string `"x"`; see [The content of a success is always read as JSON](design-decisions.md#the-content-of-a-success-is-always-read-as-json).
+
+**How to update:** for an API that returns plain text, map the status with `ToResultAsync()` on the response, and read `response.Content` yourself after a success. The methods on the task of a request dispose the response, so they cannot read it.
 
 ### The errors of this package
 The errors that this package creates have new types, titles and metadata:
@@ -242,7 +261,7 @@ In 0.12, any exception while an error was mapped, including one of your mapper, 
 * **Retry hint:** the `Retry-After` header of 408, 413, 429, 502, 503 and 504 (and of the codes that `RetryAfterStatusCodes` adds) in the format of `Maple.Result.Extensions.Resilience.Abstractions`; see [Retry Hint](guides/retry-hint.md).
 * **Native AOT and trimming:** no reflection of its own; with a source-generated `JsonSerializerContext` for your types; see [Native AOT](../README.md#native-aot).
 * **Cancellation:** a `CancellationToken` on every overload.
-* **An absent value:** `ToResultOrDefaultAsync<T>` reads a 204, a response without content and the *JSON* value `null` as a success with the default value of `T`, where `ToResultAsync<T>` returns `InvalidSuccessContent`; see [An absent value](guides/mapping-responses.md#an-absent-value).
+* **An absent value:** `ToResultFromJsonOrDefaultAsync<T>` reads a 204, a response without content and the *JSON* value `null` as a success with the default value of `T`, where `ToResultFromJsonAsync<T>` returns `InvalidSuccessContent`; see [An absent value](guides/mapping-responses.md#an-absent-value).
 
 ## Search-and-replace reference
 | Before | After |
@@ -250,7 +269,9 @@ In 0.12, any exception while an error was mapped, including one of your mapper, 
 | `using Maple.Result.Extensions.HttpClient;` | `using Maple.Results.Extensions.HttpClient;` |
 | `using Maple.Result.Extensions.HttpClient.Helpers;` | (remove; `ErrorBuilder` is in `Maple.Results`) |
 | `ResultSettingsForHttpClient.ConfigureJsonSerializerOptions(…)` | `new MapleResultHttpClientOptions { JsonSerializerOptions = … }` |
-| `ToResultAsync<T>(jsonSerializerOptions)` | `ToResultAsync<T>(options)` |
+| `ToResultAsync<T>(…)` | `ToResultFromJsonAsync<T>(…)` |
+| `ToResultAsync<T, TError>(…)` | `ToResultFromJsonAsync<T, TError>(…)` |
+| `ToResultAsync<T>(jsonSerializerOptions)` | `ToResultFromJsonAsync<T>(options)` |
 | `(body, statusCode, builder) =>` | `(body, context, builder) =>` with `context.StatusCode` |
 | `(body, statusCode, headers, builder) =>` | `(body, context, builder) =>` with `context.Response.Headers` |
 | `(body, statusCode, headers, content, builder) =>` | `(body, context, builder) =>` with `context.Content` |

@@ -1,4 +1,4 @@
-# HttpResponseMessageExtensions.ToResultOrDefaultAsync Methods
+# HttpResponseMessageExtensions.ToResultFromJsonOrDefaultAsync Methods
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
@@ -8,17 +8,16 @@ Maps the response to a [Result&lt;T&gt;](https://github.com/TomMaple/Maple.Resul
 ## Overloads
 | Name | Description |
 | ---- | ----------- |
-| [ToResultOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)](#toresultordefaultasynct-terrorhttpresponsemessage-actionterror-httperrorcontext-errorbuilder-mapleresulthttpclientoptions-cancellationtoken) | Maps the response to a `Result<T?>`; a function changes the error of the status code with the body. |
-| [ToResultOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)](#toresultordefaultasynct-terrorhttpresponsemessage-functerror-httperrorcontext-error-mapleresulthttpclientoptions-cancellationtoken) | Maps the response to a `Result<T?>`; a function returns the error for the body. |
-| [ToResultOrDefaultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)](#toresultordefaultasyncthttpresponsemessage-mapleresulthttpclientoptions-cancellationtoken) | Maps the response to a `Result<T?>`, reading a problem details body into the error. |
+| [ToResultFromJsonOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)](#toresultfromjsonordefaultasynct-terrorhttpresponsemessage-actionterror-httperrorcontext-errorbuilder-mapleresulthttpclientoptions-cancellationtoken) | Maps the response to a `Result<T?>`; a function changes the error of the status code with the body. |
+| [ToResultFromJsonOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)](#toresultfromjsonordefaultasynct-terrorhttpresponsemessage-functerror-httperrorcontext-error-mapleresulthttpclientoptions-cancellationtoken) | Maps the response to a `Result<T?>`; a function returns the error for the body. |
+| [ToResultFromJsonOrDefaultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)](#toresultfromjsonordefaultasyncthttpresponsemessage-mapleresulthttpclientoptions-cancellationtoken) | Maps the response to a `Result<T?>`, reading a problem details body into the error. |
 
 ## Remarks
-**A value that may be absent.** The overloads are those of the `Result<T>` overloads of [ToResultAsync](HttpResponseMessageExtensions_ToResultAsync.md), and they read a response the same way, except for a response without a value. `ToResultAsync<T>` returns the error [HttpClientErrors.InvalidSuccessContent](../HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md) for it, as a successful result always has a value; `ToResultOrDefaultAsync<T>` returns a success with the default value of `T`. A response without a value is:
+**A value that may be absent.** The overloads are those of [ToResultFromJsonAsync](HttpResponseMessageExtensions_ToResultFromJsonAsync.md), and they read a response the same way, except for a response without a value. `ToResultFromJsonAsync<T>` returns the error [HttpClientErrors.InvalidSuccessContent](../HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md) for it, as a successful result always has a value; `ToResultFromJsonOrDefaultAsync<T>` returns a success with the default value of `T`. A response without a value is:
 
 * a 204 (No Content) or a 205 (Reset Content), whose content is not read (*RFC 9110*, sections 15.3.5 and 15.3.6);
 * content without bytes: `Content-Length: 0`, or streamed content (e.g., chunked) that ends at once;
-* the *JSON* value `null`;
-* an empty text, when `T` is `String` and the media type is a text one (`text/*`).
+* the *JSON* value `null`.
 
 Content that is not a `T` is still the error `InvalidSuccessContent`, e.g., only white space or the HTML page of a proxy: something was sent, and it is not a value.
 
@@ -29,13 +28,13 @@ Content that is not a `T` is still the error `InvalidSuccessContent`, e.g., only
 **Threads.** The functions of the caller may run on a thread-pool thread, without the `SynchronizationContext` of the caller; see [HttpResponseMessageExtensions](HttpResponseMessageExtensions.md#remarks).
 
 
-## ToResultOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
+## ToResultFromJsonOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
 Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L498" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>` whose value may be absent: the content read as `T` for a success status code, or the default value of `T` when the response has none; the error of an error response is the error of the status code, changed by a function that gets the body read as `TError`.
 
 ```csharp
-public static Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(this HttpResponseMessage response, Action<TError?, HttpErrorContext, ErrorBuilder> mapError, MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default);
+public static Task<Result<T?>> ToResultFromJsonOrDefaultAsync<T, TError>(this HttpResponseMessage response, Action<TError?, HttpErrorContext, ErrorBuilder> mapError, MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default);
 ```
 
 ### Type Parameters
@@ -79,11 +78,11 @@ The `cancellationToken` is canceled; a cancellation is never turned into an erro
 The content of the `response` has to be read and was disposed.
 
 ### Remarks
-The value is read as [ToResultOrDefaultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)](#toresultordefaultasyncthttpresponsemessage-mapleresulthttpclientoptions-cancellationtoken) describes, and the error is mapped as [ToResultAsync&lt;TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)](HttpResponseMessageExtensions_ToResultAsync.md#toresultasyncterrorhttpresponsemessage-actionterror-httperrorcontext-errorbuilder-mapleresulthttpclientoptions-cancellationtoken) describes.
+The value is read as [ToResultFromJsonOrDefaultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)](#toresultfromjsonordefaultasyncthttpresponsemessage-mapleresulthttpclientoptions-cancellationtoken) describes, and the error is mapped as [ToResultAsync&lt;TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)](HttpResponseMessageExtensions_ToResultAsync.md#toresultasyncterrorhttpresponsemessage-actionterror-httperrorcontext-errorbuilder-mapleresulthttpclientoptions-cancellationtoken) describes.
 
 ### Examples
 ```csharp
-var result = await response.ToResultOrDefaultAsync<Order, ApiError>(
+var result = await response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(
     (body, context, builder) => builder.WithDetail(Truncate(body?.Message)),
     cancellationToken: cancellationToken);
 ```
@@ -91,13 +90,13 @@ var result = await response.ToResultOrDefaultAsync<Order, ApiError>(
 `Truncate` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](../../guides/custom-error-bodies.md#long-texts).
 
 
-## ToResultOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
+## ToResultFromJsonOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
 Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L532" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>` whose value may be absent: the content read as `T` for a success status code, or the default value of `T` when the response has none; the error of an error response is the one that a function returns for the body read as `TError`.
 
 ```csharp
-public static Task<Result<T?>> ToResultOrDefaultAsync<T, TError>(this HttpResponseMessage response, Func<TError?, HttpErrorContext, Error> mapError, MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default);
+public static Task<Result<T?>> ToResultFromJsonOrDefaultAsync<T, TError>(this HttpResponseMessage response, Func<TError?, HttpErrorContext, Error> mapError, MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default);
 ```
 
 ### Type Parameters
@@ -141,11 +140,11 @@ The `cancellationToken` is canceled; a cancellation is never turned into an erro
 The content of the `response` has to be read and was disposed.
 
 ### Remarks
-The value is read as [ToResultOrDefaultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)](#toresultordefaultasyncthttpresponsemessage-mapleresulthttpclientoptions-cancellationtoken) describes, and the error is mapped as [ToResultAsync&lt;TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)](HttpResponseMessageExtensions_ToResultAsync.md#toresultasyncterrorhttpresponsemessage-functerror-httperrorcontext-error-mapleresulthttpclientoptions-cancellationtoken) describes.
+The value is read as [ToResultFromJsonOrDefaultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)](#toresultfromjsonordefaultasyncthttpresponsemessage-mapleresulthttpclientoptions-cancellationtoken) describes, and the error is mapped as [ToResultAsync&lt;TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)](HttpResponseMessageExtensions_ToResultAsync.md#toresultasyncterrorhttpresponsemessage-functerror-httperrorcontext-error-mapleresulthttpclientoptions-cancellationtoken) describes.
 
 ### Examples
 ```csharp
-var result = await response.ToResultOrDefaultAsync<Order, ApiError>(
+var result = await response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(
     (body, context) => ErrorBuilder.Failure(ErrorUri.None, context.DefaultTitle)
         .WithCategory(context.DefaultCategory)
         .WithDetail(Truncate(body?.Message))
@@ -154,13 +153,13 @@ var result = await response.ToResultOrDefaultAsync<Order, ApiError>(
 ```
 
 
-## ToResultOrDefaultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)
+## ToResultFromJsonOrDefaultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)
 Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L467" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>` whose value may be absent: the content read as `T` for a success status code, or the default value of `T` when the response has none; otherwise the error of the status code.
 
 ```csharp
-public static Task<Result<T?>> ToResultOrDefaultAsync<T>(this HttpResponseMessage response, MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default);
+public static Task<Result<T?>> ToResultFromJsonOrDefaultAsync<T>(this HttpResponseMessage response, MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default);
 ```
 
 ### Type Parameters
@@ -198,7 +197,7 @@ The `cancellationToken` is canceled; a cancellation is never turned into an erro
 The content of the `response` has to be read and was disposed.
 
 ### Remarks
-The content is read as [ToResultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)](HttpResponseMessageExtensions_ToResultAsync.md#toresultasyncthttpresponsemessage-mapleresulthttpclientoptions-cancellationtoken) describes, and a response without a value is a success with the default value of `T`: a 204 (No Content) or a 205 (Reset Content), whose content is not read (*RFC 9110*, sections 15.3.5 and 15.3.6); content without bytes (`Content-Length: 0`, or streamed content that ends at once); the *JSON* value `null`; and an empty text when `T` is `String` and the media type is a text one (`text/*`). Content that is not a `T` (e.g., only white space, or the HTML page of a proxy) is still the error [HttpClientErrors.InvalidSuccessContent](../HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md).
+The content is read as [ToResultFromJsonAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)](HttpResponseMessageExtensions_ToResultFromJsonAsync.md#toresultfromjsonasyncthttpresponsemessage-mapleresulthttpclientoptions-cancellationtoken) describes, and a response without a value is a success with the default value of `T`: a 204 (No Content) or a 205 (Reset Content), whose content is not read (*RFC 9110*, sections 15.3.5 and 15.3.6); content without bytes (`Content-Length: 0`, or streamed content that ends at once); and the *JSON* value `null`. Content that is not a `T` (e.g., only white space, or the HTML page of a proxy) is still the error [HttpClientErrors.InvalidSuccessContent](../HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md).
 
 An absent value is the default value of `T`, as with `FirstOrDefault` of LINQ. For a value type, that default is not `null`: for an `int`, it is `0`, so a 204 and a body of `0` give the same result. Read an `int?` to tell them apart. The *JSON* value `null` cannot be read as an `int` at all, so it is the error [HttpClientErrors.InvalidSuccessContent](../HttpClientErrors/HttpClientErrors.InvalidSuccessContent.md) for an `int`, and `null` for an `int?`.
 
@@ -208,7 +207,7 @@ Any other status code gives the error that [ToResultAsync(HttpResponseMessage, M
 ```csharp
 // GET /orders/42/shipment: 200 with the shipment, or 204 when the order has not shipped yet.
 using var response = await httpClient.GetAsync($"orders/{id}/shipment", cancellationToken);
-var result = await response.ToResultOrDefaultAsync<Shipment>(cancellationToken: cancellationToken);
+var result = await response.ToResultFromJsonOrDefaultAsync<Shipment>(cancellationToken: cancellationToken);
 
 if (result.TryGetValue(out var shipment, out var error))
     Console.WriteLine(shipment is null ? "Not shipped yet" : $"Shipped on {shipment.Date}");
@@ -218,5 +217,5 @@ else
 
 ## See Also
 * [HttpResponseMessageExtensions.ToResultAsync](HttpResponseMessageExtensions_ToResultAsync.md)
-* [HttpResponseMessageTaskExtensions.ToResultOrDefaultAsync](../HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions_ToResultOrDefaultAsync.md)
+* [HttpResponseMessageTaskExtensions.ToResultFromJsonOrDefaultAsync](../HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions_ToResultFromJsonOrDefaultAsync.md)
 * [An absent value](../../guides/mapping-responses.md#an-absent-value)

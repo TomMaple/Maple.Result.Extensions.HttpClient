@@ -76,7 +76,7 @@ The hint keeps the fraction of a second, and so does when the wait ends: `1500` 
 A delay counts from the moment the response was received. The clock that gives that moment is `MapleResultHttpClientOptions.TimeProvider`, else the `TimeProvider` of the service provider for a client with `AddMapleResult`, else `TimeProvider.System`; see [The clock](options-and-dependency-injection.md#the-clock).
 
 * With `AddMapleResult`, the handler of the client reads the clock when the response arrives.
-* Without it, `ToResultAsync` reads the clock once, before it reads the content, so the time of reading a large or slow body is not added to the wait.
+* Without it, the method that maps the response reads the clock once, before it reads the content, so the time of reading a large or slow body is not added to the wait.
 
 A date needs no clock. It is the clock of the server, compared with the clock of this machine by the readers.
 

@@ -44,7 +44,7 @@ private static readonly MapleResultHttpClientOptions Options = new()
 ```
 
 ## Which options are used
-A `ToResultAsync` method uses, in this order:
+A method that maps a response (e.g., `ToResultAsync` or `ToResultFromJsonAsync`) uses, in this order:
 
 1. its `options` argument;
 1. else the instance stored on the request of the response under `MapleResultHttpClientOptions.RequestOptionsKey`;
@@ -53,21 +53,21 @@ A `ToResultAsync` method uses, in this order:
 For a request without a response, called on its task, the second step is the options that the handler of `AddMapleResult` remembered for the exception; see [Requests Without a Response](requests-without-a-response.md#the-options).
 
 ## For one call
-Pass the options to `ToResultAsync`:
+Pass the options to the method:
 
 ```csharp
-var result = await response.ToResultAsync<Order>(Options, cancellationToken);
+var result = await response.ToResultFromJsonAsync<Order>(Options, cancellationToken);
 ```
 
 ## For one request
-Store the options on the request; every response of that request uses them, also when the code that calls `ToResultAsync` does not know them:
+Store the options on the request; every response of that request uses them, also when the code that maps the response does not know them:
 
 ```csharp
 using var request = new HttpRequestMessage(HttpMethod.Get, $"orders/{id}");
 request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, Options);
 
 using var response = await httpClient.SendAsync(request, cancellationToken);
-var result = await response.ToResultAsync<Order>(cancellationToken: cancellationToken);
+var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: cancellationToken);
 ```
 
 ## For a client: AddMapleResult
@@ -83,7 +83,7 @@ public sealed class OrdersClient(HttpClient httpClient)
     {
         using var response = await httpClient.GetAsync($"orders/{id}", cancellationToken);
 
-        return await response.ToResultAsync<Order>(cancellationToken: cancellationToken);
+        return await response.ToResultFromJsonAsync<Order>(cancellationToken: cancellationToken);
     }
 }
 ```
@@ -96,7 +96,7 @@ public sealed class OrdersClient(HttpClient httpClient)
 
 The options of a registration are created once for each service provider, when the first client is created, and are made read-only. `IHttpClientFactory` creates the handlers of a client again when their lifetime ends; each of them gets the same options.
 
-A request that already has options under `RequestOptionsKey` keeps them, so a caller can still change the options of one request, and an `options` argument of `ToResultAsync` wins over both.
+A request that already has options under `RequestOptionsKey` keeps them, so a caller can still change the options of one request, and an `options` argument of the method wins over both.
 
 ### The defaults of every client
 `AddMapleResult` in `ConfigureHttpClientDefaults` gives every client the same options, and a client that needs others calls it again. With more than one `AddMapleResult` for a client, the last one wins: the configuration of the defaults runs first, and the handler of a later call replaces the one of an earlier call, so a client has one handler, where the last call adds it among the handlers of the client.
@@ -156,7 +156,7 @@ A delay of the retry hint (e.g., `Retry-After: 120` or `retry-after-ms: 1500`) c
 1. else, for a client with `AddMapleResult`, the `TimeProvider` registered in the service provider;
 1. else `TimeProvider.System`.
 
-The handler of `AddMapleResult` reads the clock when the response arrives, which is earlier than the call of `ToResultAsync`. Without the handler, `ToResultAsync` reads the clock once, before it reads the content, so the time of reading the body is not added to the wait. The clock is read only for a delay: a date needs none.
+The handler of `AddMapleResult` reads the clock when the response arrives, which is earlier than the call of the method that maps it. Without the handler, the method reads the clock once, before it reads the content, so the time of reading the body is not added to the wait. The clock is read only for a delay: a date needs none.
 
 In tests, register a fake clock (e.g., `FakeTimeProvider` of *Microsoft.Extensions.TimeProvider.Testing*) or set it on the options:
 

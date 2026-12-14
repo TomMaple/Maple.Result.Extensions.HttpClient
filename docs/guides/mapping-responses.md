@@ -1,6 +1,6 @@
 # Mapping Responses
 
-How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<T>`: the value of a successful response, the error of an error response, the problem details body (*RFC 9457*) that it reads, and what every error gets from the response. The rules follow *Reading problem details* of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of the core, so an error written by `Maple.Result.Extensions.AspNetCore` comes back equal, with the members that the options name.
+How `ToResultAsync`, `ToResultFromJsonAsync` and `ToResultFromJsonOrDefaultAsync` turn an `HttpResponseMessage` into a `Result` or a `Result<T>`: the value of a successful response, the error of an error response, the problem details body (*RFC 9457*) that it reads, and what every error gets from the response. The rules follow *Reading problem details* of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of the core, so an error written by `Maple.Result.Extensions.AspNetCore` comes back equal, with the members that the options name.
 
 ## Contents
 * [The methods](#the-methods)
@@ -22,16 +22,16 @@ How `ToResultAsync` turns an `HttpResponseMessage` into a `Result` or a `Result<
 * [The response and its content](#the-response-and-its-content)
 
 ## The methods
-`ToResultAsync` is an extension method of `HttpResponseMessage`, in the namespace `Maple.Results.Extensions.HttpClient`. It maps a response that you already have: it does not send a request, and it does not dispose the response.
+The methods are extension methods of `HttpResponseMessage`, in the namespace `Maple.Results.Extensions.HttpClient`. They map a response that you already have: they do not send a request, and they do not dispose the response. The methods with a value say the format of the value in their name: `FromJson`.
 
 | Call | Success status code | Other status code |
 | --- | --- | --- |
 | `ToResultAsync()` | `Result.Success()` | the error of the status code, read from a problem details body |
-| `ToResultAsync<T>()` | the content read as `T` | the same |
+| `ToResultFromJsonAsync<T>()` | the content read as `T` | the same |
 | `ToResultAsync<TError>(mapError)` | `Result.Success()` | the error that `mapError` builds from the body read as `TError` |
-| `ToResultAsync<T, TError>(mapError)` | the content read as `T` | the same |
-| `ToResultOrDefaultAsync<T>()` | the content read as `T`, or the default value of `T` when there is none | the error of the status code, read from a problem details body |
-| `ToResultOrDefaultAsync<T, TError>(mapError)` | the same | the error that `mapError` builds from the body read as `TError` |
+| `ToResultFromJsonAsync<T, TError>(mapError)` | the content read as `T` | the same |
+| `ToResultFromJsonOrDefaultAsync<T>()` | the content read as `T`, or the default value of `T` when there is none | the error of the status code, read from a problem details body |
+| `ToResultFromJsonOrDefaultAsync<T, TError>(mapError)` | the same | the error that `mapError` builds from the body read as `TError` |
 
 Every overload takes optional `MapleResultHttpClientOptions` and a `CancellationToken`; see [Options and Dependency Injection](options-and-dependency-injection.md). The `mapError` functions are described in [Custom Error Bodies](custom-error-bodies.md).
 
@@ -42,7 +42,7 @@ using Maple.Results;
 using Maple.Results.Extensions.HttpClient;
 
 using var response = await httpClient.GetAsync($"orders/{id}", cancellationToken);
-var result = await response.ToResultAsync<Order>(cancellationToken: cancellationToken);
+var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: cancellationToken);
 
 if (result.TryGetValue(out var order, out var error))
     Console.WriteLine($"Order {order.Id}");
@@ -54,19 +54,19 @@ else
 A status code from 200 to 299 is a success.
 
 * `ToResultAsync()` returns `Result.Success()` and does not read the content.
-* `ToResultAsync<T>()` reads the content as *JSON* with `MapleResultHttpClientOptions.JsonSerializerOptions` (`JsonSerializerOptions.Web` by default), whatever its media type. Only when `T` is `string` and the media type is a text one (`text/*`), the content is the value as it is.
+* `ToResultFromJsonAsync<T>()` reads the content as *JSON* with `MapleResultHttpClientOptions.JsonSerializerOptions` (`JsonSerializerOptions.Web` by default), whatever its media type (e.g., `text/plain`), and whatever `T` is: a `string` is a *JSON* string (e.g., `"abc"`), and text that is not *JSON* is not a value. A *JSON* text may be any value, so `42` alone is an `int`. To read plain text, map the status with `ToResultAsync()` and read the content yourself; see [The content of a success is always read as JSON](../design-decisions.md#the-content-of-a-success-is-always-read-as-json).
 
 A successful result always has a value. When the response has no content, or its content is the *JSON* value `null` or cannot be read as a `T`, the result is the error [`InvalidSuccessContent`](#the-errors-of-this-package) of the category `Critical`. For an endpoint that may answer without a value, see [An absent value](#an-absent-value).
 
 A success with the media type `application/problem+json` is an error instead, unless `MapSuccessProblemDetailsAsError` is `false`; see [Problem details of a success](#problem-details-of-a-success).
 
 ## An absent value
-Some endpoints answer “there is none” with a success: a `204 No Content`, or a `200` with the *JSON* value `null`. `ToResultAsync<T>` reads such a response as the error `InvalidSuccessContent`, as its successful result always has a value. `ToResultOrDefaultAsync<T>` reads it as a success with the default value of `T`, and returns a `Result<T?>`:
+Some endpoints answer “there is none” with a success: a `204 No Content`, or a `200` with the *JSON* value `null`. `ToResultFromJsonAsync<T>` reads such a response as the error `InvalidSuccessContent`, as its successful result always has a value. `ToResultFromJsonOrDefaultAsync<T>` reads it as a success with the default value of `T`, and returns a `Result<T?>`:
 
 ```csharp
 // GET /orders/42/shipment: 200 with the shipment, or 204 when the order has not shipped yet.
 using var response = await httpClient.GetAsync($"orders/{id}/shipment", cancellationToken);
-var result = await response.ToResultOrDefaultAsync<Shipment>(cancellationToken: cancellationToken);
+var result = await response.ToResultFromJsonOrDefaultAsync<Shipment>(cancellationToken: cancellationToken);
 
 if (result.TryGetValue(out var shipment, out var error))
     Console.WriteLine(shipment is null ? "Not shipped yet" : $"Shipped on {shipment.Date}");
@@ -78,14 +78,13 @@ A response without a value is:
 
 * a `204 No Content` or a `205 Reset Content`, whose content is not read (*RFC 9110*, sections 15.3.5 and 15.3.6);
 * content without bytes: `Content-Length: 0`, or streamed content (e.g., chunked) that ends at once;
-* the *JSON* value `null`;
-* an empty text, when `T` is `string` and the media type is a text one (`text/*`).
+* the *JSON* value `null`.
 
-Content that is not a `T` is still the error `InvalidSuccessContent`, e.g., only white space or the HTML page of a proxy: something was sent, and it is not a value. Everything else is as for `ToResultAsync<T>`: the overloads with a `mapError` function, the overloads for the task of a request, the error of an error response, and [problem details of a success](#problem-details-of-a-success), which are an error.
+Content that is not a `T` is still the error `InvalidSuccessContent`, e.g., only white space or the HTML page of a proxy: something was sent, and it is not a value. Everything else is as for `ToResultFromJsonAsync<T>`: the overloads with a `mapError` function, the overloads for the task of a request, the error of an error response, and [problem details of a success](#problem-details-of-a-success), which are an error.
 
 **Value types.** An absent value is the default value of `T`, as with `FirstOrDefault` of LINQ. For a value type, that default is not `null`: for an `int`, it is `0`, so a `204` and a body of `0` give the same result. Read an `int?` to tell them apart. The *JSON* value `null` cannot be read as an `int` at all, so it is an error for an `int`:
 
-| Response | `ToResultOrDefaultAsync<int>()` | `ToResultOrDefaultAsync<int?>()` |
+| Response | `ToResultFromJsonOrDefaultAsync<int>()` | `ToResultFromJsonOrDefaultAsync<int?>()` |
 | --- | --- | --- |
 | A `204`, or no content | `0` | `null` |
 | The *JSON* value `0` | `0` | `0` |
@@ -96,7 +95,7 @@ Content that is not a `T` is still the error `InvalidSuccessContent`, e.g., only
 ```csharp
 private static readonly ErrorUri OrderNotFound = ErrorUri.Locator("https://api.example.com/problems/order-not-found");
 
-var result = await response.ToResultOrDefaultAsync<Order>(cancellationToken: cancellationToken);
+var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: cancellationToken);
 var order = result.Else(error => error.TypeUri == OrderNotFound
     ? Result<Order?>.FromValue(null)
     : result);
@@ -209,7 +208,7 @@ static bool HasErrors(string content)
 **It depends on a body of the API: a `mapError` function.** The function replaces the reader of problem details, so use it only for an API that does not send them ([Custom Error Bodies](custom-error-bodies.md)). Add the rule to the function that reads the body of the API:
 
 ```csharp
-var result = await response.ToResultAsync<Order, ApiError>((body, _, builder) =>
+var result = await response.ToResultFromJsonAsync<Order, ApiError>((body, _, builder) =>
 {
     // This API answers a 422 with the code "invalid_input" for input that is not valid.
     if (body?.Code == "invalid_input")
@@ -306,7 +305,7 @@ Content-Type: application/problem+json
 }
 ```
 
-This response gives an error of the category `Conflict` (from the `status` 409 of the body), with the type, title and detail of the body, and the metadata `httpStatusCode` (200) and `problemStatusCode` (409). Every `ToResultAsync` method maps it as an error response: the overloads without a `mapError` function read the problem details, and the others pass the body to the function.
+This response gives an error of the category `Conflict` (from the `status` 409 of the body), with the type, title and detail of the body, and the metadata `httpStatusCode` (200) and `problemStatusCode` (409). Every method maps it as an error response: the overloads without a `mapError` function read the problem details, and the others pass the body to the function.
 
 * **The media type decides, and only it:** exactly `application/problem+json`, its case and its parameters ignored. `application/json` and the other `+json` types are those of a normal success body, which often has members named `title`, `status` or `type` (e.g., a task with a title and a status), so they stay a success, and so does a response without `Content-Type`. `ToResultAsync()` checks the header and reads the body only for this media type, up to `MaxErrorContentSize`.
 * **The `status` member** plays the part of the status code of an error response when it is an error code (400 to 599): it gives the category (with `MapStatus`), the title of a body without one (e.g., “Conflict” for 409), and decides whether the retry hint is read, from the `Retry-After` header and from the body ([Retry Hint](retry-hint.md#which-responses)).
@@ -316,7 +315,7 @@ This response gives an error of the category `Conflict` (from the `status` 409 o
 
 An error response is not affected: its status code decides, and the `status` member of its body is neither used nor stored.
 
-To let the status code alone decide, e.g., for a service that returns a problem document as the value of a success, set `MapSuccessProblemDetailsAsError` to `false`: such a response is then a success, and `ToResultAsync<T>` reads its body as the value.
+To let the status code alone decide, e.g., for a service that returns a problem document as the value of a success, set `MapSuccessProblemDetailsAsError` to `false`: such a response is then a success, and `ToResultFromJsonAsync<T>` reads its body as the value.
 
 ```csharp
 var options = new MapleResultHttpClientOptions { MapSuccessProblemDetailsAsError = false };
@@ -402,11 +401,11 @@ var options = new MapleResultHttpClientOptions { MaxErrorContentSize = null };
 | | `HttpClient.MaxResponseContentBufferSize` | `MaxErrorContentSize` |
 | --- | --- | --- |
 | Bodies | Errors and successes | Errors |
-| When | While `HttpClient` buffers the body: with `HttpCompletionOption.ResponseContentRead`, the default | While `ToResultAsync` reads the body, also with `ResponseHeadersRead` |
+| When | While `HttpClient` buffers the body: with `HttpCompletionOption.ResponseContentRead`, the default | While the package reads the body, also with `ResponseHeadersRead` |
 | Over the limit | The task of the request fails with an `HttpRequestException` (`ConfigurationLimitExceeded`) before there is a response, so the status code is lost; with the [task overloads](requests-without-a-response.md) it is `RequestFailed`, not retryable | The error of the status code, without the body |
 | Default | 2 GB | 1 MiB |
 
-With `ResponseContentRead`, the body is in memory before `ToResultAsync` runs: `MaxResponseContentBufferSize` bounds that copy, and `MaxErrorContentSize` keeps what is made of it small (the text, the parsed document, the metadata). Set the limit of the client to bound the bodies of successes too:
+With `ResponseContentRead`, the body is in memory before the response is mapped: `MaxResponseContentBufferSize` bounds that copy, and `MaxErrorContentSize` keeps what is made of it small (the text, the parsed document, the metadata). Set the limit of the client to bound the bodies of successes too:
 
 ```csharp
 services.AddHttpClient<OrdersClient>(client => client.MaxResponseContentBufferSize = 10 * 1024 * 1024)
@@ -540,7 +539,7 @@ if (error.TypeUri == HttpClientErrors.UnreadableContent.Uri)
 
 | Error | When | Category | Metadata |
 | --- | --- | --- | --- |
-| `InvalidSuccessContent`: “The HTTP response content could not be deserialized.” | A success status code, but the content is empty, the *JSON* value `null`, or not a `T`; with `ToResultOrDefaultAsync<T>`, only content that is not a `T`. | `Critical` | `exceptionType` when deserialization threw |
+| `InvalidSuccessContent`: “The HTTP response content could not be deserialized.” | A success status code, but the content is empty, the *JSON* value `null`, or not a `T`; with `ToResultFromJsonOrDefaultAsync<T>`, only content that is not a `T`. | `Critical` | `exceptionType` when deserialization threw |
 | `UnreadableContent`: “The HTTP response content could not be read.” | The status code and the headers arrived, but reading the content failed (e.g., `HttpIOException` with `ResponseEnded` when the connection drops), for any status code. | `Unavailable` (transient) | `exceptionType`, and `httpRequestError` (e.g., `ResponseEnded`) |
 
 **`InvalidSuccessContent` is `Critical`,** not `Failure`: a 2xx whose content is not a `T` means that the server broke the contract of its API, or that `T` is wrong. Neither is an expected error that the caller could fix, and a service that passes the error on answers with a 500, not with a 422 that blames its own client. It is not retryable in either category; compare the type to tell it from other errors.
@@ -589,7 +588,7 @@ Only a failure of the content becomes an error (see [The errors of this package]
 * `InvalidOperationException`: a `mapError` function returned `null`, `MapStatus` returned a value that is not a category, or the `JsonSerializerOptions` have no resolver where reflection-based serialization is disabled.
 * An exception of a `mapError` function, of `MapStatus`, of `ConfigureError` or of the naming policy.
 
-A failure before there is a response (e.g., no connection, a timeout of `HttpClient`) stays the exception of `HttpClient` when `ToResultAsync` is called on the response. Called on the task of the request, it becomes an error; see [Requests Without a Response](requests-without-a-response.md).
+A failure before there is a response (e.g., no connection, a timeout of `HttpClient`) stays the exception of `HttpClient` when a method is called on the response. Called on the task of the request, it becomes an error; see [Requests Without a Response](requests-without-a-response.md).
 
 ## The response and its content
 The content is read once, from its stream: the body of an error up to `MaxErrorContentSize` ([The size of an error body](#the-size-of-an-error-body)), and a value to its end. Content that was buffered (the default of `HttpClient`) can be read again afterwards; content of a request sent with `HttpCompletionOption.ResponseHeadersRead` cannot. Inside a `mapError` function or `ConfigureError`, use `HttpErrorContext.Content` instead of reading the content again.

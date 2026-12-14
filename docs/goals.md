@@ -12,7 +12,7 @@
 	1. The entries about the response (the status code, the retry hint) are set after the body, so a body cannot change them, and the function of the caller (`ConfigureError`) runs last.
 	1. A retry hint is read only where waiting and repeating the request is what the header means, as a hint makes any error retryable.
 1. Easy to use:
-	1. One call maps a response: `ToResultAsync()` for problem details, `ToResultAsync<T>()` for a value.
+	1. One call maps a response: `ToResultAsync()` for problem details, `ToResultFromJsonAsync<T>()` for a value.
 	1. A custom error body needs one function, in one of two styles, with one context of the response.
 	1. The options are set once, per call, per request or per client of `IHttpClientFactory`, and are read-only once used; there is no global setting.
 1. Runs on modern .NET:

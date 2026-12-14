@@ -62,7 +62,7 @@ using Maple.Results.Extensions.HttpClient;
 Map a response to a `Result<T>`:
 ```csharp
 using var response = await httpClient.GetAsync($"orders/{id}", cancellationToken);
-var result = await response.ToResultAsync<Order>(cancellationToken: cancellationToken);
+var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: cancellationToken);
 
 if (result.TryGetValue(out var order, out var error))
     Console.WriteLine($"Order {order.Id}");
@@ -80,7 +80,7 @@ An API whose errors are not problem details needs a function that reads them:
 ```csharp
 public sealed record ApiError(string Code, string Message);
 
-var result = await response.ToResultAsync<Order, ApiError>(
+var result = await response.ToResultFromJsonAsync<Order, ApiError>(
     (body, context, builder) =>
     {
         if (body is not null)
@@ -97,17 +97,17 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 ```
 
 ## Features
-* **[Mapping responses](docs/guides/mapping-responses.md)** — `ToResultAsync()`, `ToResultAsync<T>()` and `ToResultOrDefaultAsync<T>()`: the value of a successful response, an absent value (a 204 or the *JSON* value `null`), the error of any other status code, and the problem details body that it reads; the errors of this package for content that is not a value or cannot be read.
-* **[Custom error bodies](docs/guides/custom-error-bodies.md)** — `ToResultAsync<TError>(…)` and `ToResultAsync<T, TError>(…)` with a function that changes the error of the status code or returns its own, and `HttpErrorContext`.
+* **[Mapping responses](docs/guides/mapping-responses.md)** — `ToResultAsync()`, `ToResultFromJsonAsync<T>()` and `ToResultFromJsonOrDefaultAsync<T>()`: the value of a successful response, an absent value (a 204 or the *JSON* value `null`), the error of any other status code, and the problem details body that it reads; the errors of this package for content that is not a value or cannot be read.
+* **[Custom error bodies](docs/guides/custom-error-bodies.md)** — `ToResultAsync<TError>(…)` and `ToResultFromJsonAsync<T, TError>(…)` with a function that changes the error of the status code or returns its own, and `HttpErrorContext`.
 * **[Options and dependency injection](docs/guides/options-and-dependency-injection.md)** — `MapleResultHttpClientOptions` (the JSON options, `MapStatus`, `MapSuccessProblemDetailsAsError`, `ErrorKeyNamingPolicy`, `MetadataFromBody`, `MaxErrorContentSize`, `MaxErrorTextLength`, `MetadataFromHeaders`, `RetryAfterStatusCodes`, `ConfigureError`, `TimeProvider`) per call, per request or per client with `AddMapleResult`.
 * **[Members of the body](docs/guides/mapping-responses.md#members-of-the-body)** — `MetadataFromBody`: the members of a problem details body that you name, or a function over the name, as metadata of the error; `traceId` and the retry hint are read without it.
 * **[Headers of the response](docs/guides/mapping-responses.md#headers-of-the-response)** — `MetadataFromHeaders`: the headers that you name (e.g., a request identifier) as metadata of the error; none by default, and never one with credentials.
-* **[Requests without a response](docs/guides/requests-without-a-response.md)** — `ToResultAsync` on the task of a request (`httpClient.GetAsync(…).ToResultAsync()`): a failure without a response becomes `RequestFailed` (with a fixed detail for each `HttpRequestError`) or `RequestTimedOut`, and the response is disposed.
+* **[Requests without a response](docs/guides/requests-without-a-response.md)** — the methods on the task of a request (`httpClient.GetAsync(…).ToResultAsync()`): a failure without a response becomes `RequestFailed` (with a fixed detail for each `HttpRequestError`) or `RequestTimedOut`, and the response is disposed.
 * **[Retry hint](docs/guides/retry-hint.md)** — the `Retry-After` header of 408, 413, 429, 502, 503 and 504 (and of the codes that `RetryAfterStatusCodes` adds), stored in the format of the Resilience abstractions.
 * **Native AOT and trimming** — no reflection of its own; see [Native AOT](#native-aot).
 
 ## How a response is mapped
-A status code from 200 to 299 is a success: `ToResultAsync<T>()` reads the content as *JSON* (or a `text/*` body as a `string`), and `ToResultOrDefaultAsync<T>()` also reads a response without a value (a 204, no content or the *JSON* value `null`) as a success with the default value of `T`. Any other status code is an error, with the category of its status code, the type `about:blank` and the phrase of the status code as its title, changed by a problem details body:
+A status code from 200 to 299 is a success: `ToResultFromJsonAsync<T>()` reads the content as *JSON* whatever its media type (a `string` is a *JSON* string), and `ToResultFromJsonOrDefaultAsync<T>()` also reads a response without a value (a 204, no content or the *JSON* value `null`) as a success with the default value of `T`. Any other status code is an error, with the category of its status code, the type `about:blank` and the phrase of the status code as its title, changed by a problem details body:
 
 | Status code | `ErrorCategory` |
 | --- | --- |
@@ -135,12 +135,12 @@ Every error gets these metadata entries, which a body cannot change:
 `traceId` of a problem details body becomes metadata too, and so do the other members that `MetadataFromBody` names: none by default, as the body of another service may carry what it should have kept to itself (e.g., the headers of the request on the developer exception page of ASP.NET Core). The texts of an error body are cut to `MaxErrorTextLength` characters (2048 by default). See [Mapping Responses](docs/guides/mapping-responses.md) for every rule, and the errors of this package (`HttpClientErrors.InvalidSuccessContent`, `HttpClientErrors.UnreadableContent`). The constants of the keys are in `HttpMetadataKeys` of the core (`Maple.Results.Http`) and in `HttpErrorMetadataKeys`; see [The metadata keys](docs/guides/mapping-responses.md#the-metadata-keys).
 
 ## Options and dependency injection
-`MapleResultHttpClientOptions` holds the settings of the mapping. A `ToResultAsync` method uses its `options` argument, else the options stored on the request (`MapleResultHttpClientOptions.RequestOptionsKey`), else `MapleResultHttpClientOptions.Default`. The options become read-only once used, so an instance is safe to share; there is no global setting.
+`MapleResultHttpClientOptions` holds the settings of the mapping. A method uses its `options` argument, else the options stored on the request (`MapleResultHttpClientOptions.RequestOptionsKey`), else `MapleResultHttpClientOptions.Default`. The options become read-only once used, so an instance is safe to share; there is no global setting.
 
 `AddMapleResult` stores the options of a client of `IHttpClientFactory` on each of its requests, so `ToResultAsync()` needs no argument for its responses. It has three overloads: the default options, a function that sets new options, and a function that returns them from the service provider. In `ConfigureHttpClientDefaults` it sets the options of every client, and a later call for one client starts from them. See [Options and Dependency Injection](docs/guides/options-and-dependency-injection.md).
 
 ## Threads and the synchronization context
-`ToResultAsync` reads the content with `ConfigureAwait(false)`, so a `mapError` function, `MapleResultHttpClientOptions.MapStatus` and `MapleResultHttpClientOptions.ConfigureError` may run on a thread-pool thread, without the `SynchronizationContext` of the caller, also in WPF, Windows Forms, .NET MAUI or Blazor Server. They only build the error: do not access the elements of a user interface or other state bound to the context in them.
+The methods read the content with `ConfigureAwait(false)`, so a `mapError` function, `MapleResultHttpClientOptions.MapStatus` and `MapleResultHttpClientOptions.ConfigureError` may run on a thread-pool thread, without the `SynchronizationContext` of the caller, also in WPF, Windows Forms, .NET MAUI or Blazor Server. They only build the error: do not access the elements of a user interface or other state bound to the context in them.
 
 `ResultConfiguration.ContinueOnCapturedContext` of the core does not apply to them: it is the default of the delegates of `ThenAsync`, `MatchAsync` and the other asynchronous extension methods of `Maple.Result`. The code after `await response.ToResultAsync(…)` continues on the context of the caller. See [Custom Error Bodies](docs/guides/custom-error-bodies.md#threads-and-the-synchronization-context).
 
@@ -186,14 +186,14 @@ A retry hint makes any error retryable for the resilience packages, so it is rea
 An exception of a `mapError` function, of `MapStatus` or of `ConfigureError` is a bug in the code of the caller, not a failure of the service: turned into an error, it would look like an error of the server and hide the bug. Only a failure of the content becomes an error: content that cannot be read (`HttpClientErrors.UnreadableContent`), as the connection can drop after the headers, and content of a successful response that is not a value (`HttpClientErrors.InvalidSuccessContent`); on the task of a request, a failure without a response too (`RequestFailed`, `RequestTimedOut`).
 
 ### Does the package send requests or dispose the response?
-No requests: send them with `HttpClient` as usual. Called on a response (`using var response = …`), `ToResultAsync` leaves the response to you, and a failure before there is a response (e.g., no connection) stays the exception of `HttpClient`. Called on the task of the request (`await httpClient.GetAsync(…).ToResultAsync()`), it disposes the response and maps that failure too; see [Requests Without a Response](docs/guides/requests-without-a-response.md).
+No requests: send them with `HttpClient` as usual. Called on a response (`using var response = …`), the methods leave the response to you, and a failure before there is a response (e.g., no connection) stays the exception of `HttpClient`. Called on the task of the request (`await httpClient.GetAsync(…).ToResultAsync()`), it disposes the response and maps that failure too; see [Requests Without a Response](docs/guides/requests-without-a-response.md).
 
 ## Documentation
 ### Guides
 * [Mapping Responses](docs/guides/mapping-responses.md) — the value of a successful response, the error of an error response, and the problem details that it reads
 * [Custom Error Bodies](docs/guides/custom-error-bodies.md) — the two styles of a `mapError` function, `HttpErrorContext`, and the thread that the functions run on
 * [Options and Dependency Injection](docs/guides/options-and-dependency-injection.md) — `MapleResultHttpClientOptions` per call, per request or per client with `AddMapleResult`
-* [Requests Without a Response](docs/guides/requests-without-a-response.md) — `ToResultAsync` on the task of a request: no connection and the timeout of the client as errors, and what propagates
+* [Requests Without a Response](docs/guides/requests-without-a-response.md) — the methods on the task of a request: no connection and the timeout of the client as errors, and what propagates
 * [Response Headers](docs/guides/response-headers.md) — the headers that are read by default, with their metadata keys and when they are added
 * [Retry Hint](docs/guides/retry-hint.md) — the `Retry-After` header as the retry hint of the error
 * [Migrating from 0.12 to 3.0](docs/migration-v0.12-to-v3.md) — every breaking change, why it was made, and how to update your code
@@ -201,7 +201,7 @@ No requests: send them with `HttpClient` as usual. Called on a response (`using 
 * [Design decisions](docs/design-decisions.md) — what the package leaves out on purpose, and why
 
 ### Reference
-* [Maple.Results.Extensions.HttpClient](docs/Reference/namespace.md) — `ToResultAsync`, `MapleResultHttpClientOptions`, `AddMapleResult`, `HttpErrorContext`, the error types and the metadata keys
+* [Maple.Results.Extensions.HttpClient](docs/Reference/namespace.md) — `ToResultAsync`, `ToResultFromJsonAsync`, `MapleResultHttpClientOptions`, `AddMapleResult`, `HttpErrorContext`, the error types and the metadata keys
 
 ### Standards
 | Standard | What it defines here |

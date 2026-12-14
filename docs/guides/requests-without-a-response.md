@@ -1,6 +1,6 @@
 # Requests Without a Response
 
-How a request that fails before there is a response (no connection, a name that cannot be resolved, the timeout of the client) becomes a failed result too: call `ToResultAsync` on the task of the request instead of on its response.
+How a request that fails before there is a response (no connection, a name that cannot be resolved, the timeout of the client) becomes a failed result too: call the method on the task of the request instead of on its response.
 
 ## Contents
 * [The call](#the-call)
@@ -16,11 +16,11 @@ How a request that fails before there is a response (no connection, a name that 
 * [In a browser](#in-a-browser)
 
 ## The call
-The six overloads of `ToResultAsync` and the three of `ToResultOrDefaultAsync` ([An absent value](mapping-responses.md#an-absent-value)) exist for `Task<HttpResponseMessage>` too, with the same arguments:
+The overloads of `ToResultAsync`, `ToResultFromJsonAsync` and `ToResultFromJsonOrDefaultAsync` ([An absent value](mapping-responses.md#an-absent-value)) exist for `Task<HttpResponseMessage>` too, with the same arguments:
 
 ```csharp
 var result = await httpClient.GetAsync($"orders/{id}", cancellationToken)
-    .ToResultAsync<Order>(cancellationToken: cancellationToken);
+    .ToResultFromJsonAsync<Order>(cancellationToken: cancellationToken);
 ```
 
 A response is mapped as [Mapping Responses](mapping-responses.md) and [Custom Error Bodies](custom-error-bodies.md) describe; a failure without a response becomes [RequestFailed](#requestfailed) or [RequestTimedOut](#requesttimedout).
@@ -29,13 +29,13 @@ The two ways to write the call both compile, and differ:
 
 | Call | A failure without a response | The response |
 | --- | --- | --- |
-| `await httpClient.GetAsync(…).ToResultAsync()` | A failed result | Disposed by `ToResultAsync` |
+| `await httpClient.GetAsync(…).ToResultAsync()` | A failed result | Disposed by the method |
 | `(await httpClient.GetAsync(…)).ToResultAsync()`, or `using var response = await …;` then `response.ToResultAsync()` | The exception of `HttpClient` | Disposed by the caller |
 
-The `cancellationToken` of `ToResultAsync` cancels the reading of the content only: pass the token to the request too, as above.
+The `cancellationToken` of the method cancels the reading of the content only: pass the token to the request too, as above.
 
 ## The response is disposed
-The caller never gets the response, so `ToResultAsync` disposes it in every case: after a success, after an error, and when the reading of the content or a `mapError` function throws. `HttpErrorContext.Response` is valid only inside `mapError` and `ConfigureError`; read what an error needs from it there (e.g., a header), not later.
+The caller never gets the response, so the method disposes it in every case: after a success, after an error, and when the reading of the content or a `mapError` function throws. `HttpErrorContext.Response` is valid only inside `mapError` and `ConfigureError`; read what an error needs from it there (e.g., a header), not later.
 
 ## RequestFailed
 An `HttpRequestException` becomes the error `HttpClientErrors.RequestFailed`, of the category `Unavailable`, as *Microsoft.Extensions.Http.Resilience* treats every `HttpRequestException` as transient. Its detail is a fixed text for the `HttpRequestError` of the exception, whose name is stored under `httpRequestError`; the type of the exception is under `exceptionType`. There is no `httpStatusCode`.
@@ -79,7 +79,7 @@ A status code next to another `HttpRequestError` is not one of a response: 407 w
 ## RequestTimedOut
 The timeout of the client becomes the error `HttpClientErrors.RequestTimedOut`, of the category `Timeout`, with no detail. It is recognised as `HttpClient` documents it: an `OperationCanceledException` whose inner exception is a `TimeoutException`. This covers `HttpClient.Timeout` and `SocketsHttpHandler.ConnectTimeout`. The token of `ToResultAsync` does not change it: a request that timed out stays a timeout.
 
-With `HttpCompletionOption.ResponseHeadersRead`, the timeout of `HttpClient` ends when the headers arrive. A body that is slow afterwards is read by `ToResultAsync`, with its `cancellationToken`.
+With `HttpCompletionOption.ResponseHeadersRead`, the timeout of `HttpClient` ends when the headers arrive. A body that is slow afterwards is read by the method, with its `cancellationToken`.
 
 ## A connection that drops inside the body
 When the connection drops after the headers, two errors are possible:

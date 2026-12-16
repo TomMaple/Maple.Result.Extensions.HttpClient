@@ -8,6 +8,7 @@ How the headers of a response that say when to retry (`Retry-After`, and `retry-
 * [A delay and a date](#a-delay-and-a-date)
 * [A delay in milliseconds](#a-delay-in-milliseconds)
 * [When the delay starts](#when-the-delay-starts)
+* [A date and the clock of the server](#a-date-and-the-clock-of-the-server)
 * [More status codes](#more-status-codes)
 * [The header wins over the body](#the-header-wins-over-the-body)
 * [Reading the hint](#reading-the-hint)
@@ -41,7 +42,7 @@ var options = new MapleResultHttpClientOptions { RetryAfterStatusCodes = { HttpS
 A code below 400 throws an `ArgumentOutOfRangeException`: a success has no hint, and on a 3xx the header times a redirect. A code cannot be removed, and the collection becomes read-only with its options.
 
 ## In a browser
-In Blazor WebAssembly, `HttpClient` runs on the Fetch API of the browser. For a response of another origin, the browser shows only the [CORS-safelisted headers](https://fetch.spec.whatwg.org/#cors-safelisted-response-header-name) and those that the server names in `Access-Control-Expose-Headers`. `Retry-After` is not safelisted, and neither are `retry-after-ms` and `x-ms-retry-after-ms`: unless the server names them in `Access-Control-Expose-Headers` (e.g., `Access-Control-Expose-Headers: Retry-After, retry-after-ms`), they are not there for the package, and the error gets no hint from them (a hint in the body stays). An ASP.NET Core API names them with `WithExposedHeaders("Retry-After", "retry-after-ms")` in its CORS policy.
+In Blazor WebAssembly, `HttpClient` runs on the Fetch API of the browser. For a response of another origin, the browser shows only the [CORS-safelisted headers](https://fetch.spec.whatwg.org/#cors-safelisted-response-header-name) and those that the server names in `Access-Control-Expose-Headers`. `Retry-After` is not safelisted, and neither are `retry-after-ms` and `x-ms-retry-after-ms`: unless the server names them in `Access-Control-Expose-Headers` (e.g., `Access-Control-Expose-Headers: Retry-After, retry-after-ms`), they are not there for the package, and the error gets no hint from them (a hint in the body stays). An ASP.NET Core API names them with `WithExposedHeaders("Retry-After", "retry-after-ms")` in its CORS policy. `Date` is not safelisted either: unless it is named too, a date of `Retry-After` is stored as it is, without the [correction for the clock of the server](#a-date-and-the-clock-of-the-server).
 
 ## A delay and a date
 `Retry-After` is a delay in whole seconds or an HTTP-date (*RFC 9110*, section 10.2.3):
@@ -49,9 +50,9 @@ In Blazor WebAssembly, `HttpClient` runs on the Fetch API of the browser. For a 
 | Header | Metadata |
 | --- | --- |
 | `Retry-After: 120`, received at 07:26:00 UTC | `retryAfterSeconds`: `120`, `retryAfterDate`: `"2026-10-21T07:28:00+00:00"` |
-| `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT` | `retryAfterDate`: `"2026-10-21T07:28:00+00:00"` |
+| `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`, without `Date` | `retryAfterDate`: `"2026-10-21T07:28:00+00:00"` |
 
-A delay is stored with when the wait ends, so a reader that comes later (an orchestrator, a second retry pipeline, a service that passes the error on) waits the time that is really left, not the full delay again.
+A date is moved onto the clock of this machine with the `Date` header of the response; see [A date and the clock of the server](#a-date-and-the-clock-of-the-server). A delay is stored with when the wait ends, so a reader that comes later (an orchestrator, a second retry pipeline, a service that passes the error on) waits the time that is really left, not the full delay again.
 
 ## A delay in milliseconds
 `retry-after-ms` and `x-ms-retry-after-ms` are a delay in milliseconds. They are not a standard: *Azure.Core* reads both, and the SDKs of OpenAI and Anthropic read `retry-after-ms`, all of them before `Retry-After`. Their meaning is one and the same, so the package reads them by default, on the same status codes as `Retry-After`.
@@ -78,7 +79,26 @@ A delay counts from the moment the response was received. The clock that gives t
 * With `AddMapleResult`, the handler of the client reads the clock when the response arrives.
 * Without it, the method that maps the response reads the clock once, before it reads the content, so the time of reading a large or slow body is not added to the wait.
 
-A date needs no clock. It is the clock of the server, compared with the clock of this machine by the readers.
+A date that is corrected with `Date` ([below](#a-date-and-the-clock-of-the-server)) counts from the same moment, so the clock is read for it too. A date without the correction needs no clock.
+
+## A date and the clock of the server
+A date of `Retry-After` is on the clock of the server, and the readers compare it with the clock of this machine. When the two clocks differ by some minutes, the wait would be that much too long, or over before it starts. The `Date` header of the same response is on the clock of the server too (*RFC 9110*, section 6.6.1), so the date minus `Date` is a wait that needs no shared clock. The package counts it from the moment the response was received ([When the delay starts](#when-the-delay-starts)), and stores the result as a date:
+
+| Headers, received at 07:26:00 UTC by the clock of this machine | Metadata |
+| --- | --- |
+| `Retry-After: Wed, 21 Oct 2026 08:28:00 GMT` and `Date: Wed, 21 Oct 2026 08:26:00 GMT` (the clock of the server is an hour ahead) | `retryAfterDate`: `"2026-10-21T07:28:00+00:00"` |
+| `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT` and `Date: Wed, 21 Oct 2026 07:30:00 GMT` | `retryAfterDate`: `"2026-10-21T07:24:00+00:00"`: the wait is over |
+| `Retry-After: Wed, 21 Oct 2026 08:28:00 GMT`, without `Date` | `retryAfterDate`: `"2026-10-21T08:28:00+00:00"`, as it is |
+
+The hint stays a date, as the server sent one: `retryAfterSeconds` is not stored, and `TryGetRetryAfter` gives `RetryAfterKind.Date`. When the two clocks agree, the wait gets longer by the time the response took to arrive, and by less than a second as `Date` has whole seconds; it never gets shorter. A date before `Date` is no special case: the stored date is before the moment of receipt, so `GetRemaining` gives zero and the error is retryable by its hint.
+
+The date is stored as the server sent it when:
+
+* the response has no `Date`, one that cannot be parsed, or two of them;
+* the response has an `Age` header: it comes from a cache, and its `Date` is when the origin server wrote it, not when it was sent (*RFC 9111*, section 5.1). A cache never stores a `429`, and stores a `503` only when told to, so this is rare;
+* the correction is outside the range of `DateTimeOffset` (e.g., a `Date` in the year 9999).
+
+The correction is always on. `ConfigureError` runs after it, so it can still store the date of `context.Response.Headers.RetryAfter` as it is. A member `retryAfterDate` of a body is not corrected: the body may come from another server than the one that wrote `Date` (e.g., a service behind a gateway).
 
 ## The header wins over the body
 The hint of the headers is set after the body was mapped (by the problem details reader or by a `mapError` function). The writers of the Resilience abstractions remove both keys first, in any case of their spelling, so the header replaces a hint of the body (e.g., a member `RetryAfterSeconds`). A date replaces a delay and the other way round. A `detailTemplated` of the body is not touched.

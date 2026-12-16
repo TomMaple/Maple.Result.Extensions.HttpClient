@@ -150,13 +150,13 @@ It works only inside an ASP.NET Core request. Do not forward `traceparent`, `tra
 To store a header of a *response* with the error (e.g., the identifier that the server gave the request), see [Headers of the response](mapping-responses.md#headers-of-the-response).
 
 ## The clock
-A delay of the retry hint (e.g., `Retry-After: 120` or `retry-after-ms: 1500`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the retry hint stores that moment plus the delay; see [Retry Hint](retry-hint.md). The clock that gives the moment is:
+A delay of the retry hint (e.g., `Retry-After: 120` or `retry-after-ms: 1500`) counts from the moment the response was received (*RFC 9110*, section 10.2.3), so the retry hint stores that moment plus the delay; see [Retry Hint](retry-hint.md). A date of `Retry-After` minus the `Date` header of the response counts from the same moment; see [A date and the clock of the server](retry-hint.md#a-date-and-the-clock-of-the-server). The clock that gives the moment is:
 
 1. `MapleResultHttpClientOptions.TimeProvider` of the options (for the handler of `AddMapleResult`, those of the request);
 1. else, for a client with `AddMapleResult`, the `TimeProvider` registered in the service provider;
 1. else `TimeProvider.System`.
 
-The handler of `AddMapleResult` reads the clock when the response arrives, which is earlier than the call of the method that maps it. Without the handler, the method reads the clock once, before it reads the content, so the time of reading the body is not added to the wait. The clock is read only for a delay: a date needs none.
+The handler of `AddMapleResult` reads the clock when the response arrives, which is earlier than the call of the method that maps it. Without the handler, the method reads the clock once, before it reads the content, so the time of reading the body is not added to the wait. The clock is read only for a delay and for a date that is corrected with `Date`: a date without the correction needs none.
 
 In tests, register a fake clock (e.g., `FakeTimeProvider` of *Microsoft.Extensions.TimeProvider.Testing*) or set it on the options:
 

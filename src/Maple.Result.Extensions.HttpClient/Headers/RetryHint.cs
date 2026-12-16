@@ -144,15 +144,16 @@ internal readonly struct RetryHint
         }
 
         var receivedAt = GetReceivedAt(response, options);
-        var difference = retryAt - date;
+        var ticks = receivedAt.UtcTicks + (retryAt.UtcTicks - date.UtcTicks);
 
-        if (difference < DateTimeOffset.MinValue - receivedAt
-            || difference > DateTimeOffset.MaxValue - receivedAt)
+        // A correction outside the range of DateTimeOffset cannot be stored.
+        if (ticks < DateTimeOffset.MinValue.UtcTicks
+            || ticks > DateTimeOffset.MaxValue.UtcTicks)
         {
             return retryAt;
         }
 
-        return receivedAt + difference;
+        return new DateTimeOffset(ticks, TimeSpan.Zero);
     }
 
     private static DateTimeOffset GetReceivedAt(HttpResponseMessage response, MapleResultHttpClientOptions options)

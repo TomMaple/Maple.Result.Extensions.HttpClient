@@ -212,7 +212,7 @@ A server may choose the format of an error by the `Accept` header of the request
 
 * **No rule fits every server.** ASP.NET Core needs the type added to those of the caller, with any quality value; Laravel reads only the first type, so it has to be *JSON*.
 * **It can break a request that succeeds.** A request without `Accept` takes any type. With `application/problem+json` alone, a server that checks `Accept` strictly answers 406, and with `application/json` too, it still does so for an endpoint that returns another type (e.g., *CSV*).
-* **It is one line of the application,** which knows the types that it asks for. See [Asking for problem details](guides/options-and-dependency-injection.md#asking-for-problem-details).
+* **It is a line or two of the application,** which knows the types that it asks for. See [Asking for problem details](guides/options-and-dependency-injection.md#asking-for-problem-details).
 
 ### No telemetry of its own
 The package sends no `traceparent`, `tracestate` or `baggage`, and has no `ActivitySource` or `Meter`: `HttpClient` already creates the `Activity` of the request, sends its trace context, and records its metrics. `tracestate` and `baggage` of a response are not stored either, as they hold the data of vendors and of the application, which can be large or personal.

@@ -133,18 +133,22 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 * **The `JsonSerializerOptions`** of the defaults are read-only: assign new ones to change them, e.g., `new JsonSerializerOptions(options.JsonSerializerOptions) { … }`.
 
 ## Asking for problem details
-Some servers choose the format of an error by the `Accept` header of the request. `HttpClient` sends no `Accept` unless the application sets one, and the handler of `AddMapleResult` does not add it. For a client of a *JSON* API, set it where the client is registered:
+Some servers choose the format of an error by the `Accept` header of the request. `HttpClient` sends no `Accept` unless the application sets one, and the handler of `AddMapleResult` does not add it. For a client of a *JSON* API, set it where the client is registered, with the constants of `MediaTypeNames`:
 
 ```csharp
+using System.Net.Http.Headers;
+using System.Net.Mime;
+
 services.AddHttpClient<OrdersClient>(client =>
     {
         client.BaseAddress = new Uri("https://orders.example.com");
-        client.DefaultRequestHeaders.Accept.ParseAdd("application/json, application/problem+json");
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypeNames.Application.Json));
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypeNames.Application.ProblemJson));
     })
     .AddMapleResult();
 ```
 
-Keep `application/json` first: some servers look only at the first type, and one that checks `Accept` strictly answers a request for `application/problem+json` alone with a 406, also when it would succeed.
+This sends `Accept: application/json, application/problem+json`. Keep `application/json` first: some servers look only at the first type, and one that checks `Accept` strictly answers a request for `application/problem+json` alone with a 406, also when it would succeed.
 
 > [!WARNING]
 > Without `Accept`, a server can answer a request that is not signed in with a redirect to its login page instead of a 401 (e.g., Laravel by default). `HttpClient` follows the redirect, the page is a 200, and `ToResultAsync()` returns a **success**. With `application/json` first, such a server returns the 401.
@@ -153,7 +157,8 @@ A request with an `Accept` of its own does not get the one of the client, so a r
 
 ```csharp
 using var request = new HttpRequestMessage(HttpMethod.Get, $"orders/{id}/invoice");
-request.Headers.Accept.ParseAdd("application/pdf, application/problem+json;q=0.1");
+request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypeNames.Application.Pdf));
+request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypeNames.Application.ProblemJson, 0.1));
 ```
 
 With `application/pdf` alone, the exception handler and the status code pages of ASP.NET Core write no problem details for an endpoint of a minimal API, so the error has only what the status code gives.

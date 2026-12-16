@@ -9,6 +9,7 @@ How to set the options of the mapping, `MapleResultHttpClientOptions`: for one c
 * [For one call](#for-one-call)
 * [For one request](#for-one-request)
 * [For a client: AddMapleResult](#for-a-client-addmapleresult)
+* [Asking for problem details](#asking-for-problem-details)
 * [Forwarding headers](#forwarding-headers)
 * [The clock](#the-clock)
 
@@ -130,6 +131,32 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 * **A setting** replaces the one of the defaults. **A function** of the defaults (`MapStatus`, `ConfigureError`) runs only if the new one calls it, as above.
 * **The collections** (`MetadataFromBody`, `MetadataFromHeaders`, `RetryAfterStatusCodes`) keep the entries of the defaults, and the function adds to them. An entry cannot be removed: a client that needs fewer starts again with `AddMapleResult()` or with a function that returns the options, which replace those of the defaults as a whole.
 * **The `JsonSerializerOptions`** of the defaults are read-only: assign new ones to change them, e.g., `new JsonSerializerOptions(options.JsonSerializerOptions) { … }`.
+
+## Asking for problem details
+Some servers choose the format of an error by the `Accept` header of the request. `HttpClient` sends no `Accept` unless the application sets one, and the handler of `AddMapleResult` does not add it. For a client of a *JSON* API, set it where the client is registered:
+
+```csharp
+services.AddHttpClient<OrdersClient>(client =>
+    {
+        client.BaseAddress = new Uri("https://orders.example.com");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/json, application/problem+json");
+    })
+    .AddMapleResult();
+```
+
+Keep `application/json` first: some servers look only at the first type, and one that checks `Accept` strictly answers a request for `application/problem+json` alone with a 406, also when it would succeed.
+
+> [!WARNING]
+> Without `Accept`, a server can answer a request that is not signed in with a redirect to its login page instead of a 401 (e.g., Laravel by default). `HttpClient` follows the redirect, the page is a 200, and `ToResultAsync()` returns a **success**. With `application/json` first, such a server returns the 401.
+
+A request with an `Accept` of its own does not get the one of the client, so a request for another type (e.g., a download) names both, the problem details with a low quality value:
+
+```csharp
+using var request = new HttpRequestMessage(HttpMethod.Get, $"orders/{id}/invoice");
+request.Headers.Accept.ParseAdd("application/pdf, application/problem+json;q=0.1");
+```
+
+With `application/pdf` alone, the exception handler and the status code pages of ASP.NET Core write no problem details for an endpoint of a minimal API, so the error has only what the status code gives.
 
 ## Forwarding headers
 The handler of `AddMapleResult` adds no header to a request. To copy headers from the request that a service received to the requests that it sends (e.g., a correlation identifier), use [Microsoft.AspNetCore.HeaderPropagation](https://www.nuget.org/packages/Microsoft.AspNetCore.HeaderPropagation) on the same client:

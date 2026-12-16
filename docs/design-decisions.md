@@ -207,6 +207,13 @@ No header is read for a correlation ID unless an entry names it: the names diffe
 ### Nothing is forwarded or sent
 The handler of `AddMapleResult` adds no header to a request: what to send belongs to the application. The package does not reference `Microsoft.AspNetCore.HeaderPropagation`, which needs the shared framework of ASP.NET Core, while this package also runs in console applications, .NET MAUI and Blazor WebAssembly. See [Forwarding headers](guides/options-and-dependency-injection.md#forwarding-headers).
 
+### No option that sends `Accept`
+A server may choose the format of an error by the `Accept` header of the request, but the package has no option that adds `application/problem+json` to it:
+
+* **No rule fits every server.** ASP.NET Core needs the type added to those of the caller, with any quality value; Laravel reads only the first type, so it has to be *JSON*.
+* **It can break a request that succeeds.** A request without `Accept` takes any type. With `application/problem+json` alone, a server that checks `Accept` strictly answers 406, and with `application/json` too, it still does so for an endpoint that returns another type (e.g., *CSV*).
+* **It is a line or two of the application,** which knows the types that it asks for. See [Asking for problem details](guides/options-and-dependency-injection.md#asking-for-problem-details).
+
 ### No telemetry of its own
 The package sends no `traceparent`, `tracestate` or `baggage`, and has no `ActivitySource` or `Meter`: `HttpClient` already creates the `Activity` of the request, sends its trace context, and records its metrics. `tracestate` and `baggage` of a response are not stored either, as they hold the data of vendors and of the application, which can be large or personal.
 

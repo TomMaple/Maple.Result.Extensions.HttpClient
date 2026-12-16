@@ -31,6 +31,11 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     private const string DelayHeader = "120";
     private const string RetryAfterMsHeader = "retry-after-ms";
     private const string RetryAt = "2026-10-21T07:28:00+00:00";
+
+    // The Date and the Retry-After of a server whose clock is an hour ahead: two minutes to wait.
+    private const string ServerDate = "Wed, 21 Oct 2026 08:26:00 GMT";
+    private const string ServerRetryAfter = "Wed, 21 Oct 2026 08:28:00 GMT";
+
     private const string XMsRetryAfterMsHeader = "x-ms-retry-after-ms";
 
     private static readonly DateTimeOffset ReceivedAt = new(2026, 10, 21, 7, 26, 0, TimeSpan.Zero);
@@ -486,6 +491,247 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
         retryAt.ShouldBe(RetryAt);
         error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
+        timeProvider.ReadCount.ShouldBe(0);
+    }
+
+    #endregion
+
+    #region a date and the Date header
+
+    // A date is on the clock of the server, and so is the Date header of the same response (RFC 9110, section 6.6.1): the date minus Date
+    // needs no shared clock, and counts from when the response was received. Received at 07:26:00 here.
+    [Theory]
+    [InlineData("Wed, 21 Oct 2026 07:28:00 GMT", "Wed, 21 Oct 2026 07:26:00 GMT", RetryAt)]
+    [InlineData(ServerRetryAfter, ServerDate, RetryAt)]
+    [InlineData("Wed, 21 Oct 2026 06:58:00 GMT", "Wed, 21 Oct 2026 06:56:00 GMT", RetryAt)]
+    [InlineData("Wed, 21 Oct 2026 07:28:00 GMT", "Wed, 21 Oct 2026 07:25:59 GMT", "2026-10-21T07:28:01+00:00")]
+    [InlineData("Thu, 22 Oct 2026 07:26:00 GMT", "Wed, 21 Oct 2026 07:26:00 GMT", "2026-10-22T07:26:00+00:00")]
+    public async Task ToResultAsync_DateAndTheDateOfTheServer_StoresTheDateOnTheClockOfThisMachine(string retryAfter, string date, string expectedRetryAt)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, ("Retry-After", retryAfter), ("Date", date));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe(expectedRetryAt);
+        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
+        timeProvider.ReadCount.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.RequestTimeout)]
+    [InlineData(HttpStatusCode.RequestEntityTooLarge)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.GatewayTimeout)]
+    public async Task ToResultAsync_DateAndTheDateOfTheServerOnARetryStatus_StoresTheCorrectedDate(HttpStatusCode statusCode)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(statusCode, ("Retry-After", ServerRetryAfter), ("Date", ServerDate));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe(RetryAt);
+    }
+
+    // The corrected date is still a date: a reader is not told that the server sent seconds.
+    [Fact]
+    public async Task ToResultAsync_DateAndTheDateOfTheServer_TryGetRetryAfterGivesADate()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, ("Retry-After", ServerRetryAfter), ("Date", ServerDate));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        var error = await ReadErrorAsync(response, timeProvider);
+        timeProvider.Advance(TimeSpan.FromSeconds(30));
+
+        // Act
+        var isRead = error.TryGetRetryAfter(out var retryAfter, timeProvider);
+
+        // Assert
+        isRead.ShouldBeTrue();
+        retryAfter.ShouldNotBeNull();
+        retryAfter.Kind.ShouldBe(RetryAfterKind.Date);
+        retryAfter.Delay.ShouldBeNull();
+        retryAfter.RetryAt.ShouldBe(ReceivedAt.AddMinutes(2));
+        retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.FromSeconds(90));
+    }
+
+    [Fact]
+    public async Task ToResultAsync_DateAndTheDateOfTheServerAndATimeOfReceiptOnTheRequest_CountsFromThatTime()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, ("Retry-After", ServerRetryAfter), ("Date", ServerDate));
+        response.RequestMessage = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com/orders");
+        response.RequestMessage.Options.Set(MapleResultHttpHandler.ReceivedAtKey, ReceivedAt);
+        var timeProvider = new FakeTimeProvider(ReceivedAt.AddMinutes(5));
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe(RetryAt);
+        timeProvider.ReadCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_DateAndTheDateOfTheServerWithABodyThatTakesTime_CountsFromBeforeTheBodyIsRead()
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        var content = new SlowHttpContent("""{ "title": "Try again later." }""", timeProvider, TimeSpan.FromSeconds(30));
+        using var response = ResponseFactory.Create(HttpStatusCode.ServiceUnavailable, content);
+        response.Headers.TryAddWithoutValidation("Retry-After", ServerRetryAfter);
+        response.Headers.TryAddWithoutValidation("Date", ServerDate);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.Title.ShouldBe("Try again later.");
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe(RetryAt);
+    }
+
+    // A Date that cannot be parsed, or two of them (which one counts is not said), is no Date: the date is stored as it is, without the
+    // clock.
+    [Theory]
+    [InlineData("yesterday")]
+    [InlineData("")]
+    [InlineData("1793000000")]
+    [InlineData("21 Oct 2026")]
+    public async Task ToResultAsync_DateAndADateThatCannotBeParsed_StoresTheDateAsItIs(string date)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, ("Retry-After", ServerRetryAfter), ("Date", date));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe("2026-10-21T08:28:00+00:00");
+        timeProvider.ReadCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_DateAndTwoDates_StoresTheDateAsItIs()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, ("Retry-After", ServerRetryAfter), ("Date", ServerDate), ("Date", "Wed, 21 Oct 2026 07:26:00 GMT"));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe("2026-10-21T08:28:00+00:00");
+        timeProvider.ReadCount.ShouldBe(0);
+    }
+
+    // A response from a cache has the Date of the origin, not of when it was sent (RFC 9111, section 5.1): the Date is ignored, as the
+    // AWS SDKs do, also when the value of Age cannot be parsed.
+    [Theory]
+    [InlineData("30")]
+    [InlineData("0")]
+    [InlineData("-5")]
+    public async Task ToResultAsync_DateAndTheDateOfTheServerWithAnAge_StoresTheDateAsItIs(string age)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, ("Retry-After", ServerRetryAfter), ("Date", ServerDate), ("Age", age));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe("2026-10-21T08:28:00+00:00");
+        timeProvider.ReadCount.ShouldBe(0);
+    }
+
+    // No special case: the date is before the time of receipt, so the wait is over, and the error is retryable by its hint. The date is
+    // not compared with the clock of this machine, which would mix the two clocks.
+    [Fact]
+    public async Task ToResultAsync_DateBeforeTheDateOfTheServer_StoresADateBeforeTheTimeOfReceipt()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, ("Retry-After", "Wed, 21 Oct 2026 07:28:00 GMT"), ("Date", "Wed, 21 Oct 2026 07:30:00 GMT"));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe("2026-10-21T07:24:00+00:00");
+        error.TryGetRetryAfter(out var retryAfter, timeProvider).ShouldBeTrue();
+        retryAfter.ShouldNotBeNull();
+        retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.Zero);
+        error.IsRetryable().ShouldBeTrue();
+    }
+
+    // A correction outside the range of DateTimeOffset cannot be stored: the date is stored as it is.
+    [Theory]
+    [InlineData("Mon, 01 Jan 0001 00:00:00 GMT", "Fri, 31 Dec 9999 23:59:59 GMT", "0001-01-01T00:00:00+00:00")]
+    [InlineData("Fri, 31 Dec 9999 23:59:59 GMT", "Mon, 01 Jan 0001 00:00:00 GMT", "9999-12-31T23:59:59+00:00")]
+    public async Task ToResultAsync_DateWhoseCorrectionOverflows_StoresTheDateAsItIs(string retryAfter, string date, string expectedRetryAt)
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, ("Retry-After", retryAfter), ("Date", date));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe(expectedRetryAt);
+    }
+
+    // A delay needs no Date: it already counts from when the response was received.
+    [Fact]
+    public async Task ToResultAsync_DelayAndTheDateOfTheServer_IgnoresTheDate()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, ("Retry-After", DelayHeader), ("Date", ServerDate));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
+        seconds.ShouldBe(120m);
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe(RetryAt);
+    }
+
+    // The body is not the header, and its server may not be the one that wrote Date.
+    [Fact]
+    public async Task ToResultAsync_DateInTheBodyAndTheDateOfTheServer_StoresTheDateOfTheBodyAsItIs()
+    {
+        // Arrange
+        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, """{ "retryAfterDate": "2026-10-21T08:28:00+00:00" }""", ("Date", ServerDate));
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe("2026-10-21T08:28:00+00:00");
         timeProvider.ReadCount.ShouldBe(0);
     }
 

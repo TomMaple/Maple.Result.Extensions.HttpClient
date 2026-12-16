@@ -39,7 +39,7 @@ Check also:
 A call to another service ends with an `HttpResponseMessage`, and the code that made it wants a `Result`: the value, or an `Error` that says what went wrong. This package does that mapping in one call:
 * **problem details** (*RFC 9457*) read into an `Error`, as the packages of the family write them, so an error passed on by another service comes back equal; the `errors` object of ASP.NET Core is read too, and only the members that you name become metadata,
 * **the category from the status code**, by the table of the core (e.g., 404 → `NotFound`, 429 → `LimitExceeded`), and a title that is the phrase of the status code, never the HTML page of a proxy,
-* **the retry hint** of a `Retry-After` header (or of `retry-after-ms` and `x-ms-retry-after-ms`, in milliseconds), in the format that the resilience packages read,
+* **the retry hint** of a `Retry-After` header (or of `retry-after-ms` and `x-ms-retry-after-ms`, in milliseconds), in the format that the resilience packages read, with a date moved onto your clock by the `Date` of the response,
 * **your own error bodies** with one function and one context of the response,
 * **options per call, per request or per client** of `IHttpClientFactory`, read-only once used, with no global state,
 * **no reflection of its own**: Native AOT and trimming compatibility.
@@ -207,7 +207,8 @@ No requests: send them with `HttpClient` as usual. Called on a response (`using 
 | Standard | What it defines here |
 | --- | --- |
 | [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) | Problem Details for HTTP APIs: the error body that is read, and its extension members, which become metadata when the options name them. |
-| [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110) | The meaning and the phrases of the status codes, and the `Retry-After` header ([section 10.2.3](https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3)). |
+| [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110) | The meaning and the phrases of the status codes, the `Retry-After` header ([section 10.2.3](https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3)), and the `Date` header that a date of `Retry-After` is corrected with ([section 6.6.1](https://www.rfc-editor.org/rfc/rfc9110#section-6.6.1)). |
+| [RFC 9111, section 5.1](https://www.rfc-editor.org/rfc/rfc9111#section-5.1) | The `Age` header of a response from a cache, whose `Date` is that of the origin: a date of `Retry-After` is then not corrected. |
 | [RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585#section-4) | `429 Too Many Requests`, read as `LimitExceeded`, with its `Retry-After` header. |
 | [RFC 3986, section 5](https://www.rfc-editor.org/rfc/rfc3986#section-5) | How a relative `type` or `instance` is resolved against the *URI* of the request. |
 | [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) | The *JSON Pointers* of the error details, also those converted from the keys of ASP.NET Core. |

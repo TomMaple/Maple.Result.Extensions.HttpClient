@@ -29,7 +29,7 @@ Content that is not a `T` is still the error `InvalidSuccessContent`, e.g., only
 
 
 ## ToResultFromJsonOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L498" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L499" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>` whose value may be absent: the content read as `T` for a success status code, or the default value of `T` when the response has none; the error of an error response is the error of the status code, changed by a function that gets the body read as `TError`.
 
@@ -91,7 +91,7 @@ var result = await response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(
 
 
 ## ToResultFromJsonOrDefaultAsync&lt;T, TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L532" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L533" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>` whose value may be absent: the content read as `T` for a success status code, or the default value of `T` when the response has none; the error of an error response is the one that a function returns for the body read as `TError`.
 
@@ -154,7 +154,7 @@ var result = await response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(
 
 
 ## ToResultFromJsonOrDefaultAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L467" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L468" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>` whose value may be absent: the content read as `T` for a success status code, or the default value of `T` when the response has none; otherwise the error of the status code.
 

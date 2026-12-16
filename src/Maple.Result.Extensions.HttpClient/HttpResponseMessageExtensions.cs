@@ -158,10 +158,11 @@ public static class HttpResponseMessageExtensions
         ///         that can be parsed becomes the retry hint of the error, in the format of
         ///         <i>Maple.Result.Extensions.Resilience.Abstractions</i> (read with <c>TryGetRetryAfter</c>): a delay (e.g., <c>120</c>) is
         ///         stored in seconds, with its fraction (e.g., <c>1.5</c> for <c>retry-after-ms: 1500</c>), with when the wait ends, counted
-        ///         from when the response was received (see <see cref="MapleResultHttpClientOptions.TimeProvider" />), and a date as it is. It
-        ///         replaces a hint of the body in any case of its keys. On any other status code the headers add nothing, as a hint makes an
-        ///         error retryable: e.g., on 409 or 412 the same request fails again, and on 3xx <c>Retry-After</c> times a redirect. A
-        ///         header that cannot be parsed adds nothing either. <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs last.
+        ///         from when the response was received (see <see cref="MapleResultHttpClientOptions.TimeProvider" />), and a date on the clock
+        ///         of this machine: the date minus the <c>Date</c> header of the response, counted from the same moment. It replaces a hint
+        ///         of the body in any case of its keys. On any other status code the headers add nothing, as a hint makes an error
+        ///         retryable: e.g., on 409 or 412 the same request fails again, and on 3xx <c>Retry-After</c> times a redirect. A header
+        ///         that cannot be parsed adds nothing either. <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs last.
         ///     </para>
         ///     <para>
         ///         When the content of an error response cannot be read (e.g., the connection drops after the headers), the result is the

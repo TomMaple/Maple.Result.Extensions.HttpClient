@@ -50,6 +50,7 @@ internal static class Scenarios
             new Scenario("Reads the options of a client of IHttpClientFactory (AddMapleResult)", ReadClientOptionsAsync),
             new Scenario("Stores a Retry-After delay as the retry hint that TryGetRetryAfter reads", ReadRetryAfterDelayAsync),
             new Scenario("Stores a Retry-After date as the retry hint that TryGetRetryAfter reads", ReadRetryAfterDateAsync),
+            new Scenario("Corrects a Retry-After date with the Date of the response, on the clock of this machine", ReadRetryAfterDateWithDateAsync),
             new Scenario("Stores a retry-after-ms delay, with its fraction of a second, as the retry hint", ReadRetryAfterMsAsync),
             new Scenario("Stores a header that the options name in the metadata of the error", ReadHeaderMetadataAsync),
             new Scenario("Returns InvalidSuccessContent for a body that is not a T", ReadInvalidSuccessValueAsync),
@@ -167,6 +168,26 @@ internal static class Scenarios
         Expect.True(error.TryGetRetryAfter(out var retryAfter));
         Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
         Expect.Equal(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero), retryAfter.RetryAt);
+    }
+
+    private static async Task ReadRetryAfterDateWithDateAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.ServiceUnavailable);
+        response.Headers.TryAddWithoutValidation("Retry-After", "Wed, 21 Oct 2026 08:28:00 GMT");
+        response.Headers.TryAddWithoutValidation("Date", "Wed, 21 Oct 2026 08:26:00 GMT");
+        var before = DateTimeOffset.UtcNow;
+
+        // Act
+        var result = await response.ToResultAsync();
+
+        // Assert
+        var after = DateTimeOffset.UtcNow;
+        Expect.True(result.TryGetError(out var error));
+        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
+        Expect.True(retryAfter.RetryAt >= before.AddMinutes(2));
+        Expect.True(retryAfter.RetryAt <= after.AddMinutes(2));
     }
 
     private static async Task ReadRetryAfterDelayAsync()

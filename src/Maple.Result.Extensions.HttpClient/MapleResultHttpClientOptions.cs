@@ -433,7 +433,10 @@ public sealed class MapleResultHttpClientOptions
     ///         headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and <c>Retry-After</c> that can be parsed becomes the retry hint of
     ///         the error, in the format of <i>Maple.Result.Extensions.Resilience.Abstractions</i> (<c>TryGetRetryAfter</c>). A delay (e.g.,
     ///         <c>Retry-After: 120</c> or <c>retry-after-ms: 1500</c>) counts from the moment the response was received (<i>RFC 9110</i>,
-    ///         section 10.2.3), so the hint stores that moment plus the delay too; a date needs no clock.
+    ///         section 10.2.3), so the hint stores that moment plus the delay too. A date (e.g.,
+    ///         <c>Retry-After: Wed, 21 Oct 2026 07:28:00 GMT</c>) minus the <c>Date</c> header of the response counts from the same
+    ///         moment, so that a difference of the clock of the server and this clock does not change the wait; without a <c>Date</c>,
+    ///         or with an <c>Age</c> (a response from a cache), the date is stored as it is and needs no clock.
     ///     </para>
     ///     <para>
     ///         The handler of <c>AddMapleResult</c> (see <see cref="Microsoft.Extensions.DependencyInjection.MapleResultHttpClientBuilderExtensions" />)

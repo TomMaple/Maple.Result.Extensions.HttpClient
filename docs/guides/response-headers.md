@@ -13,7 +13,7 @@ These entries are added by default. A header that a later version reads on its o
 | Metadata key | Header | When it is added | Notes |
 | --- | --- | --- | --- |
 | `retryAfterSeconds` | `retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After` | The status code is one of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 or 504 by default), and the first of the headers that can be parsed is a delay: in milliseconds (e.g., `retry-after-ms: 1500`) or in whole seconds (e.g., `Retry-After: 120`). | The delay in seconds, with its fraction, e.g., `1.5` or `120`. It is always stored together with `retryAfterDate`. Details: [Retry Hint](retry-hint.md#a-delay-in-milliseconds). |
-| `retryAfterDate` | `retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After` | The status code is one of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 or 504 by default), and the first of the headers that can be parsed is a delay or an HTTP-date (e.g., `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`). | When the wait ends, e.g., `"2026-10-21T07:28:00+00:00"`. For a delay, it is the moment the response was received plus the delay. Details: [Retry Hint](retry-hint.md#when-the-delay-starts). |
+| `retryAfterDate` | `retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After` | The status code is one of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 or 504 by default), and the first of the headers that can be parsed is a delay or an HTTP-date (e.g., `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`). | When the wait ends, e.g., `"2026-10-21T07:28:00+00:00"`. For a delay, it is the moment the response was received plus the delay. For a date, it is the moment the response was received plus the date minus `Date`, when the response has a `Date` and no `Age`. Details: [Retry Hint](retry-hint.md#when-the-delay-starts). |
 
 What holds for every row:
 
@@ -28,13 +28,14 @@ The two keys of these headers are the retry hint of the error, in the metadata f
 The metadata `httpStatusCode` is on every error too, but it is the status code of the response, not a header; see [What every error gets](mapping-responses.md#what-every-error-gets).
 
 ## Read, but not stored
-These headers decide how the content is read. They add nothing to the metadata.
+These headers decide how the content is read, or when a retry hint ends. They add nothing to the metadata.
 
 | Header | What it decides |
 | --- | --- |
 | `Content-Type`, the media type | Whether the body of an error is read as problem details: `application/json` or a type with the `+json` suffix (e.g., `application/problem+json`); see [Problem details](mapping-responses.md#problem-details). The value of a success is read as *JSON* whatever the media type; see [A successful response](mapping-responses.md#a-successful-response). |
 | `Content-Type`, the `charset` parameter | The character set that the content is read in; *UTF-8* when there is none, or one that the runtime does not know. See [The response and its content](mapping-responses.md#the-response-and-its-content). |
 | `Content-Length` | A length of zero on a successful response of `ToResultFromJsonAsync<T>()`: there is no value, and the result is the error `InvalidSuccessContent` without reading the content. |
+| `Date`, `Age` | Where the date of a `Retry-After` is on the clock of this machine: the date minus `Date` counts from when the response was received. With an `Age` (a response from a cache), or without a `Date` that can be parsed, the date is stored as it is. See [A date and the clock of the server](retry-hint.md#a-date-and-the-clock-of-the-server). |
 
 ## Not read
 * **Any other header of the response,** unless an entry of `MapleResultHttpClientOptions.MetadataFromHeaders` names it (e.g., a request identifier in `X-Request-ID`), or the application reads it in `ConfigureError`, with `context.Response.Headers`.

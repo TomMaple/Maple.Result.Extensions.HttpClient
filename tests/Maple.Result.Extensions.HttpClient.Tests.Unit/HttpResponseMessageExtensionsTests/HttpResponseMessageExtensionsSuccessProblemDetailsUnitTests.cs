@@ -524,6 +524,23 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         seconds.ShouldBe(1.5m);
     }
 
+    [Fact]
+    public async Task ToResultAsync_RetryStatusInTheBody_CorrectsTheRetryAfterDateWithTheDateOfTheServer()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":503}""");
+        response.Headers.TryAddWithoutValidation("Retry-After", "Wed, 21 Oct 2026 08:28:00 GMT");
+        response.Headers.TryAddWithoutValidation("Date", "Wed, 21 Oct 2026 08:26:00 GMT");
+
+        // Act
+        var result = await response.ToResultAsync(CreateOptionsWithTime(), CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
+        retryAt.ShouldBe("2026-10-21T07:28:00+00:00");
+    }
+
     [Theory]
     [InlineData("""{"status":409}""")]
     [InlineData("""{"status":200}""")]

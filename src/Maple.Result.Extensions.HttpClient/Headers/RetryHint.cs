@@ -24,9 +24,10 @@ namespace Maple.Results.Extensions.HttpClient.Headers;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The headers are read in the order of <i>Azure.Core</i>: <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> (a delay in
-///         milliseconds, also with a fraction), then <c>Retry-After</c> (a delay in whole seconds, or a date). A header that is missing
-///         or cannot be parsed passes on to the next one.
+///         The headers are read in one order: those of <i>Azure.Core</i>, <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> (a delay in
+///         milliseconds, also with a fraction) and <c>Retry-After</c> (a delay in whole seconds, or a date), then the resets of
+///         <see cref="MapleResultHttpClientOptions.RateLimitResets" /> in the order in which they were added, each only when its limit
+///         is used up. A header that is missing, has two values or cannot be parsed passes on to the next one.
 ///     </para>
 ///     <para>
 ///         A date is on the clock of the server, and so is the <c>Date</c> header of the same response (<i>RFC 9110</i>, section
@@ -43,8 +44,11 @@ internal readonly struct RetryHint
     private const string RetryAfterMsHeaderName = "retry-after-ms";
     private const string XMsRetryAfterMsHeaderName = "x-ms-retry-after-ms";
 
-    // The largest number of milliseconds of a TimeSpan: 922,337,203,685,477.5807.
-    private static readonly decimal MaxMilliseconds = (decimal)TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerMillisecond;
+    // The largest Unix time of a DateTimeOffset, in ticks: 9999-12-31T23:59:59.9999999Z.
+    private static readonly long MaxUnixTimeTicks = DateTimeOffset.MaxValue.UtcTicks - DateTimeOffset.UnixEpoch.UtcTicks;
+
+    // RFC 3339 with a Z or an offset, with seconds, and with a fraction of up to seven digits (a tick) or without.
+    private static readonly string[] Rfc3339Formats = ["yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz"];
 
     #endregion
 
@@ -89,8 +93,9 @@ internal readonly struct RetryHint
     ///         <see cref="TimeProvider.System" />).
     ///     </para>
     ///     <para>
-    ///         A date is corrected with the <c>Date</c> header (<see cref="CorrectWithTheDateOfTheServer" />), with the time of receipt
-    ///         as for a delay. The clock is read only for a delay and for a date that is corrected.
+    ///         A date (also a reset that is a Unix time or a date) is corrected with the <c>Date</c> header
+    ///         (<see cref="CorrectWithTheDateOfTheServer" />), with the time of receipt as for a delay. The clock is read only for a delay
+    ///         and for a date that is corrected, and at most once.
     ///     </para>
     /// </remarks>
     internal static RetryHint? Read(HttpResponseMessage response, MapleResultHttpClientOptions options, HttpStatusCode statusCode)
@@ -98,9 +103,10 @@ internal readonly struct RetryHint
         if (!options.RetryAfterStatusCodes.Contains(statusCode))
             return null;
 
-        var retryAfter = response.Headers.RetryAfter;
-        var delay = ReadMilliseconds(response.Headers, RetryAfterMsHeaderName)
-                    ?? ReadMilliseconds(response.Headers, XMsRetryAfterMsHeaderName)
+        var headers = response.Headers;
+        var retryAfter = headers.RetryAfter;
+        var delay = ReadDelayHeader(headers, RetryAfterMsHeaderName, TimeSpan.TicksPerMillisecond)
+                    ?? ReadDelayHeader(headers, XMsRetryAfterMsHeaderName, TimeSpan.TicksPerMillisecond)
                     ?? retryAfter?.Delta;
 
         if (delay is { } value)
@@ -115,7 +121,7 @@ internal readonly struct RetryHint
             return new RetryHint(null, retryAt);
         }
 
-        return null;
+        return ReadRateLimitResets(response, options);
     }
 
     #region helper methods
@@ -167,33 +173,178 @@ internal readonly struct RetryHint
     }
 
     /// <summary>
-    ///     Reads a header whose value is a delay in milliseconds: digits, with a fraction after a <c>.</c> or without, and white space at
-    ///     its ends. A fraction of a tick is rounded up, so the delay is never shorter than the header says.
+    ///     Returns whether the limit of a reset is used up: its remaining header has one value that is a whole number equal to
+    ///     <c>0</c>, or the entry names no remaining header. A remaining header that is missing or cannot be read says nothing.
+    /// </summary>
+    private static bool IsLimitUsedUp(HttpResponseHeaders headers, string? remainingHeaderName)
+    {
+        if (remainingHeaderName is null)
+            return true;
+
+        return TryReadSingleValue(headers, remainingHeaderName, out var text)
+               && long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var remaining)
+               && remaining == 0;
+    }
+
+    /// <summary>
+    ///     Reads a date of <see cref="RateLimitResetFormat.Date" />: <i>RFC 3339</i> with a <c>Z</c> or an offset, or an HTTP-date, which
+    ///     is read by the parser of <c>Retry-After</c>.
+    /// </summary>
+    /// <returns>The date, or <see langword="null" /> for any other text, also a date without an offset.</returns>
+    private static DateTimeOffset? ReadDate(ReadOnlySpan<char> text)
+    {
+        if (DateTimeOffset.TryParseExact(text, Rfc3339Formats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date))
+            return date;
+
+        var value = text.ToString();
+
+        return RetryConditionHeaderValue.TryParse(value, out var retryCondition)
+            ? retryCondition.Date
+            : null;
+    }
+
+    /// <summary>
+    ///     Reads a delay: a number of units (<see cref="HeaderNumberReader" />), rounded up to a tick.
+    /// </summary>
+    /// <returns>The delay, or <see langword="null" /> if the text is not such a number, or it is longer than a <see cref="TimeSpan" />.</returns>
+    private static TimeSpan? ReadDelay(ReadOnlySpan<char> text, long ticksPerUnit)
+    {
+        if (!HeaderNumberReader.TryRead(text, out var value))
+            return null;
+
+        var ticks = HeaderNumberReader.ToTicks(value, ticksPerUnit, TimeSpan.MaxValue.Ticks);
+
+        return ticks is { } delayTicks
+            ? TimeSpan.FromTicks(delayTicks)
+            : null;
+    }
+
+    /// <summary>
+    ///     Reads a header whose value is a delay in a unit, e.g., <c>retry-after-ms</c> in milliseconds.
     /// </summary>
     /// <returns>
-    ///     The delay, or <see langword="null" /> if the header is missing, has more than one value, or its value is not such a number
+    ///     The delay, or <see langword="null" /> if the header is missing, has more than one value, or its value is not a number
     ///     (e.g., a sign, an exponent or a unit) or is longer than a <see cref="TimeSpan" />.
     /// </returns>
-    private static TimeSpan? ReadMilliseconds(HttpResponseHeaders headers, string headerName)
+    private static TimeSpan? ReadDelayHeader(HttpResponseHeaders headers, string headerName, long ticksPerUnit)
     {
-        // Two values (two lines of the header) do not say which one counts.
+        return TryReadSingleValue(headers, headerName, out var text)
+            ? ReadDelay(text, ticksPerUnit)
+            : null;
+    }
+
+    /// <summary>
+    ///     Reads the hint of a reset whose limit is used up: a delay counted from when the response was received, or a date corrected
+    ///     with the <c>Date</c> header.
+    /// </summary>
+    /// <returns>The hint, or <see langword="null" /> if the limit is not used up, or the reset header is missing or cannot be read.</returns>
+    private static RetryHint? ReadRateLimitReset(HttpResponseMessage response, MapleResultHttpClientOptions options, RateLimitReset reset)
+    {
+        var headers = response.Headers;
+        if (!IsLimitUsedUp(headers, reset.RemainingHeaderName)
+            || !TryReadSingleValue(headers, reset.HeaderName, out var text))
+        {
+            return null;
+        }
+
+        var delay = ReadResetDelay(reset.Format, text);
+        if (delay is { } value)
+        {
+            var receivedAt = GetReceivedAt(response, options);
+            return new RetryHint(value, receivedAt);
+        }
+
+        var serverRetryAt = ReadResetDate(reset.Format, text);
+        if (serverRetryAt is { } date)
+        {
+            var retryAt = CorrectWithTheDateOfTheServer(response, options, date);
+            return new RetryHint(null, retryAt);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    ///     Reads the resets of <see cref="MapleResultHttpClientOptions.RateLimitResets" /> in their order: the first that counts and
+    ///     can be read is the hint.
+    /// </summary>
+    private static RetryHint? ReadRateLimitResets(HttpResponseMessage response, MapleResultHttpClientOptions options)
+    {
+        var resets = options.RateLimitResets;
+        for (var index = 0; index < resets.Count; index++)
+        {
+            var reset = resets.GetEntry(index);
+            var hint = ReadRateLimitReset(response, options, reset);
+            if (hint is not null)
+                return hint;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    ///     Reads the value of a reset that is a time on the clock of the server: a Unix time or a date.
+    /// </summary>
+    /// <returns>The time, or <see langword="null" /> for a format of a delay, or a value that cannot be read.</returns>
+    private static DateTimeOffset? ReadResetDate(RateLimitResetFormat format, ReadOnlySpan<char> text)
+    {
+        return format switch
+        {
+            RateLimitResetFormat.UnixTime => ReadUnixTime(text),
+            RateLimitResetFormat.Date => ReadDate(text),
+            _ => null
+        };
+    }
+
+    /// <summary>
+    ///     Reads the value of a reset that is a delay: seconds or a duration of Go.
+    /// </summary>
+    /// <returns>The delay, or <see langword="null" /> for a format of a time, or a value that cannot be read.</returns>
+    private static TimeSpan? ReadResetDelay(RateLimitResetFormat format, ReadOnlySpan<char> text)
+    {
+        return format switch
+        {
+            RateLimitResetFormat.Seconds => ReadDelay(text, TimeSpan.TicksPerSecond),
+            RateLimitResetFormat.GoDuration => GoDurationReader.Read(text),
+            _ => null
+        };
+    }
+
+    /// <summary>
+    ///     Reads a Unix time: the seconds since 1970-01-01T00:00:00Z, also with a fraction, rounded up to a tick.
+    /// </summary>
+    /// <returns>The time in UTC, or <see langword="null" /> if the text is not a number, or the time is after the year 9999.</returns>
+    private static DateTimeOffset? ReadUnixTime(ReadOnlySpan<char> text)
+    {
+        if (!HeaderNumberReader.TryRead(text, out var seconds))
+            return null;
+
+        var ticks = HeaderNumberReader.ToTicks(seconds, TimeSpan.TicksPerSecond, MaxUnixTimeTicks);
+
+        return ticks is { } unixTimeTicks
+            ? new DateTimeOffset(DateTimeOffset.UnixEpoch.UtcTicks + unixTimeTicks, TimeSpan.Zero)
+            : null;
+    }
+
+    /// <summary>
+    ///     Reads the value of a header that has one, without white space at its ends.
+    /// </summary>
+    /// <returns>
+    ///     <see langword="true" /> if the header is there with one value; <see langword="false" /> if it is missing or has two values (two
+    ///     lines of the header do not say which one counts).
+    /// </returns>
+    private static bool TryReadSingleValue(HttpResponseHeaders headers, string headerName, out ReadOnlySpan<char> value)
+    {
         if (!headers.NonValidated.TryGetValues(headerName, out var values)
             || values.Count != 1)
         {
-            return null;
+            value = default;
+            return false;
         }
 
-        var text = values.ToString().AsSpan().Trim(" \t");
-        if (!decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var milliseconds)
-            || milliseconds > MaxMilliseconds)
-        {
-            return null;
-        }
+        value = values.ToString().AsSpan().Trim(" \t");
 
-        var exactTicks = milliseconds * TimeSpan.TicksPerMillisecond;
-        var ticks = (long)decimal.Ceiling(exactTicks);
-
-        return TimeSpan.FromTicks(ticks);
+        return true;
     }
 
     #endregion

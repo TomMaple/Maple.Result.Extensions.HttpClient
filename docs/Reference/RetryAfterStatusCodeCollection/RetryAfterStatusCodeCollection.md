@@ -4,7 +4,7 @@ Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
 Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/RetryAfterStatusCodeCollection.cs" target="_blank">RetryAfterStatusCodeCollection.cs</a>
 
-The status codes of an error response whose retry hint is read: its headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body.
+The status codes of an error response whose retry hint is read: its headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, the resets of [RateLimitResets](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RateLimitResets.md), and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body.
 
 ```csharp
 public sealed class RetryAfterStatusCodeCollection : IReadOnlyCollection<HttpStatusCode>
@@ -17,7 +17,7 @@ Implements [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collectio
 ## Remarks
 It is the [RetryAfterStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md) of the options. It starts with 408, 413, 429, 502, 503 and 504: 413 (*RFC 9110*, section 15.5.14), 429 (*RFC 6585*, section 4) and 503 (*RFC 9110*, section 15.6.4), where `Retry-After` times a retry, and 408, 502 and 504, whose errors are retryable by their category anyway (the hint adds only when).
 
-A hint makes any error retryable ([IsRetryable](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_IsRetryable.md) of *Maple.Result.Extensions.Resilience.Abstractions*), so a code is added only for a server that sends a hint on it on purpose, e.g., 409 for a resource that is locked for a while. On any other code the header and the three members are not read, also when [MetadataFromBody](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MetadataFromBody.md) accepts every member.
+A hint makes any error retryable ([IsRetryable](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_IsRetryable.md) of *Maple.Result.Extensions.Resilience.Abstractions*), so a code is added only for a server that sends a hint on it on purpose, e.g., 409 for a resource that is locked for a while. On any other code the headers and the three members are not read, also when [MetadataFromBody](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MetadataFromBody.md) accepts every member. GitHub answers its primary rate limit with a 403 too, so its recipe adds 403.
 
 A code cannot be removed. An instance is created by its options, and it becomes read-only together with them; after that, [Add(HttpStatusCode)](RetryAfterStatusCodeCollection_Add.md) throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). Enumerating the collection gives the codes in ascending order.
 

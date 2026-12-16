@@ -39,7 +39,7 @@ Check also:
 A call to another service ends with an `HttpResponseMessage`, and the code that made it wants a `Result`: the value, or an `Error` that says what went wrong. This package does that mapping in one call:
 * **problem details** (*RFC 9457*) read into an `Error`, as the packages of the family write them, so an error passed on by another service comes back equal; the `errors` object of ASP.NET Core is read too, and only the members that you name become metadata,
 * **the category from the status code**, by the table of the core (e.g., 404 → `NotFound`, 429 → `LimitExceeded`), and a title that is the phrase of the status code, never the HTML page of a proxy,
-* **the retry hint** of a `Retry-After` header (or of `retry-after-ms` and `x-ms-retry-after-ms`, in milliseconds), in the format that the resilience packages read, with a date moved onto your clock by the `Date` of the response,
+* **the retry hint** of a `Retry-After` header (or of `retry-after-ms` and `x-ms-retry-after-ms`, in milliseconds, or of the rate-limit resets that you name, e.g., `x-ratelimit-reset`), in the format that the resilience packages read, with a date moved onto your clock by the `Date` of the response,
 * **your own error bodies** with one function and one context of the response,
 * **options per call, per request or per client** of `IHttpClientFactory`, read-only once used, with no global state,
 * **no reflection of its own**: Native AOT and trimming compatibility.
@@ -103,7 +103,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 * **[Members of the body](docs/guides/mapping-responses.md#members-of-the-body)** — `MetadataFromBody`: the members of a problem details body that you name, or a function over the name, as metadata of the error; `traceId` and the retry hint are read without it.
 * **[Headers of the response](docs/guides/mapping-responses.md#headers-of-the-response)** — `MetadataFromHeaders`: the headers that you name (e.g., a request identifier) as metadata of the error; none by default, and never one with credentials.
 * **[Requests without a response](docs/guides/requests-without-a-response.md)** — the methods on the task of a request (`httpClient.GetAsync(…).ToResultAsync()`): a failure without a response becomes `RequestFailed` (with a fixed detail for each `HttpRequestError`) or `RequestTimedOut`, and the response is disposed.
-* **[Retry hint](docs/guides/retry-hint.md)** — the `Retry-After` header of 408, 413, 429, 502, 503 and 504 (and of the codes that `RetryAfterStatusCodes` adds), stored in the format of the Resilience abstractions.
+* **[Retry hint](docs/guides/retry-hint.md)** — the `Retry-After` header of 408, 413, 429, 502, 503 and 504 (and of the codes that `RetryAfterStatusCodes` adds), and the resets of rate limits that `RateLimitResets` names, stored in the format of the Resilience abstractions.
 * **Native AOT and trimming** — no reflection of its own; see [Native AOT](#native-aot).
 
 ## How a response is mapped
@@ -130,7 +130,7 @@ Every error gets these metadata entries, which a body cannot change:
 | Key | Value | Read with |
 | --- | --- | --- |
 | `httpStatusCode` | the status code, an `int` (e.g., `404`) | `error.TryGetHttpStatusCode(out var statusCode)` |
-| `retryAfterSeconds`, `retryAfterDate` | the retry hint of a `retry-after-ms`, `x-ms-retry-after-ms` or `Retry-After` header on 408, 413, 429, 502, 503 and 504 (`RetryAfterStatusCodes`) | `error.TryGetRetryAfter(out var retryAfter)` (Resilience abstractions) |
+| `retryAfterSeconds`, `retryAfterDate` | the retry hint of a `retry-after-ms`, `x-ms-retry-after-ms` or `Retry-After` header, or of a reset of `RateLimitResets`, on 408, 413, 429, 502, 503 and 504 (`RetryAfterStatusCodes`) | `error.TryGetRetryAfter(out var retryAfter)` (Resilience abstractions) |
 
 `traceId` of a problem details body becomes metadata too, and so do the other members that `MetadataFromBody` names: none by default, as the body of another service may carry what it should have kept to itself (e.g., the headers of the request on the developer exception page of ASP.NET Core). The texts of an error body are cut to `MaxErrorTextLength` characters (2048 by default). See [Mapping Responses](docs/guides/mapping-responses.md) for every rule, and the errors of this package (`HttpClientErrors.InvalidSuccessContent`, `HttpClientErrors.UnreadableContent`). The constants of the keys are in `HttpMetadataKeys` of the core (`Maple.Results.Http`) and in `HttpErrorMetadataKeys`; see [The metadata keys](docs/guides/mapping-responses.md#the-metadata-keys).
 
@@ -195,7 +195,7 @@ No requests: send them with `HttpClient` as usual. Called on a response (`using 
 * [Options and Dependency Injection](docs/guides/options-and-dependency-injection.md) — `MapleResultHttpClientOptions` per call, per request or per client with `AddMapleResult`
 * [Requests Without a Response](docs/guides/requests-without-a-response.md) — the methods on the task of a request: no connection and the timeout of the client as errors, and what propagates
 * [Response Headers](docs/guides/response-headers.md) — the headers that are read by default, with their metadata keys and when they are added
-* [Retry Hint](docs/guides/retry-hint.md) — the `Retry-After` header as the retry hint of the error
+* [Retry Hint](docs/guides/retry-hint.md) — the `Retry-After` header and the resets of rate limits as the retry hint of the error
 * [Migrating from 0.12 to 3.0](docs/migration-v0.12-to-v3.md) — every breaking change, why it was made, and how to update your code
 * [Goals](docs/goals.md) — what this package aims for
 * [Design decisions](docs/design-decisions.md) — what the package leaves out on purpose, and why

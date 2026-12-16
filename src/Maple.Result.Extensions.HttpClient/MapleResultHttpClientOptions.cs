@@ -392,6 +392,22 @@ public sealed class MapleResultHttpClientOptions
     public HeaderMetadataCollection MetadataFromHeaders { get; } = new();
 
     /// <summary>
+    ///     Gets the reset headers of the rate limits of an API that are read as the retry hint of an error, e.g., the
+    ///     <c>x-ratelimit-reset</c> of GitHub, each with its format and the header that says whether the limit is used up.
+    /// </summary>
+    /// <value>The entries, in the order in which they are read. Empty by default.</value>
+    /// <remarks>
+    ///     <para>
+    ///         A reset is read on the status codes of <see cref="RetryAfterStatusCodes" />, only when <c>retry-after-ms</c>,
+    ///         <c>x-ms-retry-after-ms</c> and <c>Retry-After</c> gave no hint, and only when its remaining header is <c>0</c>, so that
+    ///         an error is retryable only when the limit is used up. The first entry that counts and can be read is the hint;
+    ///         <see cref="RateLimitResetCollection" /> has the rules, and <see cref="RateLimitResetFormat" /> the formats.
+    ///     </para>
+    ///     <para>The entries become read-only together with this instance.</para>
+    /// </remarks>
+    public RateLimitResetCollection RateLimitResets { get; } = new();
+
+    /// <summary>
     ///     Gets the key under which an instance is stored in the options of a request (<see cref="HttpRequestMessage.Options" />), for the
     ///     responses of that request.
     /// </summary>
@@ -405,8 +421,8 @@ public sealed class MapleResultHttpClientOptions
 
     /// <summary>
     ///     Gets the status codes of an error response whose retry hint is read: its headers <c>retry-after-ms</c>,
-    ///     <c>x-ms-retry-after-ms</c> and <c>Retry-After</c>, and the members <c>retryable</c>, <c>retryAfterSeconds</c> and
-    ///     <c>retryAfterDate</c> of its body.
+    ///     <c>x-ms-retry-after-ms</c> and <c>Retry-After</c>, the resets of <see cref="RateLimitResets" />, and the members
+    ///     <c>retryable</c>, <c>retryAfterSeconds</c> and <c>retryAfterDate</c> of its body.
     /// </summary>
     /// <value>The status codes; 408, 413, 429, 502, 503 and 504 by default.</value>
     /// <remarks>
@@ -503,9 +519,9 @@ public sealed class MapleResultHttpClientOptions
     ///     Makes the instance read-only, so that it can be shared safely; calling it again does nothing.
     /// </summary>
     /// <remarks>
-    ///     The <see cref="JsonSerializerOptions" />, the <see cref="MetadataFromBody" />, the <see cref="MetadataFromHeaders" /> and the
-    ///     <see cref="RetryAfterStatusCodes" /> become read-only too. A method of <see cref="HttpResponseMessageExtensions" /> calls this
-    ///     for the options that it uses.
+    ///     The <see cref="JsonSerializerOptions" />, the <see cref="MetadataFromBody" />, the <see cref="MetadataFromHeaders" />, the
+    ///     <see cref="RateLimitResets" /> and the <see cref="RetryAfterStatusCodes" /> become read-only too. A method of
+    ///     <see cref="HttpResponseMessageExtensions" /> calls this for the options that it uses.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
     ///     If the <see cref="JsonSerializerOptions" /> have no <see cref="System.Text.Json.JsonSerializerOptions.TypeInfoResolver" /> and
@@ -519,6 +535,7 @@ public sealed class MapleResultHttpClientOptions
         MakeJsonSerializerOptionsReadOnly(JsonSerializerOptions);
         MetadataFromBody.MakeReadOnly();
         MetadataFromHeaders.MakeReadOnly();
+        RateLimitResets.MakeReadOnly();
         RetryAfterStatusCodes.MakeReadOnly();
         _isReadOnly = true;
     }
@@ -547,6 +564,7 @@ public sealed class MapleResultHttpClientOptions
 
         copy.MetadataFromBody.CopyFrom(MetadataFromBody);
         copy.MetadataFromHeaders.CopyFrom(MetadataFromHeaders);
+        copy.RateLimitResets.CopyFrom(RateLimitResets);
         copy.RetryAfterStatusCodes.CopyFrom(RetryAfterStatusCodes);
 
         return copy;

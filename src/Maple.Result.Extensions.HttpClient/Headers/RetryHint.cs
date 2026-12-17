@@ -336,7 +336,10 @@ internal readonly struct RetryHint
             return false;
         }
 
-        value = values.ToString().AsSpan().Trim(" \t");
+        value = values
+            .ToString()
+            .AsSpan()
+            .Trim(" \t");
 
         return true;
     }

@@ -78,7 +78,9 @@ internal static class ErrorDetailsReader
         if (element.ValueKind != JsonValueKind.String)
             return null;
 
-        var message = element.GetString()!.Truncate(maxLength);
+        var message = element
+            .GetString()!
+            .Truncate(maxLength);
 
         return string.IsNullOrWhiteSpace(message)
             ? null

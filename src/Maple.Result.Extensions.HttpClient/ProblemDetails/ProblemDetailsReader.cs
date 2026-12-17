@@ -61,7 +61,12 @@ internal static class ProblemDetailsReader
     {
         var mediaType = content.Headers.ContentType?.MediaType;
         if (mediaType is null)
-            return text.AsSpan().TrimStart(" \t\r\n").StartsWith('{');
+        {
+            return text
+                .AsSpan()
+                .TrimStart(" \t\r\n")
+                .StartsWith('{');
+        }
 
         return mediaType.Equals(MediaTypeNames.Application.Json, StringComparison.OrdinalIgnoreCase)
                || mediaType.EndsWith(JsonMediaTypeSuffix, StringComparison.OrdinalIgnoreCase);
@@ -187,7 +192,9 @@ internal static class ProblemDetailsReader
         if (element is not { ValueKind: JsonValueKind.String } textElement)
             return null;
 
-        var text = textElement.GetString()!.Truncate(maxLength);
+        var text = textElement
+            .GetString()!
+            .Truncate(maxLength);
 
         return string.IsNullOrWhiteSpace(text)
             ? null

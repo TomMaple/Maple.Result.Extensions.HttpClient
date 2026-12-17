@@ -45,7 +45,9 @@ internal static class ExceptionMapper
         {
             HttpRequestException { HttpRequestError: HttpRequestError.Unknown, StatusCode: { } statusCode } requestException
                 => CreateStatusCodeBuilder(requestException, statusCode, resolvedOptions),
+
             HttpRequestException requestException => HttpClientErrors.RequestFailed.Create(requestException, includeExceptionMessage),
+
             _ => HttpClientErrors.RequestTimedOut.Create(exception, includeExceptionMessage)
         };
 

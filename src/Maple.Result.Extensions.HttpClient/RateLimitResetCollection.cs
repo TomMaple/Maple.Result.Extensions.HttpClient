@@ -46,7 +46,7 @@ public sealed class RateLimitResetCollection : IReadOnlyCollection<RateLimitRese
         "The rate limit resets are read-only, because their options were used or MakeReadOnly was called; create new options to add one.";
 
     // The headers that are read for the hint before any reset.
-    private static readonly string[] RetryHintHeaderNames = ["Retry-After", "retry-after-ms", "x-ms-retry-after-ms"];
+    private static readonly string[] RetryHintHeaderNames = ["Retry-After", RetryHint.RetryAfterMsHeaderName, RetryHint.XMsRetryAfterMsHeaderName];
 
     #endregion
 

@@ -41,8 +41,8 @@ internal readonly struct RetryHint
 
     private const string AgeHeaderName = "Age";
     private const string DateHeaderName = "Date";
-    private const string RetryAfterMsHeaderName = "retry-after-ms";
-    private const string XMsRetryAfterMsHeaderName = "x-ms-retry-after-ms";
+    internal const string RetryAfterMsHeaderName = "retry-after-ms";
+    internal const string XMsRetryAfterMsHeaderName = "x-ms-retry-after-ms";
 
     // The largest Unix time of a DateTimeOffset, in ticks: 9999-12-31T23:59:59.9999999Z.
     private static readonly long MaxUnixTimeTicks = DateTimeOffset.MaxValue.UtcTicks - DateTimeOffset.UnixEpoch.UtcTicks;

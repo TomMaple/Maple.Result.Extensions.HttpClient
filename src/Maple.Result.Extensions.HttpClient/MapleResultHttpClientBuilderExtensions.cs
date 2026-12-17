@@ -202,7 +202,10 @@ public static class MapleResultHttpClientBuilderExtensions
     {
         return builder.ConfigureAdditionalHttpMessageHandlers((handlers, serviceProvider) =>
         {
-            var earlierHandler = handlers.OfType<MapleResultHttpHandler>().FirstOrDefault();
+            var earlierHandler = handlers
+                .OfType<MapleResultHttpHandler>()
+                .FirstOrDefault();
+
             if (earlierHandler is not null)
                 handlers.Remove(earlierHandler);
 

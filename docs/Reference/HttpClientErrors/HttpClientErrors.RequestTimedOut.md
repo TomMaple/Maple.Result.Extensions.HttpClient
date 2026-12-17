@@ -22,12 +22,12 @@ With [HttpCompletionOption.ResponseHeadersRead](https://learn.microsoft.com/dotn
 ## Properties
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L238" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:errors:result/http-client/request-timed-out` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L239" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:errors:result/http-client/request-timed-out` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
 
 ## Fields
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L243" target="_blank">Title</a> | `"The HTTP request timed out."` | The title of the error, a `String` constant. |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L244" target="_blank">Title</a> | `"The HTTP request timed out."` | The title of the error, a `String` constant. |
 
 ## Examples
 ```csharp

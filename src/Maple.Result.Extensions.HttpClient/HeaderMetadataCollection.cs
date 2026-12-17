@@ -8,10 +8,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Headers;
 using Maple.Results.Extensions.Resilience.Abstractions;
 using Maple.Results.Http;
 using System;
-using System.Buffers;
 using System.Collections;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -54,21 +54,6 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
 
     private const string ReadOnlyMessage =
         "The headers are read-only, because their options were used or MakeReadOnly was called; create new options to add an entry.";
-
-    // The credentials of a request and the answer of the server to them (RFC 9110, sections 11.6 and 11.7), and cookies (RFC 6265).
-    private static readonly FrozenSet<string> CredentialHeaderNames = new[]
-    {
-        "Authentication-Info",
-        "Authorization",
-        "Cookie",
-        "Proxy-Authentication-Info",
-        "Proxy-Authorization",
-        "Set-Cookie"
-    }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
-
-    // RFC 9110, section 5.6.2: token = 1*tchar.
-    private static readonly SearchValues<char> FieldNameCharacters =
-        SearchValues.Create("!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
 
     private static readonly FrozenSet<string> PackageKeys = new[]
     {
@@ -204,7 +189,7 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
             throw new ArgumentException("An entry needs the name of at least one header.", nameof(headerNames));
 
         foreach (var name in names)
-            ValidateHeaderName(name, nameof(headerNames));
+            HeaderNameRules.Validate(name, nameof(headerNames));
 
         return names;
     }
@@ -213,26 +198,6 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     {
         if (_isReadOnly)
             throw new InvalidOperationException(ReadOnlyMessage);
-    }
-
-    private static void ValidateHeaderName(string? headerName, string parameterName)
-    {
-        if (string.IsNullOrEmpty(headerName)
-            || headerName.AsSpan().ContainsAnyExcept(FieldNameCharacters))
-        {
-            throw new ArgumentException(
-                $"‘{headerName}’ is not the name of a header. A name is a token (RFC 9110, section 5.1), e.g., ‘X-Request-ID’: "
-                + "letters, digits and some punctuation, without white space or a colon.",
-                parameterName);
-        }
-
-        if (CredentialHeaderNames.Contains(headerName))
-        {
-            throw new ArgumentException(
-                $"The header ‘{headerName}’ carries credentials and is never stored: the metadata of an error is logged, and it is "
-                + "written into problem details that other services read.",
-                parameterName);
-        }
     }
 
     private void ValidateKey(string key)

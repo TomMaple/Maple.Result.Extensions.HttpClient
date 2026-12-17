@@ -12,6 +12,7 @@ using Maple.Results.Extensions.HttpClient.Tests.Aot.TestingInfrastructure;
 using Maple.Results.Extensions.Resilience.Abstractions;
 using Maple.Results.Http;
 using Microsoft.Extensions.DependencyInjection;
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 
@@ -19,7 +20,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Aot;
 
 /// <summary>
 /// The uses of the public API that must work in a Native AOT application: every overload of <c>ToResultAsync</c> and <c>ToResultFromJsonAsync</c>, the problem details
-/// reader, the options (also those of a client of IHttpClientFactory), the retry hint of Retry-After and the errors of this package. The
+/// reader, the options (also those of a client of IHttpClientFactory), the retry hint of Retry-After and of the resets of rate limits, and the errors of this package. The
 /// rules themselves are tested by the unit tests.
 /// </summary>
 internal static class Scenarios
@@ -52,6 +53,9 @@ internal static class Scenarios
             new Scenario("Stores a Retry-After date as the retry hint that TryGetRetryAfter reads", ReadRetryAfterDateAsync),
             new Scenario("Corrects a Retry-After date with the Date of the response, on the clock of this machine", ReadRetryAfterDateWithDateAsync),
             new Scenario("Stores a retry-after-ms delay, with its fraction of a second, as the retry hint", ReadRetryAfterMsAsync),
+            new Scenario("Stores a reset of a rate limit in Unix time, when its limit is used up, as the retry hint (GitHub)", ReadRateLimitResetUnixTimeAsync),
+            new Scenario("Stores a reset of a rate limit in RFC 3339 as the retry hint (Anthropic)", ReadRateLimitResetDateAsync),
+            new Scenario("Stores a reset of a rate limit in the duration format of Go as the retry hint (OpenAI)", ReadRateLimitResetGoDurationAsync),
             new Scenario("Stores a header that the options name in the metadata of the error", ReadHeaderMetadataAsync),
             new Scenario("Returns InvalidSuccessContent for a body that is not a T", ReadInvalidSuccessValueAsync),
             new Scenario("Returns UnreadableContent when the content cannot be read", ReadUnreadableContentAsync),
@@ -222,6 +226,71 @@ internal static class Scenarios
         Expect.True(error.TryGetRetryAfter(out var retryAfter));
         Expect.Equal(TimeSpan.FromMilliseconds(1500.5), retryAfter.Delay);
         Expect.True(retryAfter.RetryAt >= before.AddMilliseconds(1500.5));
+    }
+
+    private static async Task ReadRateLimitResetDateAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.TooManyRequests);
+        response.Headers.TryAddWithoutValidation("anthropic-ratelimit-requests-remaining", "0");
+        response.Headers.TryAddWithoutValidation("anthropic-ratelimit-requests-reset", "2026-10-21T09:28:00+02:00");
+        var options = new MapleResultHttpClientOptions
+        {
+            RateLimitResets = { { "anthropic-ratelimit-requests-reset", RateLimitResetFormat.Date, "anthropic-ratelimit-requests-remaining" } }
+        };
+
+        // Act
+        var result = await response.ToResultAsync(options);
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
+        Expect.Equal(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero), retryAfter.RetryAt);
+    }
+
+    private static async Task ReadRateLimitResetGoDurationAsync()
+    {
+        // Arrange
+        using var response = ResponseFactory.Create(HttpStatusCode.TooManyRequests);
+        response.Headers.TryAddWithoutValidation("x-ratelimit-remaining-tokens", "0");
+        response.Headers.TryAddWithoutValidation("x-ratelimit-reset-tokens", "1m30.5s");
+        var options = new MapleResultHttpClientOptions
+        {
+            RateLimitResets = { { "x-ratelimit-reset-tokens", RateLimitResetFormat.GoDuration, "x-ratelimit-remaining-tokens" } }
+        };
+
+        // Act
+        var result = await response.ToResultAsync(options);
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.Equal(TimeSpan.FromSeconds(90.5), retryAfter.Delay);
+    }
+
+    private static async Task ReadRateLimitResetUnixTimeAsync()
+    {
+        // Arrange
+        var resetAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 120;
+        using var response = ResponseFactory.Create(HttpStatusCode.Forbidden);
+        response.Headers.TryAddWithoutValidation("x-ratelimit-remaining", "0");
+        response.Headers.TryAddWithoutValidation("x-ratelimit-reset", resetAt.ToString(CultureInfo.InvariantCulture));
+        var options = new MapleResultHttpClientOptions
+        {
+            RetryAfterStatusCodes = { HttpStatusCode.Forbidden },
+            RateLimitResets = { { "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" } }
+        };
+
+        // Act
+        var result = await response.ToResultAsync(options);
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.True(error.IsRetryable());
+        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
+        Expect.Equal(DateTimeOffset.FromUnixTimeSeconds(resetAt), retryAfter.RetryAt);
     }
 
     private static async Task ReadHeaderMetadataAsync()

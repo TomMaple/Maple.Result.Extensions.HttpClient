@@ -45,7 +45,9 @@ internal static class ExceptionMapper
         {
             HttpRequestException { HttpRequestError: HttpRequestError.Unknown, StatusCode: { } statusCode } requestException
                 => CreateStatusCodeBuilder(requestException, statusCode, resolvedOptions),
+
             HttpRequestException requestException => HttpClientErrors.RequestFailed.Create(requestException, includeExceptionMessage),
+
             _ => HttpClientErrors.RequestTimedOut.Create(exception, includeExceptionMessage)
         };
 
@@ -63,9 +65,8 @@ internal static class ExceptionMapper
     {
         var category = options.GetCategory(statusCode);
         var title = HttpStatusPhrases.Get(statusCode);
-        var builder = new ErrorBuilder(category, ErrorUri.None, title);
 
-        return builder
+        return new ErrorBuilder(category, ErrorUri.None, title)
             .WithMetadata(HttpMetadataKeys.HttpStatusCode, (int)statusCode)
             .WithException(exception, options.IncludeExceptionMessage);
     }

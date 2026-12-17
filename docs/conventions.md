@@ -95,9 +95,10 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	* The `#region helper methods` holds the private, protected and private protected methods that no other region
 	  holds, also in the tests. An `internal` method is the API of its type in the assembly, never a helper, and neither
 	  is a method that a base type, an interface, the compiler or a generator binds: an override, an abstract or virtual
-	  method, an explicit interface implementation, a partial or extern method, and the `PrintMembers` of a record. A
-	  region that groups the private methods of a topic (e.g., `the recipes` of
-	  `HttpResponseMessageExtensionsCategoryRecipesUnitTests`) stays.
+	  method, an explicit interface implementation, a partial or extern method, and the `PrintMembers` of a record. The
+	  protected methods of an abstract class that its subclasses call are not helper methods either: they are the API of
+	  the class for its subclasses (e.g., `ErrorMapper.ReadBody`). A region that groups the private methods of a topic
+	  (e.g., `the recipes` of `HttpResponseMessageExtensionsCategoryRecipesUnitTests`) stays.
 	* The nested types are in a `#region nested types`, at the end of the type, also in the tests. A type used as a
 	  namespace, whose members are public nested types and the helper methods for them (e.g., `HttpClientErrors`), has
 	  no `#region nested types`; an `extension` block is not a nested type.
@@ -109,7 +110,10 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	  namespace `Microsoft.Extensions.DependencyInjection`, the namespace of the other extension methods of
 	  `IHttpClientBuilder`; every other public type is in `Maple.Results.Extensions.HttpClient`. The reference pages
 	  show the members of extension blocks as those static extension methods (see *Documentation*).
-	* Chained calls go one per line, unless the whole statement fits on one line.
+	* In `src`, chained calls go one per line, even when the whole statement fits on one line. These stay on one line when
+	  they fit: a chain of two calls that starts with `AsSpan()` or ends in `ToString()` or `ConfigureAwait(false)`, and a
+	  chain in an arm of a `switch` expression. In the tests and the samples, chained calls go one per line unless the whole
+	  statement fits on one line; those of an `ErrorBuilder` always do.
 	* An expression-bodied method or local function is never written on one line: the `=>` starts the next line, indented
 	  once. Any other `=>` that is followed by a line break (a lambda, a property, a switch expression arm) starts the next
 	  line too, unless it opens a block (`{`).

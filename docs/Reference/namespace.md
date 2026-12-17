@@ -21,7 +21,14 @@ using Maple.Results.Extensions.HttpClient;
 | [HttpResponseMessageExtensions](HttpResponseMessageExtensions/HttpResponseMessageExtensions.md) | Extension methods that map an `HttpResponseMessage` to a `Result` or a `Result<T>`. |
 | [HttpResponseMessageTaskExtensions](HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions.md) | Extension methods that map the task of a request to a `Result` or a `Result<T>`: its response, and a failure without a response. |
 | [MapleResultHttpClientOptions](MapleResultHttpClientOptions/MapleResultHttpClientOptions.md) | The settings of the mapping of an `HttpResponseMessage` to a result. |
-| [RetryAfterStatusCodeCollection](RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection.md) | The status codes of an error response whose retry hint is read: its headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body. |
+| [RateLimitReset](RateLimitReset/RateLimitReset.md) | An entry of `MapleResultHttpClientOptions.RateLimitResets`: a reset header of a rate limit, its format, and the header that says whether the limit is used up. |
+| [RateLimitResetCollection](RateLimitResetCollection/RateLimitResetCollection.md) | The reset headers of the rate limits of an API that are read as the retry hint of an error, each with its format and the header that says whether the limit is used up. |
+| [RetryAfterStatusCodeCollection](RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection.md) | The status codes of an error response whose retry hint is read: its headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, the resets of `RateLimitResets`, and the members `retryable`, `retryAfterSeconds` and `retryAfterDate` of its body. |
+
+## Enums
+| Name | Description |
+| ---- | ----------- |
+| [RateLimitResetFormat](RateLimitResetFormat.md) | The format of the value of a reset header of a rate limit: the same header name means different things in different APIs, so the options of a client name it. |
 
 ## Microsoft.Extensions.DependencyInjection
 The extension methods of [IHttpClientBuilder](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.ihttpclientbuilder) are in the namespace of the other methods that register a client, so that no `using` directive is needed where clients are registered.

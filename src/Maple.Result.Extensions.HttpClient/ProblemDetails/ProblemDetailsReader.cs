@@ -145,14 +145,14 @@ internal static class ProblemDetailsReader
             if (root.ValueKind != JsonValueKind.Object)
                 return null;
 
-            int? number = null;
+            int? status = null;
             foreach (var member in root.EnumerateObject())
             {
                 if (member.NameEquals(ProblemDetailsMembers.Status))
-                    number = ReadWholeNumber(member.Value);
+                    status = ReadWholeNumber(member.Value);
             }
 
-            return number is { } code
+            return status is { } code
                    && HttpStatusCodeRanges.IsStatusCode(code)
                 ? (HttpStatusCode)code
                 : null;
@@ -184,10 +184,10 @@ internal static class ProblemDetailsReader
     /// </summary>
     private static string? GetText(JsonElement? element, int? maxLength)
     {
-        if (element is not { ValueKind: JsonValueKind.String } value)
+        if (element is not { ValueKind: JsonValueKind.String } textElement)
             return null;
 
-        var text = value.GetString()!.Truncate(maxLength);
+        var text = textElement.GetString()!.Truncate(maxLength);
 
         return string.IsNullOrWhiteSpace(text)
             ? null
@@ -368,8 +368,8 @@ internal static class ProblemDetailsReader
         if (text is null)
             return null;
 
-        if (ErrorUri.TryParse(text, out var uri))
-            return uri;
+        if (ErrorUri.TryParse(text, out var errorUri))
+            return errorUri;
 
         if (requestUri is not { IsAbsoluteUri: true }
             || !IsRelativePathReference(text))

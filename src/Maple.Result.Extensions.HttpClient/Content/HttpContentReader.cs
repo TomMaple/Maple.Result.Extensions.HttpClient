@@ -131,11 +131,11 @@ internal static class HttpContentReader
                 }
 
                 var unfilled = buffer.AsMemory(count);
-                var read = await stream.ReadAsync(unfilled, cancellationToken).ConfigureAwait(false);
-                if (read == 0)
+                var bytesRead = await stream.ReadAsync(unfilled, cancellationToken).ConfigureAwait(false);
+                if (bytesRead == 0)
                     break;
 
-                count += read;
+                count += bytesRead;
             }
         }
         finally

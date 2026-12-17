@@ -577,11 +577,9 @@ public sealed class MapleResultHttpClientOptions
     /// <exception cref="InvalidOperationException">If <see cref="MapStatus" /> returns a value that is not a defined category.</exception>
     internal ErrorCategory GetCategory(HttpStatusCode statusCode)
     {
-        var mapped = MapStatus?.Invoke(statusCode);
-        if (mapped is null)
+        if (MapStatus?.Invoke(statusCode) is not { } category)
             return GetDefaultCategory(statusCode);
 
-        var category = mapped.Value;
         if (!Enum.IsDefined(category))
         {
             var code = (int)statusCode;

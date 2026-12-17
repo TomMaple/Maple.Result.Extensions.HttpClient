@@ -105,14 +105,14 @@ internal readonly struct RetryHint
 
         var headers = response.Headers;
         var retryAfter = headers.RetryAfter;
-        var delay = ReadDelayHeader(headers, RetryAfterMsHeaderName, TimeSpan.TicksPerMillisecond)
-                    ?? ReadDelayHeader(headers, XMsRetryAfterMsHeaderName, TimeSpan.TicksPerMillisecond)
-                    ?? retryAfter?.Delta;
+        var headerDelay = ReadDelayHeader(headers, RetryAfterMsHeaderName, TimeSpan.TicksPerMillisecond)
+                          ?? ReadDelayHeader(headers, XMsRetryAfterMsHeaderName, TimeSpan.TicksPerMillisecond)
+                          ?? retryAfter?.Delta;
 
-        if (delay is { } value)
+        if (headerDelay is { } delay)
         {
             var receivedAt = GetReceivedAt(response, options);
-            return new RetryHint(value, receivedAt);
+            return new RetryHint(delay, receivedAt);
         }
 
         if (retryAfter?.Date is { } serverRetryAt)
@@ -142,24 +142,24 @@ internal readonly struct RetryHint
 
         // A response from a cache has the Date of the origin; two values of Date (two lines of the header) do not say which one counts.
         if (headers.NonValidated.Contains(AgeHeaderName)
-            || !headers.NonValidated.TryGetValues(DateHeaderName, out var values)
-            || values.Count != 1
-            || headers.Date is not { } date)
+            || !headers.NonValidated.TryGetValues(DateHeaderName, out var dateValues)
+            || dateValues.Count != 1
+            || headers.Date is not { } serverDate)
         {
             return retryAt;
         }
 
         var receivedAt = GetReceivedAt(response, options);
-        var ticks = receivedAt.UtcTicks + (retryAt.UtcTicks - date.UtcTicks);
+        var correctedTicks = receivedAt.UtcTicks + (retryAt.UtcTicks - serverDate.UtcTicks);
 
         // A correction outside the range of DateTimeOffset cannot be stored.
-        if (ticks < DateTimeOffset.MinValue.UtcTicks
-            || ticks > DateTimeOffset.MaxValue.UtcTicks)
+        if (correctedTicks < DateTimeOffset.MinValue.UtcTicks
+            || correctedTicks > DateTimeOffset.MaxValue.UtcTicks)
         {
             return retryAt;
         }
 
-        return new DateTimeOffset(ticks, TimeSpan.Zero);
+        return new DateTimeOffset(correctedTicks, TimeSpan.Zero);
     }
 
     private static DateTimeOffset GetReceivedAt(HttpResponseMessage response, MapleResultHttpClientOptions options)
@@ -181,8 +181,8 @@ internal readonly struct RetryHint
         if (remainingHeaderName is null)
             return true;
 
-        return TryReadSingleValue(headers, remainingHeaderName, out var text)
-               && long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var remaining)
+        return TryReadSingleValue(headers, remainingHeaderName, out var remainingText)
+               && long.TryParse(remainingText, NumberStyles.None, CultureInfo.InvariantCulture, out var remaining)
                && remaining == 0;
     }
 
@@ -196,9 +196,9 @@ internal readonly struct RetryHint
         if (DateTimeOffset.TryParseExact(text, Rfc3339Formats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date))
             return date;
 
-        var value = text.ToString();
+        var dateText = text.ToString();
 
-        return RetryConditionHeaderValue.TryParse(value, out var retryCondition)
+        return RetryConditionHeaderValue.TryParse(dateText, out var retryCondition)
             ? retryCondition.Date
             : null;
     }
@@ -209,13 +209,11 @@ internal readonly struct RetryHint
     /// <returns>The delay, or <see langword="null" /> if the text is not such a number, or it is longer than a <see cref="TimeSpan" />.</returns>
     private static TimeSpan? ReadDelay(ReadOnlySpan<char> text, long ticksPerUnit)
     {
-        if (!HeaderNumberReader.TryRead(text, out var value))
+        if (!HeaderNumberReader.TryRead(text, out var number))
             return null;
 
-        var ticks = HeaderNumberReader.ToTicks(value, ticksPerUnit, TimeSpan.MaxValue.Ticks);
-
-        return ticks is { } delayTicks
-            ? TimeSpan.FromTicks(delayTicks)
+        return HeaderNumberReader.ToTicks(number, ticksPerUnit, TimeSpan.MaxValue.Ticks) is { } ticks
+            ? TimeSpan.FromTicks(ticks)
             : null;
     }
 
@@ -228,8 +226,8 @@ internal readonly struct RetryHint
     /// </returns>
     private static TimeSpan? ReadDelayHeader(HttpResponseHeaders headers, string headerName, long ticksPerUnit)
     {
-        return TryReadSingleValue(headers, headerName, out var text)
-            ? ReadDelay(text, ticksPerUnit)
+        return TryReadSingleValue(headers, headerName, out var delayText)
+            ? ReadDelay(delayText, ticksPerUnit)
             : null;
     }
 
@@ -242,22 +240,20 @@ internal readonly struct RetryHint
     {
         var headers = response.Headers;
         if (!IsLimitUsedUp(headers, reset.RemainingHeaderName)
-            || !TryReadSingleValue(headers, reset.HeaderName, out var text))
+            || !TryReadSingleValue(headers, reset.HeaderName, out var resetText))
         {
             return null;
         }
 
-        var delay = ReadResetDelay(reset.Format, text);
-        if (delay is { } value)
+        if (ReadResetDelay(reset.Format, resetText) is { } delay)
         {
             var receivedAt = GetReceivedAt(response, options);
-            return new RetryHint(value, receivedAt);
+            return new RetryHint(delay, receivedAt);
         }
 
-        var serverRetryAt = ReadResetDate(reset.Format, text);
-        if (serverRetryAt is { } date)
+        if (ReadResetDate(reset.Format, resetText) is { } serverRetryAt)
         {
-            var retryAt = CorrectWithTheDateOfTheServer(response, options, date);
+            var retryAt = CorrectWithTheDateOfTheServer(response, options, serverRetryAt);
             return new RetryHint(null, retryAt);
         }
 
@@ -319,10 +315,8 @@ internal readonly struct RetryHint
         if (!HeaderNumberReader.TryRead(text, out var seconds))
             return null;
 
-        var ticks = HeaderNumberReader.ToTicks(seconds, TimeSpan.TicksPerSecond, MaxUnixTimeTicks);
-
-        return ticks is { } unixTimeTicks
-            ? new DateTimeOffset(DateTimeOffset.UnixEpoch.UtcTicks + unixTimeTicks, TimeSpan.Zero)
+        return HeaderNumberReader.ToTicks(seconds, TimeSpan.TicksPerSecond, MaxUnixTimeTicks) is { } ticks
+            ? new DateTimeOffset(DateTimeOffset.UnixEpoch.UtcTicks + ticks, TimeSpan.Zero)
             : null;
     }
 

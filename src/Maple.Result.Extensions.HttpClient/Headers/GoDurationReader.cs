@@ -65,14 +65,13 @@ internal static class GoDurationReader
                 unitLength = text.Length;
 
             var unit = text[..unitLength];
-            var ticksPerUnit = GetTicksPerUnit(unit);
-            if (ticksPerUnit is not { } ticks
-                || number > TimeSpan.MaxValue.Ticks / ticks)
+            if (GetTicksPerUnit(unit) is not { } ticksPerUnit
+                || number > TimeSpan.MaxValue.Ticks / ticksPerUnit)
             {
                 return null;
             }
 
-            totalTicks += number * ticks;
+            totalTicks += number * ticksPerUnit;
             if (totalTicks > TimeSpan.MaxValue.Ticks)
                 return null;
 

@@ -287,10 +287,8 @@ public static class HttpClientErrors
             var builder = ErrorBuilder.Unavailable(Uri, Title);
             builder.WithException(exception, includeExceptionMessage);
 
-            var requestError = GetHttpRequestError(exception);
-
-            return requestError is { } value
-                ? WithHttpRequestError(builder, value)
+            return GetHttpRequestError(exception) is { } requestError
+                ? WithHttpRequestError(builder, requestError)
                 : builder;
         }
     }

@@ -109,7 +109,8 @@ over it. They follow the [conventions of the core](https://github.com/TomMaple/M
 	  namespace `Microsoft.Extensions.DependencyInjection`, the namespace of the other extension methods of
 	  `IHttpClientBuilder`; every other public type is in `Maple.Results.Extensions.HttpClient`. The reference pages
 	  show the members of extension blocks as those static extension methods (see *Documentation*).
-	* Chained calls go one per line, unless the whole statement fits on one line.
+	* Chained calls go one per line, unless the whole statement fits on one line. Chained calls of an
+	  `ErrorBuilder` go one per line even when they fit.
 	* An expression-bodied method or local function is never written on one line: the `=>` starts the next line, indented
 	  once. Any other `=>` that is followed by a line break (a lambda, a property, a switch expression arm) starts the next
 	  line too, unless it opens a block (`{`).

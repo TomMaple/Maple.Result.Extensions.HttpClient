@@ -105,7 +105,9 @@ public static class HttpClientErrors
         /// </summary>
         internal static ErrorBuilder Create(string detail)
         {
-            return ErrorBuilder.Critical(Uri, Title).WithDetail(detail);
+            return ErrorBuilder
+                .Critical(Uri, Title)
+                .WithDetail(detail);
         }
 
         /// <summary>
@@ -246,7 +248,9 @@ public static class HttpClientErrors
         /// </summary>
         internal static ErrorBuilder Create(Exception exception, bool includeExceptionMessage)
         {
-            return ErrorBuilder.Timeout(Uri, Title).WithException(exception, includeExceptionMessage);
+            return ErrorBuilder
+                .Timeout(Uri, Title)
+                .WithException(exception, includeExceptionMessage);
         }
     }
 

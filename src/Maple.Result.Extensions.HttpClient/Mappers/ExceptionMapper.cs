@@ -63,9 +63,8 @@ internal static class ExceptionMapper
     {
         var category = options.GetCategory(statusCode);
         var title = HttpStatusPhrases.Get(statusCode);
-        var builder = new ErrorBuilder(category, ErrorUri.None, title);
 
-        return builder
+        return new ErrorBuilder(category, ErrorUri.None, title)
             .WithMetadata(HttpMetadataKeys.HttpStatusCode, (int)statusCode)
             .WithException(exception, options.IncludeExceptionMessage);
     }

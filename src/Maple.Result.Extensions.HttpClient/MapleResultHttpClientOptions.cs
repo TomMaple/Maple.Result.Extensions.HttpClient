@@ -612,10 +612,7 @@ public sealed class MapleResultHttpClientOptions
     internal static MapleResultHttpClientOptions Resolve(HttpResponseMessage response, MapleResultHttpClientOptions? options)
     {
         if (options is null)
-        {
-            var requestOptions = GetRequestOptions(response);
-            options = requestOptions ?? Default;
-        }
+            options = GetRequestOptions(response) ?? Default;
 
         options.MakeReadOnly();
 
@@ -646,9 +643,7 @@ public sealed class MapleResultHttpClientOptions
         if (request is null)
             return null;
 
-        var hasOptions = request.Options.TryGetValue(RequestOptionsKey, out var options);
-
-        return hasOptions
+        return request.Options.TryGetValue(RequestOptionsKey, out var options)
             ? options
             : null;
     }
@@ -670,8 +665,7 @@ public sealed class MapleResultHttpClientOptions
 
         // As the JsonSerializer does on first use: options without a resolver get the reflection-based one where reflection is enabled.
         // Elsewhere they are rejected, with an exception that asks for a resolver.
-        var populateMissingResolver = JsonSerializer.IsReflectionEnabledByDefault;
-        jsonSerializerOptions.MakeReadOnly(populateMissingResolver);
+        jsonSerializerOptions.MakeReadOnly(JsonSerializer.IsReflectionEnabledByDefault);
     }
 
     #endregion

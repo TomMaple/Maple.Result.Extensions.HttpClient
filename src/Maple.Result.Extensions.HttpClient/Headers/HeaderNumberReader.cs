@@ -38,9 +38,7 @@ internal static class HeaderNumberReader
         if (value > (decimal)maxTicks / ticksPerUnit)
             return null;
 
-        var ticks = decimal.Ceiling(value * ticksPerUnit);
-
-        return (long)ticks;
+        return (long)decimal.Ceiling(value * ticksPerUnit);
     }
 
     /// <summary>

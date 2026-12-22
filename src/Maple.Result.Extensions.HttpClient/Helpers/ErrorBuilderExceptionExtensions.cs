@@ -33,8 +33,7 @@ internal static class ErrorBuilderExceptionExtensions
         /// <returns>The same <see cref="ErrorBuilder" /> instance.</returns>
         internal ErrorBuilder WithException(Exception exception, bool includeExceptionMessage)
         {
-            var exceptionType = exception.GetType();
-            var exceptionTypeName = exceptionType.ToString();
+            var exceptionTypeName = exception.GetType().ToString();
             builder.WithMetadata(HttpErrorMetadataKeys.ExceptionType, exceptionTypeName);
 
             var message = exception.Message;

@@ -1,6 +1,6 @@
 # Retry Hint
 
-How the headers of a response that say when to retry (`Retry-After`, and `retry-after-ms` and `x-ms-retry-after-ms`) become the retry hint of the error, so that a retry pipeline, or a service that passes the error on, knows how long to wait. The hint is stored in the [metadata format](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/metadata-format.md) of `Maple.Result.Extensions.Resilience.Abstractions`, and read with its `TryGetRetryAfter` and `IsRetryable`.
+How the headers of a response that say when to retry (`Retry-After`, `retry-after-ms` and `x-ms-retry-after-ms`, and the resets of rate limits that the options name) become the retry hint of the error, so that a retry pipeline, or a service that passes the error on, knows how long to wait. The hint is stored in the [metadata format](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/metadata-format.md) of `Maple.Result.Extensions.Resilience.Abstractions`, and read with its `TryGetRetryAfter` and `IsRetryable`.
 
 ## Contents
 * [Which responses](#which-responses)
@@ -26,7 +26,7 @@ By default, the headers are read on these status codes, for every error of the r
 | `503` Service Unavailable | *RFC 9110*, section 15.6.4: how long the service is expected to be unavailable. |
 | `408` Request Timeout, `502` Bad Gateway, `504` Gateway Timeout | Their errors are retryable by their category anyway (`Timeout`, `Unavailable`), so the hint adds only *when*. *Microsoft.Extensions.Http.Resilience* honours the header on these codes too. |
 
-On any other status code, unless the options add it ([below](#more-status-codes)), and when no header can be parsed, they add nothing.
+On any other status code, unless the options add it ([below](#more-status-codes)), and when no header can be parsed, they add nothing. The resets of [rate limits](#rate-limits) are read on the same status codes.
 
 The members `retryable`, `retryAfterSeconds` and `retryAfterDate` of a problem details body are read on the same status codes only. On any other code they are dropped, also when `MetadataFromBody` accepts every member: a hint in the body makes the error retryable just as the header does, so a 400 with `{"retryable": true}` would otherwise be repeated.
 
@@ -42,7 +42,7 @@ var options = new MapleResultHttpClientOptions { RetryAfterStatusCodes = { HttpS
 A code below 400 throws an `ArgumentOutOfRangeException`: a success has no hint, and on a 3xx the header times a redirect. A code cannot be removed, and the collection becomes read-only with its options.
 
 ## In a browser
-In Blazor WebAssembly, `HttpClient` runs on the Fetch API of the browser. For a response of another origin, the browser shows only the [CORS-safelisted headers](https://fetch.spec.whatwg.org/#cors-safelisted-response-header-name) and those that the server names in `Access-Control-Expose-Headers`. `Retry-After` is not safelisted, and neither are `retry-after-ms` and `x-ms-retry-after-ms`: unless the server names them in `Access-Control-Expose-Headers` (e.g., `Access-Control-Expose-Headers: Retry-After, retry-after-ms`), they are not there for the package, and the error gets no hint from them (a hint in the body stays). An ASP.NET Core API names them with `WithExposedHeaders("Retry-After", "retry-after-ms")` in its CORS policy. `Date` is not safelisted either: unless it is named too, a date of `Retry-After` is stored as it is, without the [correction for the clock of the server](#a-date-and-the-clock-of-the-server).
+In Blazor WebAssembly, `HttpClient` runs on the Fetch API of the browser. For a response of another origin, the browser shows only the [CORS-safelisted headers](https://fetch.spec.whatwg.org/#cors-safelisted-response-header-name) and those that the server names in `Access-Control-Expose-Headers`. `Retry-After` is not safelisted, and neither are `retry-after-ms`, `x-ms-retry-after-ms` and the headers of [rate limits](#rate-limits): unless the server names them in `Access-Control-Expose-Headers` (e.g., `Access-Control-Expose-Headers: Retry-After, retry-after-ms`), they are not there for the package, and the error gets no hint from them (a hint in the body stays). An ASP.NET Core API names them with `WithExposedHeaders("Retry-After", "retry-after-ms")` in its CORS policy. A reset needs its remaining header exposed too, or it does not count. `Date` is not safelisted either: unless it is named too, a date of `Retry-After` is stored as it is, without the [correction for the clock of the server](#a-date-and-the-clock-of-the-server).
 
 ## A delay and a date
 `Retry-After` is a delay in whole seconds or an HTTP-date (*RFC 9110*, section 10.2.3):
@@ -61,7 +61,8 @@ The headers are read in the order of *Azure.Core*, and the first that can be par
 
 1. `retry-after-ms`,
 2. `x-ms-retry-after-ms`,
-3. `Retry-After`.
+3. `Retry-After`,
+4. the resets of `RateLimitResets`, in the order of `Add`, each only when its limit is used up ([Rate limits](#rate-limits)).
 
 A value in milliseconds is digits, with a fraction after a `.` or without (e.g., `1500` or `1500.5`), and white space at its ends. A sign, an exponent, a unit, a list, two lines of the header or a value longer than a `TimeSpan` cannot be parsed: the header is then skipped, and the next one is read.
 
@@ -79,7 +80,7 @@ A delay counts from the moment the response was received. The clock that gives t
 * With `AddMapleResult`, the handler of the client reads the clock when the response arrives.
 * Without it, the method that maps the response reads the clock once, before it reads the content, so the time of reading a large or slow body is not added to the wait.
 
-A date that is corrected with `Date` ([below](#a-date-and-the-clock-of-the-server)) counts from the same moment, so the clock is read for it too. A date without the correction needs no clock.
+A date that is corrected with `Date` ([below](#a-date-and-the-clock-of-the-server)) counts from the same moment, so the clock is read for it too. A date without the correction needs no clock. The same holds for a reset of a [rate limit](#rate-limits): seconds and a duration are a delay, a Unix time and a date are a date.
 
 ## A date and the clock of the server
 A date of `Retry-After` is on the clock of the server, and the readers compare it with the clock of this machine. When the two clocks differ by some minutes, the wait would be that much too long, or over before it starts. The `Date` header of the same response is on the clock of the server too (*RFC 9110*, section 6.6.1), so the date minus `Date` is a wait that needs no shared clock. The package counts it from the moment the response was received ([When the delay starts](#when-the-delay-starts)), and stores the result as a date:
@@ -98,7 +99,7 @@ The date is stored as the server sent it when:
 * the response has an `Age` header: it comes from a cache, and its `Date` is when the origin server wrote it, not when it was sent (*RFC 9111*, section 5.1). A cache never stores a `429`, and stores a `503` only when told to, so this is rare;
 * the correction is outside the range of `DateTimeOffset` (e.g., a `Date` in the year 9999).
 
-The correction is always on. `ConfigureError` runs after it, so it can still store the date of `context.Response.Headers.RetryAfter` as it is. A member `retryAfterDate` of a body is not corrected: the body may come from another server than the one that wrote `Date` (e.g., a service behind a gateway).
+A reset of a [rate limit](#rate-limits) that is a Unix time or a date is corrected in the same way. The correction is always on. `ConfigureError` runs after it, so it can still store the date of `context.Response.Headers.RetryAfter` as it is. A member `retryAfterDate` of a body is not corrected: the body may come from another server than the one that wrote `Date` (e.g., a service behind a gateway).
 
 ## The header wins over the body
 The hint of the headers is set after the body was mapped (by the problem details reader or by a `mapError` function). The writers of the Resilience abstractions remove both keys first, in any case of their spelling, so the header replaces a hint of the body (e.g., a member `RetryAfterSeconds`). A date replaces a delay and the other way round. A `detailTemplated` of the body is not touched.
@@ -124,7 +125,41 @@ if (error.IsRetryable())
 A readable hint makes any error retryable (`IsRetryable`), whatever its category: this is why the hint is read only on the status codes above, unless the options add one. Whether the operation is safe to repeat (e.g., a `POST` that may have been processed) is for the caller to know. See the [guides of the Resilience abstractions](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions#documentation) for the readers, and `Maple.Result.Extensions.AspNetCore` for writing the hint back as a header of a response.
 
 ## Rate limits
-Many APIs tell their limits in headers such as `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. They are not a standard, and the reset means different things in different APIs (a Unix time, seconds from now, a date), so the package does not read them as a hint: most of these APIs send `Retry-After` too when the limit is exceeded.
+Many APIs tell their limits in headers such as `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. They are not a standard, and the reset means different things in different APIs (a Unix time, seconds from now, a date), so the package reads a reset only when the options name it, with its format and the header that says what is left of the limit:
+
+```csharp
+var options = new MapleResultHttpClientOptions
+{
+    RetryAfterStatusCodes = { HttpStatusCode.Forbidden },
+    RateLimitResets = { { "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" } }
+};
+```
+
+Most APIs send `Retry-After` too when a limit is exceeded, and it wins: a reset is read only when `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After` gave no hint (or could not be parsed), on the status codes of `RetryAfterStatusCodes`. It counts only when its remaining header has one value that is `0`: on any other response, the reset says when the window of the limit ends, not how long to wait. A remaining header that is missing, has two values or is not a whole number does not count. An entry without a remaining header counts on every response of those status codes. The first entry that counts and can be read is the hint, in the order of `Add`, so the limit that matters most goes first.
+
+| Format | A value | The hint |
+| --- | --- | --- |
+| `RateLimitResetFormat.UnixTime` | `1792567680`, `1792567680.5`: seconds since 1970-01-01T00:00:00Z | a date, [corrected with `Date`](#a-date-and-the-clock-of-the-server) |
+| `RateLimitResetFormat.Seconds` | `120`, `1.5`: seconds from when the response was received | a delay |
+| `RateLimitResetFormat.Date` | `2026-10-21T07:28:00Z`, `2026-10-21T09:28:00+02:00` (*RFC 3339*, with a `Z` or an offset, and with seconds) or `Wed, 21 Oct 2026 07:28:00 GMT` (an HTTP-date) | a date, corrected with `Date` |
+| `RateLimitResetFormat.GoDuration` | `6m0s`, `1.5h`, `300ms`, `0`: the format of `time.ParseDuration` of Go, without a sign | a delay |
+
+A number is digits, with a fraction after a `.` or without, as for `retry-after-ms`; white space at the ends of a value is ignored, and a part of a tick (100 ns) is rounded up. A value that cannot be read (a sign, an exponent, a date without an offset, a unit that Go does not know, two lines of the header, or a time outside `DateTimeOffset`) gives no hint from that header, and the next entry is read. A reset in the past is stored as it is: the wait is over.
+
+The line to add for some APIs, by their documentation:
+
+| API | `RateLimitResets` | Also |
+| --- | --- | --- |
+| GitHub | `{ "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" }` | `RetryAfterStatusCodes = { HttpStatusCode.Forbidden }`: GitHub answers its primary rate limit with a 403 or a 429. A 403 with requests left gets no hint. |
+| Anthropic | `{ "anthropic-ratelimit-requests-reset", RateLimitResetFormat.Date, "anthropic-ratelimit-requests-remaining" }`, and the same for `tokens`, `input-tokens` and `output-tokens` | Not every 429 has `retry-after`. A 429 of a spend cap has no remaining header at `0`, so it gets no hint. |
+| OpenAI | `{ "x-ratelimit-reset-requests", RateLimitResetFormat.GoDuration, "x-ratelimit-remaining-requests" }`, and the same for `tokens` | OpenAI sends `Retry-After` on a 429 of a temporary limit. |
+| GitLab | `{ "RateLimit-Reset", RateLimitResetFormat.UnixTime, "RateLimit-Remaining" }` | `RateLimit-ResetTime` is the same time as an HTTP-date (`RateLimitResetFormat.Date`). |
+| X | `{ "x-rate-limit-reset", RateLimitResetFormat.UnixTime, "x-rate-limit-remaining" }` | |
+| Okta | `{ "X-Rate-Limit-Reset", RateLimitResetFormat.UnixTime, "X-Rate-Limit-Remaining" }` | |
+| Discord | `{ "X-RateLimit-Reset-After", RateLimitResetFormat.Seconds, "X-RateLimit-Remaining" }` | `X-RateLimit-Reset` is the same time as a Unix time. |
+| Reddit | `{ "X-Ratelimit-Reset", RateLimitResetFormat.Seconds, "X-Ratelimit-Remaining" }` | |
+
+An `Add` checks the entry when the application starts: a name that is not a token, a header with credentials, a header that is in the collection already, or one of `Retry-After`, `retry-after-ms` and `x-ms-retry-after-ms` throws an `ArgumentException`, and a format that is not defined an `ArgumentOutOfRangeException`. The collection becomes read-only with its options, and `Copy` copies it.
 
 To keep the limit and what is left of it with the error (e.g., for the logs), name the headers in `MetadataFromHeaders`; they are stored as text, on every error of the response:
 

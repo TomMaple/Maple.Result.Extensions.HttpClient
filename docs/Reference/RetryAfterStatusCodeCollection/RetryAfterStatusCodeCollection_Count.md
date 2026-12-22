@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/RetryAfterStatusCodeCollection.cs#L76" target="_blank">RetryAfterStatusCodeCollection.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/RetryAfterStatusCodeCollection.cs#L77" target="_blank">RetryAfterStatusCodeCollection.cs</a>
 
 Gets the number of status codes.
 

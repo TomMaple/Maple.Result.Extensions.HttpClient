@@ -17,7 +17,8 @@ namespace Maple.Results.Extensions.HttpClient;
 
 /// <summary>
 ///     The status codes of an error response whose retry hint is read: its headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and
-///     <c>Retry-After</c>, and the members <c>retryable</c>, <c>retryAfterSeconds</c> and <c>retryAfterDate</c> of its body.
+///     <c>Retry-After</c>, the resets of <see cref="MapleResultHttpClientOptions.RateLimitResets" />, and the members <c>retryable</c>,
+///     <c>retryAfterSeconds</c> and <c>retryAfterDate</c> of its body.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -29,8 +30,8 @@ namespace Maple.Results.Extensions.HttpClient;
 ///     <para>
 ///         A hint makes any error retryable (<c>IsRetryable</c> of <i>Maple.Result.Extensions.Resilience.Abstractions</i>), so a code is
 ///         added only for a server that sends a hint on it on purpose, e.g., 409 for a resource that is locked for a while. On any other
-///         code the header and the three members are not read, also when <see cref="MapleResultHttpClientOptions.MetadataFromBody" />
-///         accepts every member.
+///         code the headers and the three members are not read, also when <see cref="MapleResultHttpClientOptions.MetadataFromBody" />
+///         accepts every member. GitHub answers its primary rate limit with a 403 too, so its recipe adds 403.
 ///     </para>
 ///     <para>
 ///         A code cannot be removed. The collection becomes read-only together with its options; after that, <see cref="Add" /> throws an

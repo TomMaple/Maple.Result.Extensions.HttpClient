@@ -56,17 +56,17 @@ public static class ErrorHttpExtensions
 
             statusCode = default;
 
-            if (!error.Metadata.TryGetValue(HttpMetadataKeys.HttpStatusCode, out var value))
+            if (!error.Metadata.TryGetValue(HttpMetadataKeys.HttpStatusCode, out var statusCodeValue))
                 return false;
 
-            if (!TryGetInteger(value, out var number))
+            if (!TryGetInteger(statusCodeValue, out var code))
                 return false;
 
-            var isStatusCode = number is >= MinStatusCode and <= MaxStatusCode;
+            var isStatusCode = code is >= MinStatusCode and <= MaxStatusCode;
             if (!isStatusCode)
                 return false;
 
-            statusCode = (HttpStatusCode)number;
+            statusCode = (HttpStatusCode)code;
 
             return true;
         }

@@ -818,6 +818,23 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
+    // The answer of the body is an item of its own, which the header does not replace; a “no” wins over a hint.
+    [Fact]
+    public async Task ToResultAsync_DelayAndRetryableFalseInTheBody_KeepsBothAndIsNotRetryable()
+    {
+        // Arrange
+        using var response = CreateResponse(HttpStatusCode.ServiceUnavailable, DelayHeader, """{ "retryable": false }""");
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+
+        // Act
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Assert
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
+        error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBeFalse();
+        error.IsRetryable().ShouldBeFalse();
+    }
+
     [Fact]
     public async Task ToResultAsync_DelayAndADetailTemplatedInTheBody_KeepsTheTemplate()
     {

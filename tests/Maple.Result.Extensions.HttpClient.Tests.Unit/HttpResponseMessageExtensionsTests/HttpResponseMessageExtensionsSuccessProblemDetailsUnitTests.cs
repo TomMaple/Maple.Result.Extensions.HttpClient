@@ -582,6 +582,21 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(30));
     }
 
+    // The headers are read after the body here, but their hint still wins, as for an error response.
+    [Fact]
+    public async Task ToResultAsync_RetryAfterHeaderAndAHintInTheBody_KeepsOnlyTheHintOfTheHeader()
+    {
+        // Arrange
+        using var response = CreateResponseWithRetryAfter("""{"status":503,"retryAfter":{"seconds":30}}""");
+
+        // Act
+        var result = await response.ToResultAsync(CreateOptionsWithTime(), CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
+    }
+
     [Theory]
     [InlineData("""{"status":409,"retryable":true,"retryAfter":{"seconds":30}}""")]
     [InlineData("""{"retryable":true,"retryAfter":{"seconds":30}}""")]

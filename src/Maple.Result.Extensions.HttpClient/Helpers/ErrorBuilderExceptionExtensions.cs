@@ -8,6 +8,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.ErrorExtensions;
+using Maple.Results.Extensions.HttpClient.Options;
 using System;
 
 namespace Maple.Results.Extensions.HttpClient.Helpers;

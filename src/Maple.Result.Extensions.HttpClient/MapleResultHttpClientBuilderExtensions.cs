@@ -10,6 +10,7 @@
 
 using Maple.Results.Extensions.HttpClient;
 using Maple.Results.Extensions.HttpClient.Handlers;
+using Maple.Results.Extensions.HttpClient.Options;
 using System;
 using System.Linq;
 

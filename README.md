@@ -51,11 +51,13 @@ Add the `Maple.Result.Extensions.HttpClient` package to your project using the P
 dotnet add package Maple.Result.Extensions.HttpClient --prerelease
 ```
 
-It needs .NET 10 or later and `Maple.Result` 3.0. The extension methods of `HttpResponseMessage` are in one namespace, and `AddMapleResult` is in the namespace of the other extension methods of `IHttpClientBuilder` (`Microsoft.Extensions.DependencyInjection`):
+It needs .NET 10 or later and `Maple.Result` 3.0. The extension methods of `HttpResponseMessage` are in one namespace, the options and the extension items are in two others, and `AddMapleResult` is in the namespace of the other extension methods of `IHttpClientBuilder` (`Microsoft.Extensions.DependencyInjection`):
 
 ```csharp
 using Maple.Results;
 using Maple.Results.Extensions.HttpClient;
+using Maple.Results.Extensions.HttpClient.ErrorExtensions; // e.g., HttpResponseStatus and TryGetHttpStatusCode
+using Maple.Results.Extensions.HttpClient.Options;         // e.g., MapleResultHttpClientOptions
 ```
 
 ## Quick start
@@ -201,7 +203,9 @@ No requests: send them with `HttpClient` as usual. Called on a response (`using 
 * [Design decisions](docs/design-decisions.md) — what the package leaves out on purpose, and why
 
 ### Reference
-* [Maple.Results.Extensions.HttpClient](docs/Reference/namespace.md) — `ToResultAsync`, `ToResultFromJsonAsync`, `MapleResultHttpClientOptions`, `AddMapleResult`, `HttpErrorContext`, the error types and the extension items
+* [Maple.Results.Extensions.HttpClient](docs/Reference/namespace.md) — `ToResultAsync`, `ToResultFromJsonAsync`, `AddMapleResult`, `HttpErrorContext` and the error types
+* [Maple.Results.Extensions.HttpClient.ErrorExtensions](docs/Reference/ErrorExtensions/namespace.md) — the extension items `HttpResponseStatus`, `HttpRequestFailure` and `ExceptionInfo`, and `TryGetHttpStatusCode`
+* [Maple.Results.Extensions.HttpClient.Options](docs/Reference/Options/namespace.md) — `MapleResultHttpClientOptions` and its collections
 
 ### Standards
 | Standard | What it defines here |

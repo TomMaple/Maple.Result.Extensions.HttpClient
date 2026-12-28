@@ -17,17 +17,17 @@ The error has the category `Critical`: the server broke the contract of its API,
 
 Its detail is a fixed text for each case: “The response has no content.”, “The content of the response is the JSON value ‘null’.”, or, for content that cannot be deserialized, “The content is not valid JSON for the expected type (line 1, byte 21).”, with the position where the reading stopped, counted from 1 (*System.Text.Json* counts from 0), or without a position when the exception has none.
 
-When the content could not be deserialized, the full name of the type of the exception is in its [ExceptionInfo](../ExceptionInfo/ExceptionInfo.md) item. Its message is not the detail, as it names the expected type and can repeat a part of the content: it is stored in the item only with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md).
+When the content could not be deserialized, the full name of the type of the exception is in its [ExceptionInfo](../ErrorExtensions/ExceptionInfo/ExceptionInfo.md) item. Its message is not the detail, as it names the expected type and can repeat a part of the content: it is stored in the item only with [IncludeExceptionMessage](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md).
 
 ## Properties
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L73" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:errors:result/http-client/invalid-success-content` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L75" target="_blank">Uri</a> | `tag:mapledev.engineer,2026-03-03:errors:result/http-client/invalid-success-content` | The type of the error, an [ErrorUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorUri/ErrorUri.md). |
 
 ## Fields
 | Name | Value | Description |
 | ---- | ----- | ----------- |
-| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L78" target="_blank">Title</a> | `"The HTTP response content could not be deserialized."` | The title of the error, a `String` constant. |
+| <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpClientErrors.cs#L80" target="_blank">Title</a> | `"The HTTP response content could not be deserialized."` | The title of the error, a `String` constant. |
 
 ## See Also
 * [HttpClientErrors](HttpClientErrors.md)

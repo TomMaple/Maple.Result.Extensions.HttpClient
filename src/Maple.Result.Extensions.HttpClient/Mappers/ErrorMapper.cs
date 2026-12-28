@@ -9,6 +9,8 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Content;
+using Maple.Results.Extensions.HttpClient.ErrorExtensions;
+using Maple.Results.Extensions.HttpClient.Options;
 
 namespace Maple.Results.Extensions.HttpClient.Mappers;
 

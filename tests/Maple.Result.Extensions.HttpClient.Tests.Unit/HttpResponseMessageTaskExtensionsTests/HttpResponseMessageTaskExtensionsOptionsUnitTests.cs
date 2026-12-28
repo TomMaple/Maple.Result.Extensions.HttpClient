@@ -8,7 +8,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.ErrorExtensions;
 using Maple.Results.Extensions.HttpClient.Handlers;
+using Maple.Results.Extensions.HttpClient.Options;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Microsoft.Extensions.DependencyInjection;

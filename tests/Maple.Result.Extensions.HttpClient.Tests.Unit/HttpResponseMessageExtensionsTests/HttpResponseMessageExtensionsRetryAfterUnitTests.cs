@@ -10,6 +10,7 @@
 
 using Maple.Results.Extensions.HttpClient.Handlers;
 using Maple.Results.Extensions.HttpClient.Headers;
+using Maple.Results.Extensions.HttpClient.Options;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.Resilience.Abstractions;

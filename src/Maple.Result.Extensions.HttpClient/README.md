@@ -21,6 +21,8 @@ It needs .NET 10 or later and `Maple.Result` 3.0.
 ```csharp
 using Maple.Results;
 using Maple.Results.Extensions.HttpClient;
+using Maple.Results.Extensions.HttpClient.ErrorExtensions; // e.g., HttpResponseStatus and TryGetHttpStatusCode
+using Maple.Results.Extensions.HttpClient.Options;         // e.g., MapleResultHttpClientOptions
 ```
 
 ## Quick start

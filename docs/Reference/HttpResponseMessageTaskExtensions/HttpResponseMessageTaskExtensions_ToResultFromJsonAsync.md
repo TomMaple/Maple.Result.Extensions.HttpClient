@@ -21,7 +21,7 @@ Maps the task of a request to a [Result&lt;T&gt;](https://github.com/TomMaple/Ma
 
 
 ## ToResultFromJsonAsync&lt;T, TError&gt;(Task&lt;HttpResponseMessage&gt;, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L248" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L250" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
 
 Maps the response that the task of a request gives to a `Result<T>`, with a function that changes the error of an error response; a request that fails without a response becomes a failed result too.
 
@@ -43,8 +43,8 @@ The task of the request, e.g., of `HttpClient.GetAsync`; its response is dispose
 #### `mapError` [Action](https://learn.microsoft.com/dotnet/api/system.action-3)&lt;TError, [HttpErrorContext](../HttpErrorContext/HttpErrorContext.md), [ErrorBuilder](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorBuilder/ErrorBuilder.md)&gt;
 The function that changes the error of an error response; it gets the body, the context of the response and a builder with the error of the status code. It is not called for a request without a response.
 
-#### `options` [MapleResultHttpClientOptions](../MapleResultHttpClientOptions/MapleResultHttpClientOptions.md)
-The settings of the mapping; when `null`, those of the request (stored under [RequestOptionsKey](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RequestOptionsKey.md), e.g., by `AddMapleResult`), or else [Default](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md). The instance becomes read-only.
+#### `options` [MapleResultHttpClientOptions](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions.md)
+The settings of the mapping; when `null`, those of the request (stored under [RequestOptionsKey](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_RequestOptionsKey.md), e.g., by `AddMapleResult`), or else [Default](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md). The instance becomes read-only.
 
 #### `cancellationToken` [CancellationToken](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken)
 The token that cancels the reading of the content; it does not cancel the request.
@@ -58,7 +58,7 @@ A task with the value of a successful response, or with a failed result for any 
 The `responseTask` or the `mapError` is `null`.
 
 #### [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
-The task gives `null`, [MapStatus](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md) returns a value that is not a defined `ErrorCategory`, or the options cannot be made read-only.
+The task gives `null`, [MapStatus](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md) returns a value that is not a defined `ErrorCategory`, or the options cannot be made read-only.
 
 #### [OperationCanceledException](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception)
 The request was canceled other than by the timeout of the client, or the `cancellationToken` is canceled.
@@ -75,7 +75,7 @@ var result = await httpClient.GetAsync($"orders/{id}", cancellationToken)
 ```
 
 ## ToResultFromJsonAsync&lt;T, TError&gt;(Task&lt;HttpResponseMessage&gt;, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L343" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L345" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
 
 Maps the response that the task of a request gives to a `Result<T>`, with a function that returns the error of an error response; a request that fails without a response becomes a failed result too.
 
@@ -97,8 +97,8 @@ The task of the request, e.g., of `HttpClient.GetAsync`; its response is dispose
 #### `mapError` [Func](https://learn.microsoft.com/dotnet/api/system.func-3)&lt;TError, [HttpErrorContext](../HttpErrorContext/HttpErrorContext.md), [Error](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error.md)&gt;
 The function that returns the error of an error response; it gets the body and the context of the response. It is not called for a request without a response.
 
-#### `options` [MapleResultHttpClientOptions](../MapleResultHttpClientOptions/MapleResultHttpClientOptions.md)
-The settings of the mapping; when `null`, those of the request (stored under [RequestOptionsKey](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RequestOptionsKey.md), e.g., by `AddMapleResult`), or else [Default](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md). The instance becomes read-only.
+#### `options` [MapleResultHttpClientOptions](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions.md)
+The settings of the mapping; when `null`, those of the request (stored under [RequestOptionsKey](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_RequestOptionsKey.md), e.g., by `AddMapleResult`), or else [Default](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md). The instance becomes read-only.
 
 #### `cancellationToken` [CancellationToken](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken)
 The token that cancels the reading of the content; it does not cancel the request.
@@ -112,7 +112,7 @@ A task with the value of a successful response, or with a failed result for any 
 The `responseTask` or the `mapError` is `null`.
 
 #### [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
-The task gives `null`, [MapStatus](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md) returns a value that is not a defined `ErrorCategory`, or the options cannot be made read-only.
+The task gives `null`, [MapStatus](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md) returns a value that is not a defined `ErrorCategory`, or the options cannot be made read-only.
 
 #### [OperationCanceledException](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception)
 The request was canceled other than by the timeout of the client, or the `cancellationToken` is canceled.
@@ -129,7 +129,7 @@ var result = await httpClient.GetAsync($"orders/{id}", cancellationToken)
 ```
 
 ## ToResultFromJsonAsync&lt;T&gt;(Task&lt;HttpResponseMessage&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L157" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L159" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
 
 Maps the response that the task of a request gives to a `Result<T>`, as the overload for a response does; a request that fails without a response (e.g., no connection, or the timeout of the client) becomes a failed result too.
 
@@ -145,8 +145,8 @@ The type of the value of a successful response.
 #### `responseTask` [Task](https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1)&lt;[HttpResponseMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage)&gt;
 The task of the request, e.g., of `HttpClient.GetAsync`; its response is disposed.
 
-#### `options` [MapleResultHttpClientOptions](../MapleResultHttpClientOptions/MapleResultHttpClientOptions.md)
-The settings of the mapping; when `null`, those of the request (stored under [RequestOptionsKey](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RequestOptionsKey.md), e.g., by `AddMapleResult`), or else [Default](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md). The instance becomes read-only.
+#### `options` [MapleResultHttpClientOptions](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions.md)
+The settings of the mapping; when `null`, those of the request (stored under [RequestOptionsKey](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_RequestOptionsKey.md), e.g., by `AddMapleResult`), or else [Default](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_Default.md). The instance becomes read-only.
 
 #### `cancellationToken` [CancellationToken](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken)
 The token that cancels the reading of the content; it does not cancel the request.
@@ -160,7 +160,7 @@ A task with the value of a successful response, or with a failed result for any 
 The `responseTask` is `null`.
 
 #### [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
-The task gives `null`, [MapStatus](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md) returns a value that is not a defined `ErrorCategory`, or the options cannot be made read-only.
+The task gives `null`, [MapStatus](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md) returns a value that is not a defined `ErrorCategory`, or the options cannot be made read-only.
 
 #### [OperationCanceledException](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception)
 The request was canceled other than by the timeout of the client, or the `cancellationToken` is canceled.

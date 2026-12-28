@@ -33,7 +33,7 @@ The methods are extension methods of `HttpResponseMessage`, in the namespace `Ma
 | `ToResultFromJsonOrDefaultAsync<T>()` | the content read as `T`, or the default value of `T` when there is none | the error of the status code, read from a problem details body |
 | `ToResultFromJsonOrDefaultAsync<T, TError>(mapError)` | the same | the error that `mapError` builds from the body read as `TError` |
 
-Every overload takes optional `MapleResultHttpClientOptions` and a `CancellationToken`; see [Options and Dependency Injection](options-and-dependency-injection.md). The `mapError` functions are described in [Custom Error Bodies](custom-error-bodies.md).
+Every overload takes optional `MapleResultHttpClientOptions` (in the namespace `Maple.Results.Extensions.HttpClient.Options`) and a `CancellationToken`; see [Options and Dependency Injection](options-and-dependency-injection.md). The `mapError` functions are described in [Custom Error Bodies](custom-error-bodies.md).
 
 The same overloads exist for the task of a request (`await httpClient.GetAsync(…).ToResultAsync()`): they also map a failure without a response (no connection, the timeout of the client), and dispose the response; see [Requests Without a Response](requests-without-a-response.md).
 
@@ -602,18 +602,20 @@ if (error.TypeUri == HttpClientErrors.UnreadableContent.Uri)
 The message of a `JsonException` names your .NET type (“…could not be converted to Acme.Internal.OrderDto…”) and can repeat a part of the content, and the message of an exception of `HttpClient` can name the host and the port. The detail travels: into the logs, and into the problem details of a service that passes the error on. To see the message while you debug, set `MapleResultHttpClientOptions.IncludeExceptionMessage`: the `ExceptionInfo` item of the errors of this package then has it as its `Message`. The item is not written into a response, but it is in the logs that write the items of an error.
 
 ## The extension items
-What the package itself stores in an error, besides the members of the body, is in items with types of their own, so nothing in a body can be taken for it:
+What the package itself stores in an error, besides the members of the body, is in items with types of their own, so nothing in a body can be taken for it. The first three are in the namespace `Maple.Results.Extensions.HttpClient.ErrorExtensions`:
 
 | Item | Holds | When |
 | --- | --- | --- |
-| [`HttpResponseStatus`](../Reference/HttpResponseStatus/HttpResponseStatus.md) | The status code of the response, and the `status` of problem details of a success | On every error mapped from a response ([What every error gets](#what-every-error-gets)), and on the error of a status code without a response ([Requests Without a Response](requests-without-a-response.md#a-status-code-without-a-response)). |
-| [`HttpRequestFailure`](../Reference/HttpRequestFailure/HttpRequestFailure.md) | The `HttpRequestError` of .NET | On `UnreadableContent` ([The errors of this package](#the-errors-of-this-package)) and `RequestFailed` ([Requests Without a Response](requests-without-a-response.md#requestfailed)), unless it is `Unknown`. |
-| [`ExceptionInfo`](../Reference/ExceptionInfo/ExceptionInfo.md) | The type of an exception, and its message with `IncludeExceptionMessage` | On the errors of this package that come from an exception ([The errors of this package](#the-errors-of-this-package)). |
+| [`HttpResponseStatus`](../Reference/ErrorExtensions/HttpResponseStatus/HttpResponseStatus.md) | The status code of the response, and the `status` of problem details of a success | On every error mapped from a response ([What every error gets](#what-every-error-gets)), and on the error of a status code without a response ([Requests Without a Response](requests-without-a-response.md#a-status-code-without-a-response)). |
+| [`HttpRequestFailure`](../Reference/ErrorExtensions/HttpRequestFailure/HttpRequestFailure.md) | The `HttpRequestError` of .NET | On `UnreadableContent` ([The errors of this package](#the-errors-of-this-package)) and `RequestFailed` ([Requests Without a Response](requests-without-a-response.md#requestfailed)), unless it is `Unknown`. |
+| [`ExceptionInfo`](../Reference/ErrorExtensions/ExceptionInfo/ExceptionInfo.md) | The type of an exception, and its message with `IncludeExceptionMessage` | On the errors of this package that come from an exception ([The errors of this package](#the-errors-of-this-package)). |
 | [`RetryAfter`](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/RetryAfter/RetryAfter.md), [`Retryable`](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/Retryable/Retryable.md) (*Maple.Result.Extensions.Resilience.Abstractions*) | The retry hint | On the status codes of `RetryAfterStatusCodes` ([Retry Hint](retry-hint.md)); `Retryable(false)` also on three kinds of `RequestFailed`. |
 
 The first three are *internal* items: they describe a call of this service, so the packages that write a response never write them. Another .NET process that gets the error with a serializer of the family reads them back. `RetryAfter` and `Retryable` are public items, for whoever gets the response.
 
 ```csharp
+using Maple.Results.Extensions.HttpClient.ErrorExtensions;
+
 if (error.TryGet<HttpResponseStatus>(out var responseStatus))
     logger.LogWarning("The other service answered with {StatusCode}.", (int)responseStatus.StatusCode);
 

@@ -9,9 +9,11 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Content;
+using Maple.Results.Extensions.HttpClient.ErrorExtensions;
 using Maple.Results.Extensions.HttpClient.Headers;
 using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Extensions.HttpClient.Mappers;
+using Maple.Results.Extensions.HttpClient.Options;
 using Maple.Results.Extensions.HttpClient.ProblemDetails;
 using System;
 using System.IO;

@@ -15,12 +15,12 @@ and wins over both; a shared rule is changed there, not here.
 1. Source code
 	* Method names are verbs or start with a verb (e.g., `CreateError`, `GetDefaultCategory`, `TryGetHttpStatusCode`);
 	  nouns are for constants, fields and properties.
+	* A folder of `src/Maple.Result.Extensions.HttpClient` is a namespace (e.g., `Options` is
+	  `Maple.Results.Extensions.HttpClient.Options`), and the tests mirror both. The root has the extension methods and the types
+	  that callers use with them. The public types are only in the root, in `Options` (the settings) and in
+	  `ErrorExtensions` (the extension items); the types of the other folders are internal.
 	* `AddMapleResult` is in the namespace `Microsoft.Extensions.DependencyInjection`, the namespace of the other extension
-	  methods of `IHttpClientBuilder`; every other public type is in `Maple.Results.Extensions.HttpClient`.
-	* A folder of `src/Maple.Result.Extensions.HttpClient` is a namespace of internal types (e.g., `Headers` is
-	  `Maple.Results.Extensions.HttpClient.Headers`), except `Options` and `ErrorExtensions`, which only group files: their
-	  types are public, so they are in `Maple.Results.Extensions.HttpClient`. The root of the project has the entry points
-	  and the types that callers use with them. The tests mirror the folders, and their namespaces follow them.
+	  methods of `IHttpClientBuilder`.
 	* The library has no reflection of its own: problem details are read with `JsonDocument`, and the types of the caller
 	  through `JsonSerializerOptions.GetTypeInfo`.
 	* A value of a response is untrusted and never throws: what cannot be read is dropped, or stays a raw member of the error

@@ -43,5 +43,5 @@ var result = await httpClient.GetAsync($"orders/{id}", cancellationToken)
 ## See Also
 * [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md)
 * [HttpClientErrors](../HttpClientErrors/HttpClientErrors.md)
-* [MapleResultHttpClientOptions](../MapleResultHttpClientOptions/MapleResultHttpClientOptions.md)
+* [MapleResultHttpClientOptions](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions.md)
 * [Requests without a response](../../guides/requests-without-a-response.md)

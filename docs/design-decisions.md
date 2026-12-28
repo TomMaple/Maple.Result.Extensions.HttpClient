@@ -262,3 +262,5 @@ Native AOT and trimming need no special API: problem details are read with `Json
 
 ### The namespace is `Maple.Results.Extensions.HttpClient`
 The namespace follows the core’s `Maple.Results` (see [the reason there](https://github.com/TomMaple/Maple.Result/blob/main/docs/design-decisions.md#the-namespace-is-mapleresults-not-maple)); the package ID and the assembly name stay `Maple.Result.Extensions.HttpClient`.
+
+The settings are in `Maple.Results.Extensions.HttpClient.Options`, and the extension items in `Maple.Results.Extensions.HttpClient.ErrorExtensions`. The code that only maps a response needs neither, and a client that sets its options with `AddMapleResult(options => …)` does not name their types.

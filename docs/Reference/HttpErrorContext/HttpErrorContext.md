@@ -13,7 +13,7 @@ public sealed class HttpErrorContext
 Inheritance [Object](https://learn.microsoft.com/dotnet/api/system.object) → HttpErrorContext
 
 ## Remarks
-It is passed to the `mapError` functions of the methods of [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md) and to [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md). The package creates it: it has no public constructor.
+It is passed to the `mapError` functions of the methods of [HttpResponseMessageExtensions](../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md) and to [ConfigureError](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md). The package creates it: it has no public constructor.
 
 ## Properties
 | Name | Description |

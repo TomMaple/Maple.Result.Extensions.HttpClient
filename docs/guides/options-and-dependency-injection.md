@@ -40,6 +40,8 @@ There is no global setting that changes every call in the process: create an ins
 An instance can be changed until it is first used or `MakeReadOnly()` is called; after that, its setters throw an `InvalidOperationException`, as those of `JsonSerializerOptions` do. Its `ExtensionsFromBody`, `JsonSerializerOptions`, `MetadataFromBody`, `MetadataFromHeaders`, `RateLimitResets` and `RetryAfterStatusCodes` become read-only with it. A read-only instance is safe to share between threads, requests and clients.
 
 ```csharp
+using Maple.Results.Extensions.HttpClient.Options;
+
 private static readonly MapleResultHttpClientOptions Options = new()
 {
     ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase

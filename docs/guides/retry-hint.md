@@ -189,6 +189,7 @@ See [Response Headers](response-headers.md) for the rules of `MetadataFromHeader
 Some APIs say in a header whether the request should be repeated: `x-should-retry` (read by the SDKs of OpenAI and Anthropic) and `Stripe-Should-Retry`, with the value `true` or `false`. The package does not read them by default. `ConfigureError` stores one as the `Retryable` item of the Resilience abstractions, which wins over the category and the hint (`IsRetryable`):
 
 ```csharp
+using Maple.Results.Extensions.HttpClient.Options;
 using Maple.Results.Extensions.Resilience.Abstractions;
 
 var options = new MapleResultHttpClientOptions

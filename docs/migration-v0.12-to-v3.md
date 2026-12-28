@@ -26,7 +26,7 @@ Version 3.0 is a rewrite for `Maple.Result` 3.0, and its version follows the cor
 
 ## Quick checklist
 1. Upgrade `Maple.Result` to 3.0 together with this package and every other `Maple.Result.Extensions.*` package, and target .NET 10; follow the [migration guide of the core](https://github.com/TomMaple/Maple.Result/blob/main/docs/migration-v2-to-v3.md).
-1. Replace `using Maple.Result.Extensions.HttpClient;` with `using Maple.Results.Extensions.HttpClient;`, and remove `using Maple.Result.Extensions.HttpClient.Helpers;`.
+1. Replace `using Maple.Result.Extensions.HttpClient;` with `using Maple.Results.Extensions.HttpClient;`, and remove `using Maple.Result.Extensions.HttpClient.Helpers;`. Add `using Maple.Results.Extensions.HttpClient.Options;` where the code names `MapleResultHttpClientOptions`.
 1. Rename `ToResultAsync<T>` and `ToResultAsync<T, TError>` to `ToResultFromJsonAsync<T>` and `ToResultFromJsonAsync<T, TError>`; `ToResultAsync()` and `ToResultAsync<TError>` keep their names.
 1. Make an API that returns plain text as the value of a success read it yourself: the content of a success is always *JSON*.
 1. Replace the `jsonSerializerOptions` arguments and `ResultSettingsForHttpClient.ConfigureJsonSerializerOptions` with `MapleResultHttpClientOptions`, per call or per client (`AddMapleResult`).
@@ -46,7 +46,7 @@ The package targets `net10.0` and depends on `Maple.Result` 3.0. `net8.0` is no 
 **How to update:** upgrade the packages together, and do not mix the 2.x and the 3.0 packages of the family. The [migration guide of the core](https://github.com/TomMaple/Maple.Result/blob/main/docs/migration-v2-to-v3.md) lists the changes of `Result`, `Result<T>` and `Error`.
 
 ### Namespace renamed to `Maple.Results.Extensions.HttpClient`
-The namespace follows the core, whose namespace is `Maple.Results` in 3.0. The package ID and the assembly name stay `Maple.Result.Extensions.HttpClient`.
+The namespace follows the core, whose namespace is `Maple.Results` in 3.0. The package ID and the assembly name stay `Maple.Result.Extensions.HttpClient`. The settings are in `Maple.Results.Extensions.HttpClient.Options`, and the extension items of an error (e.g., `HttpResponseStatus`), with `TryGetHttpStatusCode`, in `Maple.Results.Extensions.HttpClient.ErrorExtensions`.
 
 **Why:** the old namespace hid the type: inside any `Maple.*` namespace other than `Maple.Result.*`, `Result` resolved to the namespace, so `Result.Success()` did not compile. The core renamed its namespace for this, and the packages of the family follow it.
 
@@ -60,6 +60,8 @@ using Maple.Result.Extensions.HttpClient.Helpers;
 // After
 using Maple.Results;
 using Maple.Results.Extensions.HttpClient;
+using Maple.Results.Extensions.HttpClient.ErrorExtensions; // where the code reads an extension item, e.g., HttpResponseStatus
+using Maple.Results.Extensions.HttpClient.Options;         // where the code names MapleResultHttpClientOptions
 ```
 
 ### The methods with a value renamed to `ToResultFromJsonAsync`

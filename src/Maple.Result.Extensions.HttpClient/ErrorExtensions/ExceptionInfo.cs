@@ -66,7 +66,7 @@ public sealed record ExceptionInfo(string TypeName, string? Message) : IErrorExt
     {
         item = null;
 
-        if (!JsonText.TryReadObject(value, out var element)
+        if (!ErrorExtensionSerializer.TryReadObject(value, out var element)
             || !TryReadText(element, TypeNameMember, out var typeName)
             || !TryReadText(element, MessageMember, out var message)
             || typeName is null)
@@ -85,7 +85,7 @@ public sealed record ExceptionInfo(string TypeName, string? Message) : IErrorExt
     /// <returns>The text, which <see cref="TryRead" /> reads back.</returns>
     public string Write()
     {
-        return JsonText.WriteObject(this, static (writer, item) =>
+        return ErrorExtensionSerializer.WriteObject(this, static (writer, item) =>
         {
             writer.WriteString(TypeNameMember, item.TypeName);
             if (item.Message is not null)

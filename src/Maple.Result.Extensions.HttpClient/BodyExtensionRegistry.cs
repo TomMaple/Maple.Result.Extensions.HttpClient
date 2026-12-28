@@ -88,13 +88,12 @@ public sealed class BodyExtensionRegistry
     public void Add<T>()
         where T : class, IPublicErrorExtension<T>
     {
-        AddReader<T>(T.MemberName, nameof(T), static (value, _) =>
+        AddReader<T>(T.MemberName, nameof(T), static (value, builder, _) =>
         {
             var plainValue = JsonValueConverter.ConvertToRawValue(value);
 
             return T.TryReadValue(plainValue, out var item)
-                ? item
-                : null;
+                && TrySetItem(builder, item);
         });
     }
 
@@ -116,10 +115,9 @@ public sealed class BodyExtensionRegistry
     public void Add<T>(string memberName)
         where T : class, IErrorExtension<T>
     {
-        AddReader(memberName, nameof(memberName), static (value, jsonSerializerOptions) =>
+        AddReader<T>(memberName, nameof(memberName), static (value, builder, jsonSerializerOptions) =>
             JsonReader.TryRead<T>(value, jsonSerializerOptions, out var item)
-                ? item
-                : null);
+            && TrySetItem(builder, item));
     }
 
     /// <summary>
@@ -140,7 +138,12 @@ public sealed class BodyExtensionRegistry
     {
         ArgumentNullException.ThrowIfNull(map);
 
-        AddReader(memberName, nameof(memberName), (value, _) => map(value));
+        AddReader<T>(memberName, nameof(memberName), (value, builder, _) =>
+        {
+            var item = map(value);
+
+            return TrySetItem(builder, item);
+        });
     }
 
     #region internal methods
@@ -175,7 +178,7 @@ public sealed class BodyExtensionRegistry
 
     #region helper methods
 
-    private void AddReader<T>(string memberName, string parameterName, Func<JsonElement, JsonSerializerOptions, T?> read)
+    private void AddReader<T>(string memberName, string parameterName, BodyExtensionReader reader)
         where T : class, IErrorExtension<T>
     {
         if (_isReadOnly)
@@ -191,19 +194,19 @@ public sealed class BodyExtensionRegistry
                 parameterName);
         }
 
-        if (!_readers.TryAdd(memberName, ReadItem))
+        if (!_readers.TryAdd(memberName, reader))
             throw new ArgumentException($"The member ‘{memberName}’ is read as an item already; the names ignore the case.", parameterName);
+    }
 
-        bool ReadItem(JsonElement value, ErrorBuilder builder, JsonSerializerOptions jsonSerializerOptions)
-        {
-            var item = read(value, jsonSerializerOptions);
-            if (item is null)
-                return false;
+    private static bool TrySetItem<T>(ErrorBuilder builder, T? item)
+        where T : class, IErrorExtension<T>
+    {
+        if (item is null)
+            return false;
 
-            builder.Set(item);
+        builder.Set(item);
 
-            return true;
-        }
+        return true;
     }
 
     #endregion

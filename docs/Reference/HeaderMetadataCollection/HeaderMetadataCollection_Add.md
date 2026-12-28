@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HeaderMetadataCollection.cs#L123" target="_blank">HeaderMetadataCollection.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HeaderMetadataCollection.cs#L108" target="_blank">HeaderMetadataCollection.cs</a>
 
 Adds an entry: the first of the headers that a response has is stored in the metadata of its error under the key.
 
@@ -22,7 +22,7 @@ The names of the headers, e.g., `X-Request-ID`, in the order in which they are l
 `key` or `headerNames` is `null`.
 
 #### [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception)
-`key` is empty or white space, starts or ends with white space, or matches (in any case) a member of problem details (e.g., `type`, `title`, `status`), a key of [HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md), a key of the retry hint (`retryAfterSeconds`, `retryAfterDate`, `retryable`) or the key of another entry.
+`key` is empty or white space, starts or ends with white space, or matches (in any case) a member of problem details (e.g., `type`, `title`, `status`), a member of the retry hint (`retryAfter`, `retryable`) or the key of another entry.
 
 -or-
 

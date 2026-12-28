@@ -16,7 +16,7 @@ public HttpStatusCode? ProblemStatusCode { get; }
 The status code that the body states, when it is a whole number from 100 to 599; otherwise, and for an error response, `null`.
 
 ## Remarks
-[StatusCode](HttpErrorContext_StatusCode.md) is still the success status code that was received. The error stores this one under [HttpErrorMetadataKeys.ProblemStatusCode](../HttpErrorMetadataKeys.md); when it is an error code (400 to 599), it gives [DefaultCategory](HttpErrorContext_DefaultCategory.md) and [DefaultTitle](HttpErrorContext_DefaultTitle.md) and decides whether the retry hint is read.
+[StatusCode](HttpErrorContext_StatusCode.md) is still the success status code that was received. The error stores this one in its [HttpResponseStatus](../HttpResponseStatus/HttpResponseStatus.md) item; when it is an error code (400 to 599), it gives [DefaultCategory](HttpErrorContext_DefaultCategory.md) and [DefaultTitle](HttpErrorContext_DefaultTitle.md) and decides whether the retry hint is read.
 
 ## Examples
 ```csharp

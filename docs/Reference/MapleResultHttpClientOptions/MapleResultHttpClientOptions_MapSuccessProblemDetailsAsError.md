@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L246" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L261" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Gets or sets a value that tells whether a response with a success status code and a problem details body (`application/problem+json`) is an error.
 
@@ -24,13 +24,13 @@ A server that sends problem details states that the body is a problem, whatever 
 
 The `status` member of the body plays the part of the status code of an error response, when it is an error code (400 to 599): it gives the category (with [MapStatus](MapleResultHttpClientOptions_MapStatus.md)), the title of an error without one, and decides whether the retry hint is read ([RetryAfterStatusCodes](MapleResultHttpClientOptions_RetryAfterStatusCodes.md)), from the `Retry-After` header and from the body. Without such a status, or when the body cannot be read as a *JSON* object or is longer than the limit, the error has the category `Failure`, the title “The response reports a problem.” and no retry hint.
 
-[HttpMetadataKeys.HttpStatusCode](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Http/HttpMetadataKeys.md) is the success status code that was received, and [HttpErrorMetadataKeys.ProblemStatusCode](../HttpErrorMetadataKeys.md) the `status` member when it is a status code (100 to 599). The [HttpErrorContext](../HttpErrorContext/HttpErrorContext.md) has both ([StatusCode](../HttpErrorContext/HttpErrorContext_StatusCode.md), [ProblemStatusCode](../HttpErrorContext/HttpErrorContext_ProblemStatusCode.md)). An error response is not affected: its status code decides.
+The [HttpResponseStatus](../HttpResponseStatus/HttpResponseStatus.md) item of the error has the success status code that was received ([StatusCode](../HttpResponseStatus/HttpResponseStatus_StatusCode.md)), and as [ProblemStatusCode](../HttpResponseStatus/HttpResponseStatus_ProblemStatusCode.md) the `status` member when it is a status code (100 to 599). The [HttpErrorContext](../HttpErrorContext/HttpErrorContext.md) has both ([StatusCode](../HttpErrorContext/HttpErrorContext_StatusCode.md), [ProblemStatusCode](../HttpErrorContext/HttpErrorContext_ProblemStatusCode.md)). An error response is not affected: its status code decides.
 
 ## Examples
 ```csharp
 // By default: HTTP/1.1 200 OK, Content-Type: application/problem+json, {"title":"Out of stock","status":409}
 var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: cancellationToken);
-// result.Error: Conflict, “Out of stock”, httpStatusCode 200, problemStatusCode 409
+// result.Error: Conflict, “Out of stock”; its HttpResponseStatus has the status codes 200 and 409
 
 // This service returns a problem document as the value of a successful preview, so its client reads it as a success.
 services.AddHttpClient<ValidationPreviewClient>()

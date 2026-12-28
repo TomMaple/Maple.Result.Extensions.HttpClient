@@ -41,7 +41,7 @@ Version 3.0 is a rewrite for `Maple.Result` 3.0, and its version follows the cor
 ### Maple.Result 3.0 and .NET 10
 The package targets `net10.0` and depends on `Maple.Result` 3.0. `net8.0` is no longer a target.
 
-**Why:** 3.0 is built for the API of `Maple.Result` 3.0 (immutable errors, `ErrorBuilder`, metadata, `LimitExceeded`), which 0.12 does not know. `0.12.x` calls a method of `Maple.Result` 2.x that 3.0 no longer has, so it fails at runtime with `Maple.Result` 3.0.
+**Why:** 3.0 is built for the API of `Maple.Result` 3.0 (immutable errors, `ErrorBuilder`, extension items, `LimitExceeded`), which 0.12 does not know. `0.12.x` calls a method of `Maple.Result` 2.x that 3.0 no longer has, so it fails at runtime with `Maple.Result` 3.0.
 
 **How to update:** upgrade the packages together, and do not mix the 2.x and the 3.0 packages of the family. The [migration guide of the core](https://github.com/TomMaple/Maple.Result/blob/main/docs/migration-v2-to-v3.md) lists the changes of `Result`, `Result<T>` and `Error`.
 
@@ -212,7 +212,7 @@ In 0.12, the title of an error without a problem details title was the body itse
 | `title`, `detail` | as sent | as sent, cut to `MaxErrorTextLength` characters (2048 by default) |
 | A success status with `application/problem+json` | read as the value | an error, with the category of the `status` member of the body; read as the value when `MapSuccessProblemDetailsAsError` is `false` |
 | The size of the body | read whole | read up to `MaxErrorContentSize` bytes (1 MiB by default); a longer body is not parsed, and the error is the one of the status code |
-| Other members (e.g., `traceId`) | dropped | metadata entries: `traceId`, the retry hint on the status codes of `RetryAfterStatusCodes`, and the members that `MetadataFromBody` names |
+| Other members (e.g., `traceId`) | dropped | dropped, apart from `traceId`, the retry hint on the status codes of `RetryAfterStatusCodes`, and the members that `MetadataFromBody` (as metadata) or `ExtensionsFromBody` (as extension items) names |
 
 **Why:** the reader follows *Reading problem details* of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of the core, so an error written by the packages of the family comes back equal. The core 3.0 rejects a pointer that is not a *JSON Pointer*.
 
@@ -231,18 +231,18 @@ In 0.12, the title of an error without a problem details title was the body itse
 **How to update:** for an API that returns plain text, map the status with `ToResultAsync()` on the response, and read `response.Content` yourself after a success. The methods on the task of a request dispose the response, so they cannot read it.
 
 ### The errors of this package
-The errors that this package creates have new types, titles and metadata:
+The errors that this package creates have new types and titles, and their data is in extension items:
 
 | 0.12 | 3.0 |
 | --- | --- |
 | `tag:mapledev.engineer,2026:result.httpClient.successResponse.json.invalid`, “Failed to deserialize the HTTP response content.” | `HttpClientErrors.InvalidSuccessContent`: `tag:mapledev.engineer,2026-03-03:errors:result/http-client/invalid-success-content`, “The HTTP response content could not be deserialized.” |
 | `tag:mapledev.engineer,2026:result.httpClient.errorResponse.json.invalid`, “Failed to deserialize the HTTP error response content.” | none: see below |
-| the templated details `maple.result.httpClient.…` with `exceptionType`, `baseExceptionType`, `exceptionMessage` and `baseExceptionMessage` | a fixed detail (for content that is not a `T`, with the line and the byte where the reading stopped), `exceptionType`, and `exceptionMessage` only with `IncludeExceptionMessage` |
+| the templated details `maple.result.httpClient.…` with `exceptionType`, `baseExceptionType`, `exceptionMessage` and `baseExceptionMessage` | a fixed detail (for content that is not a `T`, with the line and the byte where the reading stopped), and the item `ExceptionInfo` with the type of the exception, and its message only with `IncludeExceptionMessage` |
 | the category `Failure` for a success response whose content is not a value | `Critical` for `InvalidSuccessContent` |
 
-**Why:** the message of an exception names the .NET types of the caller, and can repeat the content or name the host; the detail and the metadata travel into logs and into the problem details that a service passes on. A 2xx whose content is not a `T` is a broken contract, not an expected error: as `Failure`, a service that passed it on answered with a 422.
+**Why:** the message of an exception names the .NET types of the caller, and can repeat the content or name the host; the detail travels into logs and into the problem details that a service passes on. A 2xx whose content is not a `T` is a broken contract, not an expected error: as `Failure`, a service that passed it on answered with a 422.
 
-**How to update:** compare `error.TypeUri` with `HttpClientErrors.InvalidSuccessContent.Uri` or `HttpClientErrors.UnreadableContent.Uri` instead of the old tags. Code that branched on `Failure` for an unreadable success response checks the type instead. To log the message of the exception, set `IncludeExceptionMessage` and read `HttpErrorMetadataKeys.ExceptionMessage`.
+**How to update:** compare `error.TypeUri` with `HttpClientErrors.InvalidSuccessContent.Uri` or `HttpClientErrors.UnreadableContent.Uri` instead of the old tags. Code that branched on `Failure` for an unreadable success response checks the type instead. To log the message of the exception, set `IncludeExceptionMessage` and read the `Message` of the `ExceptionInfo` item (`error.TryGet<ExceptionInfo>(out var exceptionInfo)`).
 
 ### Exceptions and failures while reading
 In 0.12, any exception while an error was mapped, including one of your mapper, became a `Failure` error of the type `…errorResponse.json.invalid`. In 3.0:
@@ -255,10 +255,11 @@ In 0.12, any exception while an error was mapped, including one of your mapper, 
 **Why:** a bug in a mapper should fail where it is, not hide as an error of the server, and a dropped connection is transient, not a failure of the caller.
 
 ## New features
-* **Error metadata:** every error has the status code of the response (`httpStatusCode`, read with `error.TryGetHttpStatusCode(out var statusCode)`), and `traceId` and the extension members of problem details that `MetadataFromBody` names become metadata. The constants of the keys are in `HttpMetadataKeys` of the core (`Maple.Results.Http`) and in `HttpErrorMetadataKeys` (see [The metadata keys](guides/mapping-responses.md#the-metadata-keys)); see [Members of the body](guides/mapping-responses.md#members-of-the-body).
+* **The status code on every error:** `error.TryGetHttpStatusCode(out var statusCode)`, from the item `HttpResponseStatus`. What the package knows about a failed request or an exception is in the items `HttpRequestFailure` and `ExceptionInfo`; see [The extension items](guides/mapping-responses.md#the-extension-items).
+* **Members of problem details:** `traceId`, and the members that you name, as metadata (`MetadataFromBody`) or as extension items, objects of your own types (`ExtensionsFromBody`); see [Members of the body](guides/mapping-responses.md#members-of-the-body).
 * **Options per request and per client:** `MapleResultHttpClientOptions` on a request (`RequestOptionsKey`) or for a client of `IHttpClientFactory` (`AddMapleResult`); `MapStatus`, `ErrorKeyNamingPolicy` and `ConfigureError`.
 * **Headers of the response:** `MapleResultHttpClientOptions.MetadataFromHeaders` stores the headers that you name (e.g., `X-Request-ID`) in the metadata of the error; see [Headers of the response](guides/mapping-responses.md#headers-of-the-response).
-* **Retry hint:** the `Retry-After` header of 408, 413, 429, 502, 503 and 504 (and of the codes that `RetryAfterStatusCodes` adds) in the format of `Maple.Result.Extensions.Resilience.Abstractions`; see [Retry Hint](guides/retry-hint.md).
+* **Retry hint:** the `Retry-After` header of 408, 413, 429, 500, 502, 503 and 504 (and of the codes that `RetryAfterStatusCodes` adds) as the `RetryAfter` item of `Maple.Result.Extensions.Resilience.Abstractions`; see [Retry Hint](guides/retry-hint.md).
 * **Native AOT and trimming:** no reflection of its own; with a source-generated `JsonSerializerContext` for your types; see [Native AOT](../README.md#native-aot).
 * **Cancellation:** a `CancellationToken` on every overload.
 * **An absent value:** `ToResultFromJsonOrDefaultAsync<T>` reads a 204, a response without content and the *JSON* value `null` as a success with the default value of `T`, where `ToResultFromJsonAsync<T>` returns `InvalidSuccessContent`; see [An absent value](guides/mapping-responses.md#an-absent-value).

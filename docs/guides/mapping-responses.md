@@ -263,6 +263,8 @@ Each member replaces a part of the error of the status code; a member that is mi
 
 A member whose name could be taken for another one is dropped, whatever the options say: a standard member in another case (e.g., `Title`), a blank name, and a name with white space at an end. Of two members whose names differ only in case, the last one is read. A body that is not a *JSON* object, or that is not valid *JSON*, leaves the error of the status code: reading problem details never throws.
 
+A text or a name with the escape of a lone surrogate (e.g., `\ud800`), which is valid *JSON* but not valid Unicode, is read with the replacement character `U+FFFD` in its place, and the rest of the body as usual. `HttpErrorContext.Content` keeps the body as sent.
+
 ## The errors of ASP.NET Core
 `ValidationProblemDetails` of ASP.NET Core writes `errors` as an object, with the names of the .NET properties as the keys:
 

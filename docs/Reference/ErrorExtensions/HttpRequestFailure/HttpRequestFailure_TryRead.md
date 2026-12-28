@@ -2,11 +2,12 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient.ErrorExtensions](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorExtensions/HttpRequestFailure.cs#L47" target="_blank">HttpRequestFailure.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorExtensions/HttpRequestFailure.cs#L51" target="_blank">HttpRequestFailure.cs</a>
 
 Reads an item from the text that [Write()](HttpRequestFailure_Write.md) returned.
 
 ```csharp
+[EditorBrowsable(EditorBrowsableState.Never)]
 public static bool TryRead(string? value, out HttpRequestFailure? item);
 ```
 

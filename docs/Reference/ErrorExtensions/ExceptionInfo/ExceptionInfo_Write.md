@@ -2,11 +2,12 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient.ErrorExtensions](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorExtensions/ExceptionInfo.cs#L86" target="_blank">ExceptionInfo.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorExtensions/ExceptionInfo.cs#L91" target="_blank">ExceptionInfo.cs</a>
 
 Writes the item as a text: a JSON object, e.g., `{"typeName":"System.Text.Json.JsonException"}`.
 
 ```csharp
+[EditorBrowsable(EditorBrowsableState.Never)]
 public string Write();
 ```
 

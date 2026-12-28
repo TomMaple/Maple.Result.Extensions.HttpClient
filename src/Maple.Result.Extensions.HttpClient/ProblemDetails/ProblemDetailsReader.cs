@@ -269,10 +269,10 @@ internal static class ProblemDetailsReader
                     continue;
             }
 
-            var readItem = options.ExtensionsFromBody.FindReader(name);
-            var readTypedValue = options.MetadataFromBody.FindValueReader(name);
-            var isKept = readItem is not null
-                || readTypedValue is not null
+            var itemReader = options.ExtensionsFromBody.FindReader(name);
+            var typedValueReader = options.MetadataFromBody.FindValueReader(name);
+            var isKept = itemReader is not null
+                || typedValueReader is not null
                 || string.Equals(name, ExtensionMemberNames.TraceId, StringComparison.OrdinalIgnoreCase)
                 || options.MetadataFromBody.Accepts(name);
 
@@ -280,12 +280,12 @@ internal static class ProblemDetailsReader
                 continue;
 
             var value = JsonValueConverter.CutTexts(member.Value, options.MaxErrorTextLength);
-            if (readItem is not null)
+            if (itemReader is not null)
             {
-                if (readItem(value, builder, options.JsonSerializerOptions))
+                if (itemReader(value, builder, options.JsonSerializerOptions))
                     continue;
             }
-            else if (readTypedValue?.Invoke(value, options.JsonSerializerOptions) is { } typedValue)
+            else if (typedValueReader?.Invoke(value, options.JsonSerializerOptions) is { } typedValue)
             {
                 typedValues.Add(new KeyValuePair<string, object?>(name, typedValue));
                 continue;

@@ -4,7 +4,7 @@ Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
 Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/BodyMetadataFilter.cs" target="_blank">BodyMetadataFilter.cs</a>
 
-The members of a problem details body that are stored in the metadata of its error: names, functions over the name, or both.
+The members of a problem details body that are kept as the metadata of its error: names, functions over the name, and types.
 
 ```csharp
 public sealed class BodyMetadataFilter
@@ -13,9 +13,9 @@ public sealed class BodyMetadataFilter
 Inheritance [Object](https://learn.microsoft.com/dotnet/api/system.object) → BodyMetadataFilter
 
 ## Remarks
-It is the [MetadataFromBody](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MetadataFromBody.md) of the options and is empty by default: a member that is not a standard one (`type`, `title`, `status`, `detail`, `instance`, `errors`, `detailTemplated`) is stored only because an entry accepts it, apart from the keys that the package reads itself: `traceId` always, and the retry hint (`retryable`, `retryAfterSeconds`, `retryAfterDate`) on the status codes of [RetryAfterStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md). The keys of [HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md) are never read from a member of their name: they describe the call of this client, or, for `problemStatusCode`, the `status` member of problem details of a success.
+It is the [MetadataFromBody](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MetadataFromBody.md) of the options and is empty by default: a member that is not a standard one (`type`, `title`, `status`, `detail`, `instance`, `errors`, `detailTemplated`) is dropped unless an entry accepts it. The exceptions are `traceId`, which is always kept; a member that [ExtensionsFromBody](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ExtensionsFromBody.md) reads as an item; and the retry hint (`retryAfter` and `retryable`), which becomes items on the status codes of [RetryAfterStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md) and is dropped on any other, whatever the entries accept.
 
-A member is kept when any entry accepts it, in whatever order the entries were added: a name matches it ignoring the case, and a function is asked with its name. `Add(_ => true)` keeps every member. A member keeps its own name as the key, and its value is read as a plain .NET value, with its texts cut to [MaxErrorTextLength](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorTextLength.md).
+A member is kept when any entry accepts it, in whatever order the entries were added: a name matches it ignoring the case, and a function is asked with its name. `Add(_ => true)` keeps every member. It becomes a raw member of the error ([RawMembers](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorExtensionCollection/ErrorExtensionCollection_RawMembers.md)), with its own name: a text, a number, a `Boolean` or `null` as a plain .NET value, and an object or an array as a [JsonElement](https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement). Its texts are cut to [MaxErrorTextLength](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorTextLength.md). [GetMetadata](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/MetadataExtensions/MetadataExtensions_GetMetadata.md) and [TryGetMetadata](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/MetadataExtensions/MetadataExtensions_TryGetMetadata.md) read it, and so does [Error.TryGet](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_TryGet.md) for a public item with that name.
 
 The body of another service is not trusted, and the metadata of an error goes wherever the error goes: into the logs, and into the problem details that a service writes when it passes the error on. A member under a name that no entry knows (e.g., the `exception` of the developer exception page of ASP.NET Core, with the headers of the request) is therefore dropped.
 
@@ -24,8 +24,9 @@ An instance is created by its options, and it becomes read-only together with th
 ## Methods
 | Name | Description |
 | ---- | ----------- |
-| [Add(Func&lt;String, Boolean&gt;)](BodyMetadataFilter_Add.md#addfuncstring-boolean) | Adds a function that tells whether a member is stored, from its name. |
-| [Add(IEnumerable&lt;String&gt;)](BodyMetadataFilter_Add.md#addienumerablestring) | Adds the names of members that are stored, e.g., `orderId`. |
+| [Add(Func&lt;String, Boolean&gt;)](BodyMetadataFilter_Add.md#addfuncstring-boolean) | Adds a function that tells whether a member is kept, from its name. |
+| [Add(IEnumerable&lt;String&gt;)](BodyMetadataFilter_Add.md#addienumerablestring) | Adds the names of members that are kept, e.g., `orderId`. |
+| [Add&lt;T&gt;(String)](BodyMetadataFilter_Add.md#addtstring) | Adds a member whose value is stored in the metadata as a `T`. |
 
 ## Examples
 ```csharp
@@ -48,6 +49,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 ```
 
 ## See Also
+* [BodyExtensionRegistry](../BodyExtensionRegistry/BodyExtensionRegistry.md)
 * [MapleResultHttpClientOptions.MetadataFromBody](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MetadataFromBody.md)
 * [MapleResultHttpClientOptions.MaxErrorTextLength](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorTextLength.md)
-* [Members of the body](../../guides/mapping-responses.md#members-of-the-body)
+* [Members as metadata](../../guides/mapping-responses.md#members-as-metadata)

@@ -9,7 +9,6 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Handlers;
-using Maple.Results.Http;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
@@ -66,8 +65,8 @@ public sealed class MapleResultHttpClientOptions
     /// </summary>
     /// <value>The function, or <see langword="null" /> (the default) for none.</value>
     /// <remarks>
-    ///     It runs last: after the body was mapped and after the entries of <see cref="HttpErrorMetadataKeys" />, of the retry hint and
-    ///     of <see cref="MetadataFromHeaders" /> were added, so what it sets is kept. It runs for every error that a method returns for a
+    ///     It runs last: after the body was mapped and after the <see cref="HttpResponseStatus" />, the retry hint and the
+    ///     entries of <see cref="MetadataFromHeaders" /> were added, so what it sets is kept. It runs for every error that a method returns for a
     ///     response, also for the errors of <see cref="HttpClientErrors" />. An exception that it throws is not caught. It may run on a
     ///     thread-pool thread, without the <see cref="System.Threading.SynchronizationContext" /> of the caller (see
     ///     <see cref="HttpResponseMessageExtensions" />).
@@ -119,18 +118,34 @@ public sealed class MapleResultHttpClientOptions
     }
 
     /// <summary>
-    ///     Gets or sets a value that tells whether an error of <see cref="HttpClientErrors" /> stores the message of its exception, under
-    ///     <see cref="HttpErrorMetadataKeys.ExceptionMessage" />.
+    ///     Gets the members of a problem details body that are read as extension items of its error, e.g., a <c>Quota</c> of the application
+    ///     from the member <c>quota</c>.
+    /// </summary>
+    /// <value>The types of the items, each with the name of its member. Empty by default.</value>
+    /// <remarks>
+    ///     <para>
+    ///         An item that is read here is typed while the response is mapped, so <see cref="ConfigureError" /> and code that enumerates
+    ///         <see cref="Error.Extensions" /> find it. A public item can also be left to <see cref="MetadataFromBody" />, by its name: the
+    ///         core then reads it when the code asks for it (<see cref="Error.TryGet{T}" />). <see cref="BodyExtensionRegistry" /> has the
+    ///         rules.
+    ///     </para>
+    ///     <para>The registry becomes read-only together with this instance.</para>
+    /// </remarks>
+    public BodyExtensionRegistry ExtensionsFromBody { get; } = new();
+
+    /// <summary>
+    ///     Gets or sets a value that tells whether an error of <see cref="HttpClientErrors" /> stores the message of its exception, in
+    ///     its <see cref="ExceptionInfo" /> item.
     /// </summary>
     /// <value><see langword="true" /> to store the message; the default is <see langword="false" />.</value>
     /// <remarks>
     ///     <para>
     ///         The detail of such an error is a fixed text, and the type of the exception is always stored
-    ///         (<see cref="HttpErrorMetadataKeys.ExceptionType" />). The message says more, e.g., the path in the content where the reading
+    ///         (<see cref="ExceptionInfo.TypeName" />). The message says more, e.g., the path in the content where the reading
     ///         stopped, but it is not safe to pass on: the message of a <see cref="JsonException" /> names the expected .NET type and can
     ///         repeat a part of the content, and the message of an exception of <see cref="System.Net.Http.HttpClient" /> can name the host
-    ///         and the port. The metadata goes wherever the error goes: into the logs, and into the problem details that a service writes
-    ///         when it passes the error on.
+    ///         and the port. The item is internal, so a service that passes the error on does not write it into its response, but it is in the
+    ///         logs and in what is sent to another .NET process.
     ///     </para>
     ///     <para>Only the message of the exception that was mapped is stored, not those of its inner exceptions; an empty message is not.</para>
     /// </remarks>
@@ -236,8 +251,8 @@ public sealed class MapleResultHttpClientOptions
     ///         <see cref="ErrorCategory.Failure" />, the title “The response reports a problem.” and no retry hint.
     ///     </para>
     ///     <para>
-    ///         <see cref="HttpMetadataKeys.HttpStatusCode" /> is the success status code that was received, and
-    ///         <see cref="HttpErrorMetadataKeys.ProblemStatusCode" /> the <c>status</c> member when it is a status code (100 to 599). The
+    ///         The <see cref="HttpResponseStatus" /> of the error has the success status code that was received, and the <c>status</c> member
+    ///         when it is a status code (100 to 599). The
     ///         <see cref="HttpErrorContext" /> has both (<see cref="HttpErrorContext.StatusCode" />,
     ///         <see cref="HttpErrorContext.ProblemStatusCode" />). An error response is not affected: its status code decides.
     ///     </para>
@@ -302,8 +317,9 @@ public sealed class MapleResultHttpClientOptions
     /// <remarks>
     ///     <para>
     ///         It applies to every text of a problem details body that becomes a part of the error: the <c>title</c>, the <c>detail</c>, the
-    ///         detail of each item of <c>errors</c>, the parameters of a template, and every text inside a value of the metadata (e.g.,
-    ///         <c>traceId</c>, or a text in an object of a member that <see cref="MetadataFromBody" /> accepts), at any depth. It does not
+    ///         detail of each item of <c>errors</c>, the parameters of a template, and every text inside another member that is kept
+    ///         (e.g., <c>traceId</c>, or a text in an object that <see cref="ExtensionsFromBody" /> or <see cref="MetadataFromBody" /> accepts), at
+    ///         any depth. It does not
     ///         apply to the value of a successful response, to the text of the body in <see cref="HttpErrorContext.Content" />, or to the
     ///         names of members and the identifiers (<c>type</c>, <c>instance</c>, a pointer, the identifier of a template).
     ///     </para>
@@ -359,13 +375,14 @@ public sealed class MapleResultHttpClientOptions
     } = DefaultMaxHeaderMetadataLength;
 
     /// <summary>
-    ///     Gets the members of a problem details body that are stored in the metadata of its error, e.g., <c>orderId</c>.
+    ///     Gets the members of a problem details body that are kept as the metadata of its error, e.g., <c>orderId</c>.
     /// </summary>
-    /// <value>The names and the functions over the name that accept a member. Empty by default.</value>
+    /// <value>The names, the functions over the name and the types that accept a member. Empty by default.</value>
     /// <remarks>
     ///     <para>
-    ///         Apart from <c>traceId</c> and the retry hint (on <see cref="RetryAfterStatusCodes" />), which are read by default, no member
-    ///         that is not a standard one is stored unless an entry accepts it; <see cref="BodyMetadataFilter" /> has the rules. A member
+    ///         Apart from <c>traceId</c> and the retry hint (on <see cref="RetryAfterStatusCodes" />), which are read by default, a member
+    ///         that is not a standard one is dropped unless an entry accepts it; <see cref="BodyMetadataFilter" /> has the rules. A member that
+    ///         the code reads as an extension item is added to <see cref="ExtensionsFromBody" />. A member
     ///         that needs more (e.g., another key, or a value that is parsed) is read in <see cref="ConfigureError" /> from
     ///         <see cref="HttpErrorContext.Content" />.
     ///     </para>
@@ -422,9 +439,9 @@ public sealed class MapleResultHttpClientOptions
     /// <summary>
     ///     Gets the status codes of an error response whose retry hint is read: its headers <c>retry-after-ms</c>,
     ///     <c>x-ms-retry-after-ms</c> and <c>Retry-After</c>, the resets of <see cref="RateLimitResets" />, and the members
-    ///     <c>retryable</c>, <c>retryAfterSeconds</c> and <c>retryAfterDate</c> of its body.
+    ///     <c>retryAfter</c> and <c>retryable</c> of its body.
     /// </summary>
-    /// <value>The status codes; 408, 413, 429, 502, 503 and 504 by default.</value>
+    /// <value>The status codes; 408, 413, 429, 500, 502, 503 and 504 by default.</value>
     /// <remarks>
     ///     <para>
     ///         A hint makes any error retryable, so it is read by default only where waiting and repeating the request is what the status
@@ -445,9 +462,9 @@ public sealed class MapleResultHttpClientOptions
     /// </value>
     /// <remarks>
     ///     <para>
-    ///         On the status codes of <see cref="RetryAfterStatusCodes" /> (408, 413, 429, 502, 503 and 504 by default), the first of the
+    ///         On the status codes of <see cref="RetryAfterStatusCodes" /> (408, 413, 429, 500, 502, 503 and 504 by default), the first of the
     ///         headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and <c>Retry-After</c> that can be parsed becomes the retry hint of
-    ///         the error, in the format of <i>Maple.Result.Extensions.Resilience.Abstractions</i> (<c>TryGetRetryAfter</c>). A delay (e.g.,
+    ///         the error, a <c>RetryAfter</c> of <i>Maple.Result.Extensions.Resilience.Abstractions</i>. A delay (e.g.,
     ///         <c>Retry-After: 120</c> or <c>retry-after-ms: 1500</c>) counts from the moment the response was received (<i>RFC 9110</i>,
     ///         section 10.2.3), so the hint stores that moment plus the delay too. A date (e.g.,
     ///         <c>Retry-After: Wed, 21 Oct 2026 07:28:00 GMT</c>) minus the <c>Date</c> header of the response counts from the same
@@ -519,9 +536,9 @@ public sealed class MapleResultHttpClientOptions
     ///     Makes the instance read-only, so that it can be shared safely; calling it again does nothing.
     /// </summary>
     /// <remarks>
-    ///     The <see cref="JsonSerializerOptions" />, the <see cref="MetadataFromBody" />, the <see cref="MetadataFromHeaders" />, the
-    ///     <see cref="RateLimitResets" /> and the <see cref="RetryAfterStatusCodes" /> become read-only too. A method of
-    ///     <see cref="HttpResponseMessageExtensions" /> calls this for the options that it uses.
+    ///     The <see cref="ExtensionsFromBody" />, the <see cref="JsonSerializerOptions" />, the <see cref="MetadataFromBody" />, the
+    ///     <see cref="MetadataFromHeaders" />, the <see cref="RateLimitResets" /> and the <see cref="RetryAfterStatusCodes" /> become
+    ///     read-only too. A method of <see cref="HttpResponseMessageExtensions" /> calls this for the options that it uses.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
     ///     If the <see cref="JsonSerializerOptions" /> have no <see cref="System.Text.Json.JsonSerializerOptions.TypeInfoResolver" /> and
@@ -533,6 +550,7 @@ public sealed class MapleResultHttpClientOptions
             return;
 
         MakeJsonSerializerOptionsReadOnly(JsonSerializerOptions);
+        ExtensionsFromBody.MakeReadOnly();
         MetadataFromBody.MakeReadOnly();
         MetadataFromHeaders.MakeReadOnly();
         RateLimitResets.MakeReadOnly();
@@ -562,6 +580,7 @@ public sealed class MapleResultHttpClientOptions
             TimeProvider = TimeProvider
         };
 
+        copy.ExtensionsFromBody.CopyFrom(ExtensionsFromBody);
         copy.MetadataFromBody.CopyFrom(MetadataFromBody);
         copy.MetadataFromHeaders.CopyFrom(MetadataFromHeaders);
         copy.RateLimitResets.CopyFrom(RateLimitResets);

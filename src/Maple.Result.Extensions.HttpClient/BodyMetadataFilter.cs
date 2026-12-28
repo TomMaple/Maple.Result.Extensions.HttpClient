@@ -8,30 +8,33 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-using Maple.Results.Extensions.Resilience.Abstractions;
-using Maple.Results.Http;
+using Maple.Results.Extensions.HttpClient.Content;
+using Maple.Results.Extensions.HttpClient.Helpers;
 using System;
-using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Text.Json;
 
 namespace Maple.Results.Extensions.HttpClient;
 
 /// <summary>
-///     The members of a problem details body that are stored in the metadata of its error: names, functions over the name, or both.
+///     The members of a problem details body that are kept as the metadata of its error: names, functions over the name, and types.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         It is the <see cref="MapleResultHttpClientOptions.MetadataFromBody" /> of the options and is empty by default: a member that is
 ///         not a standard one (<c>type</c>, <c>title</c>, <c>status</c>, <c>detail</c>, <c>instance</c>, <c>errors</c>,
-///         <c>detailTemplated</c>) is stored only because an entry accepts it, apart from the keys that the package reads itself:
-///         <c>traceId</c> always, and the retry hint (<c>retryable</c>, <c>retryAfterSeconds</c>, <c>retryAfterDate</c>) on the status
-///         codes of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />. The keys of <see cref="HttpErrorMetadataKeys" /> are
-///         never read from a body: they describe the call of this client.
+///         <c>detailTemplated</c>) is dropped unless an entry accepts it. The exceptions are <c>traceId</c>, which is always kept; a member
+///         that <see cref="MapleResultHttpClientOptions.ExtensionsFromBody" /> reads as an item; and the retry hint (<c>retryAfter</c> and
+///         <c>retryable</c>), which becomes items on the status codes of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />
+///         and is dropped on any other, whatever the entries accept.
 ///     </para>
 ///     <para>
 ///         A member is kept when any entry accepts it, in whatever order the entries were added: a name matches it ignoring the case, and
-///         a function is asked with its name. <c>Add(_ =&gt; true)</c> keeps every member. A member keeps its own name as the key, and
-///         its value is read as a plain .NET value, with its texts cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" />.
+///         a function is asked with its name. <c>Add(_ =&gt; true)</c> keeps every member. It becomes a raw member of the error
+///         (<see cref="ErrorExtensionCollection.RawMembers" />), with its own name: a text, a number, a <see cref="bool" /> or
+///         <see langword="null" /> as a plain .NET value, and an object or an array as a <see cref="JsonElement" />. Its texts are cut to
+///         <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" />. <c>error.GetMetadata()</c> and
+///         <c>error.TryGetMetadata&lt;T&gt;()</c> read it, and so does <c>error.TryGet&lt;T&gt;()</c> for a public item with that name.
 ///     </para>
 ///     <para>
 ///         The body of another service is not trusted, and the metadata of an error goes wherever the error goes: into the logs, and into
@@ -39,8 +42,8 @@ namespace Maple.Results.Extensions.HttpClient;
 ///         <c>exception</c> of the developer exception page of ASP.NET Core, with the headers of the request) is therefore dropped.
 ///     </para>
 ///     <para>
-///         The filter becomes read-only together with its options; after that, <see cref="Add(IEnumerable{string})" /> and
-///         <see cref="Add(Func{string, bool})" /> throw an <see cref="InvalidOperationException" />.
+///         The filter becomes read-only together with its options; after that, its <c>Add</c> methods throw an
+///         <see cref="InvalidOperationException" />.
 ///     </para>
 /// </remarks>
 public sealed class BodyMetadataFilter
@@ -50,31 +53,16 @@ public sealed class BodyMetadataFilter
     private const string ReadOnlyMessage =
         "The members of the body are read-only, because their options were used or MakeReadOnly was called; create new options to add an entry.";
 
-    // The keys that the package decides about itself: it reads them (traceId, the retry hint, the status of problem details of a
-    // success) or never reads them from a body.
-    private static readonly FrozenSet<string> PackageKeys = new[]
-    {
-        HttpErrorMetadataKeys.ExceptionMessage,
-        HttpErrorMetadataKeys.ExceptionType,
-        HttpErrorMetadataKeys.ProblemStatusCode,
-        HttpMetadataKeys.HttpRequestError,
-        HttpMetadataKeys.HttpStatusCode,
-        HttpMetadataKeys.TraceId,
-        ResilienceMetadataKeys.RetryAfterDate,
-        ResilienceMetadataKeys.RetryAfterSeconds,
-        ResilienceMetadataKeys.Retryable
-    }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
-
     #endregion
 
-    #region read-only fields
+    #region fields
 
     private readonly HashSet<string> _names = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Func<string, bool>> _predicates = [];
+    private readonly Dictionary<string, Func<JsonElement, JsonSerializerOptions, object?>> _valueReaders = new(StringComparer.OrdinalIgnoreCase);
+    private volatile bool _isReadOnly;
 
     #endregion
-
-    private volatile bool _isReadOnly;
 
     #region constructors
 
@@ -85,7 +73,7 @@ public sealed class BodyMetadataFilter
     #endregion
 
     /// <summary>
-    ///     Adds the names of members that are stored, e.g., <c>orderId</c>.
+    ///     Adds the names of members that are kept, e.g., <c>orderId</c>.
     /// </summary>
     /// <param name="memberNames">
     ///     The names of the members, given one by one or as a collection, which is read once; the names ignore the case. A name that is
@@ -94,10 +82,8 @@ public sealed class BodyMetadataFilter
     /// </param>
     /// <exception cref="ArgumentNullException">If <paramref name="memberNames" /> is <see langword="null" />.</exception>
     /// <exception cref="ArgumentException">
-    ///     If one of the names is <see langword="null" />, empty or white space, starts or ends with white space, matches (in any case) a
-    ///     member of problem details (e.g., <c>type</c>, <c>title</c>, <c>status</c>), or is a key that the package reads itself or never
-    ///     reads from a body: <c>traceId</c>, a key of the retry hint (<c>retryable</c>, <c>retryAfterSeconds</c>, <c>retryAfterDate</c>)
-    ///     or a key of <see cref="HttpErrorMetadataKeys" />.
+    ///     If one of the names is <see langword="null" />, empty or white space, starts or ends with white space, or matches (in any case) a
+    ///     standard member of problem details (e.g., <c>type</c>, <c>title</c>, <c>status</c>).
     /// </exception>
     /// <exception cref="InvalidOperationException">If the options of the filter are read-only.</exception>
     public void Add(params IEnumerable<string> memberNames)
@@ -107,19 +93,20 @@ public sealed class BodyMetadataFilter
 
         foreach (var name in memberNames)
         {
-            ValidateMemberName(name, nameof(memberNames));
+            ExtensionMemberNames.Validate(name, nameof(memberNames));
             _names.Add(name);
         }
     }
 
     /// <summary>
-    ///     Adds a function that tells whether a member is stored, from its name, e.g., <c>name =&gt; name.StartsWith("order")</c>, or
+    ///     Adds a function that tells whether a member is kept, from its name, e.g., <c>name =&gt; name.StartsWith("order")</c>, or
     ///     <c>_ =&gt; true</c> for every member.
     /// </summary>
     /// <param name="predicate">
-    ///     The function: it gets the name of a member as the body spells it, and returns <see langword="true" /> to store the member. It
-    ///     is not asked about a standard member, a name that the core rejects as a key, or a key that the package reads itself or never
-    ///     reads from a body (see <see cref="Add(IEnumerable{string})" />). An exception that it throws is not caught.
+    ///     The function: it gets the name of a member as the body spells it, and returns <see langword="true" /> to keep the member. It
+    ///     is not asked about a standard member (in any case), a name that is blank or has white space at its ends, <c>traceId</c>, a retry
+    ///     hint that is read or dropped, or a member that another entry or <see cref="MapleResultHttpClientOptions.ExtensionsFromBody" />
+    ///     names. An exception that it throws is not caught.
     /// </param>
     /// <exception cref="ArgumentNullException">If <paramref name="predicate" /> is <see langword="null" />.</exception>
     /// <exception cref="InvalidOperationException">If the options of the filter are read-only.</exception>
@@ -129,6 +116,39 @@ public sealed class BodyMetadataFilter
         EnsureMutable();
 
         _predicates.Add(predicate);
+    }
+
+    /// <summary>
+    ///     Adds a member whose value is stored in the metadata as a <typeparamref name="T" />, deserialized with
+    ///     <see cref="MapleResultHttpClientOptions.JsonSerializerOptions" />.
+    /// </summary>
+    /// <typeparam name="T">The type of the value, e.g., a class of the application.</typeparam>
+    /// <param name="memberName">The name of the member, e.g., <c>address</c>; it ignores the case.</param>
+    /// <remarks>
+    ///     <para>
+    ///         <c>error.TryGetMetadata&lt;T&gt;()</c> returns the value. A value that cannot be deserialized, and <c>null</c>, stay a raw member
+    ///         of the error, as if only the name had been added. The entry wins over a name and a function that accept the member too.
+    ///     </para>
+    ///     <para>
+    ///         A trimmed or Native AOT application needs the metadata of <typeparamref name="T" /> in the options, as for any type that it
+    ///         reads: without it, mapping a response that has the member throws a <see cref="NotSupportedException" />.
+    ///     </para>
+    /// </remarks>
+    /// <exception cref="ArgumentException">
+    ///     If <paramref name="memberName" /> is not valid (see <see cref="Add(IEnumerable{string})" />), or was added with a type already.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">If the options of the filter are read-only.</exception>
+    public void Add<T>(string memberName)
+    {
+        EnsureMutable();
+        ExtensionMemberNames.Validate(memberName, nameof(memberName));
+
+        if (!_valueReaders.TryAdd(memberName, ReadValue<T>))
+        {
+            throw new ArgumentException(
+                $"The member ‘{memberName}’ was added with a type already; the names ignore the case.",
+                nameof(memberName));
+        }
     }
 
     #region internal methods
@@ -152,22 +172,25 @@ public sealed class BodyMetadataFilter
     }
 
     /// <summary>
-    ///     Adds the names and the functions of the <paramref name="source" /> filter, which were checked when they were added, to the new
-    ///     filter of a copy of the options (see <see cref="MapleResultHttpClientOptions.Copy" />).
+    ///     Adds the entries of the <paramref name="source" /> filter, which were checked when they were added, to the new filter of a copy of
+    ///     the options (see <see cref="MapleResultHttpClientOptions.Copy" />).
     /// </summary>
     internal void CopyFrom(BodyMetadataFilter source)
     {
         _names.UnionWith(source._names);
         _predicates.AddRange(source._predicates);
+
+        foreach (var (memberName, valueReader) in source._valueReaders)
+            _valueReaders.Add(memberName, valueReader);
     }
 
     /// <summary>
-    ///     Returns whether the package decides about the member itself, so that no entry is asked: <c>traceId</c>, a key of the retry hint
-    ///     or a key of <see cref="HttpErrorMetadataKeys" />, in any case.
+    ///     Returns the function that reads the value of a member as its type, or <see langword="null" /> if the member has no type. The
+    ///     function returns <see langword="null" /> for a value that cannot be read.
     /// </summary>
-    internal static bool IsPackageKey(string memberName)
+    internal Func<JsonElement, JsonSerializerOptions, object?>? FindValueReader(string memberName)
     {
-        return PackageKeys.Contains(memberName);
+        return _valueReaders.GetValueOrDefault(memberName);
     }
 
     /// <summary>
@@ -188,36 +211,12 @@ public sealed class BodyMetadataFilter
             throw new InvalidOperationException(ReadOnlyMessage);
     }
 
-    private static void ValidateMemberName(string? memberName, string parameterName)
+    private static object? ReadValue<T>(JsonElement value, JsonSerializerOptions jsonSerializerOptions)
     {
-        if (string.IsNullOrWhiteSpace(memberName))
-            throw new ArgumentException("The name of a member is empty or white space.", parameterName);
-
-        if (char.IsWhiteSpace(memberName[0])
-            || char.IsWhiteSpace(memberName[^1]))
-        {
-            throw new ArgumentException(
-                $"The name ‘{memberName}’ starts or ends with white space, which the core rejects in a metadata key; remove the white space.",
-                parameterName);
-        }
-
-        if (!Error.IsValidMetadataKey(memberName))
-        {
-            throw new ArgumentException(
-                $"The name ‘{memberName}’ matches (case-insensitively) a standard member of problem details, which is a field of the "
-                + "error and never metadata.",
-                parameterName);
-        }
-
-        if (PackageKeys.Contains(memberName))
-        {
-            throw new ArgumentException(
-                $"The name ‘{memberName}’ matches (case-insensitively) a key that the package decides about itself: ‘traceId’ is always "
-                + "read; ‘retryable’, ‘retryAfterSeconds’ and ‘retryAfterDate’ are read on the status codes of RetryAfterStatusCodes; "
-                + "‘problemStatusCode’ is the status member of problem details of a success; and ‘httpStatusCode’, ‘exceptionType’, "
-                + "‘exceptionMessage’ and ‘httpRequestError’ are never read from a body, as they describe the call of this client.",
-                parameterName);
-        }
+        // Not the default value of T: for a value type, it would be stored as if the response had sent it.
+        return JsonReader.TryRead<T>(value, jsonSerializerOptions, out var typedValue)
+            ? typedValue
+            : null;
     }
 
     #endregion

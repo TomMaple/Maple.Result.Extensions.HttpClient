@@ -1,34 +1,34 @@
 # Response Headers
 
-Which headers of a response the package reads on its own, without any configuration: the headers that it stores in the metadata of the error, with the metadata key and when it is added, and the headers that it only uses to read the content. Any other header is stored only when the options name it; see [Headers of the response](mapping-responses.md#headers-of-the-response).
+Which headers of a response the package reads on its own, without any configuration: the headers that it stores in the error, with where and when, and the headers that it only uses to read the content. Any other header is stored only when the options name it, as metadata of the error; see [Headers of the response](mapping-responses.md#headers-of-the-response).
 
 ## Contents
-* [Stored in the metadata](#stored-in-the-metadata)
+* [Stored in the error](#stored-in-the-error)
 * [Read, but not stored](#read-but-not-stored)
 * [Not read](#not-read)
 
-## Stored in the metadata
-These entries are added by default. A header that a later version reads on its own is added to this table.
+## Stored in the error
+These are stored by default. A header that a later version reads on its own is added to this table.
 
-| Metadata key | Header | When it is added | Notes |
+| Stored as | Header | When it is added | Notes |
 | --- | --- | --- | --- |
-| `retryAfterSeconds` | `retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After`, and the resets of `RateLimitResets` | The status code is one of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 or 504 by default), and the first of the headers that can be parsed is a delay: in milliseconds (e.g., `retry-after-ms: 1500`), in whole seconds (e.g., `Retry-After: 120`), or a reset in seconds or as a duration of Go. | The delay in seconds, with its fraction, e.g., `1.5` or `120`. It is always stored together with `retryAfterDate`. Details: [Retry Hint](retry-hint.md#a-delay-in-milliseconds). |
-| `retryAfterDate` | `retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After`, and the resets of `RateLimitResets` | The status code is one of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 or 504 by default), and the first of the headers that can be parsed is a delay or an HTTP-date (e.g., `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`), or a reset as a Unix time or a date. | When the wait ends, e.g., `"2026-10-21T07:28:00+00:00"`. For a delay, it is the moment the response was received plus the delay. For a date, it is the moment the response was received plus the date minus `Date`, when the response has a `Date` and no `Age`. Details: [Retry Hint](retry-hint.md#when-the-delay-starts). |
+| `RetryAfter` item, with `Delay` and `RetryAt` | `retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After`, and the resets of `RateLimitResets` | The status code is one of `RetryAfterStatusCodes` (408, 413, 429, 500, 502, 503 or 504 by default), and the first of the headers that can be parsed is a delay: in milliseconds (e.g., `retry-after-ms: 1500`), in whole seconds (e.g., `Retry-After: 120`), or a reset in seconds or as a duration of Go. | `Delay` is the delay, with its fraction of a second. `RetryAt` is when the wait ends: the moment the response was received plus the delay. Details: [Retry Hint](retry-hint.md#a-delay-in-milliseconds). |
+| `RetryAfter` item, with `RetryAt` only | `Retry-After`, and the resets of `RateLimitResets` | The same status codes, and the first of the headers that can be parsed is an HTTP-date (e.g., `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`), or a reset as a Unix time or a date. | `RetryAt` is the moment the response was received plus the date minus `Date`, when the response has a `Date` and no `Age`; otherwise, the date as it is. Details: [Retry Hint](retry-hint.md#a-date-and-the-clock-of-the-server). |
 
 What holds for every row:
 
 * **On every error of the response,** also on the error `HttpClientErrors.UnreadableContent`, when the body cannot be read: the headers have arrived.
-* **After the body, before `ConfigureError`.** An entry is added after the body was mapped (by the problem details reader or by a `mapError` function), so it replaces an entry of the body with the same key, in any case. `MapleResultHttpClientOptions.ConfigureError` runs afterwards and can still change it.
-* **A header that is missing or cannot be parsed adds nothing,** and an entry of the body stays as the body sent it. Of the three headers of the retry hint, the first that can be parsed counts; after them, the first reset of `RateLimitResets` that counts and can be parsed.
+* **After the body, before `ConfigureError`.** The item is added after the body was mapped (by the problem details reader or by a `mapError` function), so it replaces the hint of the body. `MapleResultHttpClientOptions.ConfigureError` runs afterwards and can still change it.
+* **A header that is missing or cannot be parsed adds nothing,** and the hint of the body stays as the body sent it. Of the three headers of the retry hint, the first that can be parsed counts; after them, the first reset of `RateLimitResets` that counts and can be parsed.
 * **On any other status code, the header is not read.** A retry hint makes an error retryable, so it is read only where waiting and repeating the request is what the header means; see [Why not on every status code?](retry-hint.md#why-not-on-every-status-code)
 * **In a browser** (Blazor WebAssembly), a header of a response of another origin is there only when the server names it in `Access-Control-Expose-Headers`; see [In a browser](retry-hint.md#in-a-browser).
 
-The two keys of these headers are the retry hint of the error, in the metadata format of `Maple.Result.Extensions.Resilience.Abstractions`. Read it with `error.TryGetRetryAfter(out var retryAfter)`, not key by key; [Retry Hint](retry-hint.md) describes it.
+The item is the retry hint of `Maple.Result.Extensions.Resilience.Abstractions`. Read it with `error.TryGet<RetryAfter>(out var retryAfter)`; [Retry Hint](retry-hint.md) describes it.
 
-The metadata `httpStatusCode` is on every error too, but it is the status code of the response, not a header; see [What every error gets](mapping-responses.md#what-every-error-gets).
+The `HttpResponseStatus` item is on every error too, but it has the status code of the response, not a header; see [What every error gets](mapping-responses.md#what-every-error-gets).
 
 ## Read, but not stored
-These headers decide how the content is read, or when a retry hint ends. They add nothing to the metadata.
+These headers decide how the content is read, or when a retry hint ends. They add nothing to the error.
 
 | Header | What it decides |
 | --- | --- |

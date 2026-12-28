@@ -1,6 +1,6 @@
 # Retry Hint
 
-How the headers of a response that say when to retry (`Retry-After`, `retry-after-ms` and `x-ms-retry-after-ms`, and the resets of rate limits that the options name) become the retry hint of the error, so that a retry pipeline, or a service that passes the error on, knows how long to wait. The hint is stored in the [metadata format](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/metadata-format.md) of `Maple.Result.Extensions.Resilience.Abstractions`, and read with its `TryGetRetryAfter` and `IsRetryable`.
+How the headers of a response that say when to retry (`Retry-After`, `retry-after-ms` and `x-ms-retry-after-ms`, and the resets of rate limits that the options name) become the retry hint of the error, so that a retry pipeline, or a service that passes the error on, knows how long to wait. The hint is the [`RetryAfter`](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/RetryAfter/RetryAfter.md) item of `Maple.Result.Extensions.Resilience.Abstractions`, in its [format](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/metadata-format.md); `error.TryGet<RetryAfter>()` and `error.IsRetryable()` read it.
 
 ## Contents
 * [Which responses](#which-responses)
@@ -24,11 +24,18 @@ By default, the headers are read on these status codes, for every error of the r
 | `413` Content Too Large | *RFC 9110*, section 15.5.14: the condition is temporary, and the header says when to retry. |
 | `429` Too Many Requests | *RFC 6585*, section 4: how long to wait before making a new request. |
 | `503` Service Unavailable | *RFC 9110*, section 15.6.4: how long the service is expected to be unavailable. |
+| `500` Internal Server Error | The error (`Critical`) is not retryable by its category, so without the header nothing is repeated. A server that sends the header with a 500 says on purpose that a later request may succeed. *Microsoft.Extensions.Http.Resilience* repeats a 500 and honours the header on it too. |
 | `408` Request Timeout, `502` Bad Gateway, `504` Gateway Timeout | Their errors are retryable by their category anyway (`Timeout`, `Unavailable`), so the hint adds only *when*. *Microsoft.Extensions.Http.Resilience* honours the header on these codes too. |
 
 On any other status code, unless the options add it ([below](#more-status-codes)), and when no header can be parsed, they add nothing. The resets of [rate limits](#rate-limits) are read on the same status codes.
 
-The members `retryable`, `retryAfterSeconds` and `retryAfterDate` of a problem details body are read on the same status codes only. On any other code they are dropped, also when `MetadataFromBody` accepts every member: a hint in the body makes the error retryable just as the header does, so a 400 with `{"retryable": true}` would otherwise be repeated.
+The members `retryAfter` and `retryable` of a problem details body are read on the same status codes only, as the items `RetryAfter` and `Retryable`:
+
+```json
+{ "status": 503, "retryAfter": { "seconds": 120, "at": "2026-10-21T07:28:00+00:00" } }
+```
+
+On any other code they are dropped, also when `MetadataFromBody` accepts every member: a hint in the body makes the error retryable just as the header does, so a 400 with `{"retryable": true}` would otherwise be repeated. A value that cannot be read (e.g., `"retryAfter": 120`) is no hint, but a [member like any other](mapping-responses.md#members-of-the-body): it is dropped unless the options accept it.
 
 For [problem details of a success](mapping-responses.md#problem-details-of-a-success) (`MapSuccessProblemDetailsAsError`), the `status` member of the body takes the place of the status code: a `200` whose body states `"status": 503` gets the hint of its header and of its body, and one without an error code in its `status` gets none. A `Retry-After` on a success itself (e.g., on a `202`) times when to check the status of an operation, not a retry, so it is never read. As the status is in the body, the header is read after the body: without the handler of `AddMapleResult`, which notes when the response arrived, a delay counts from then.
 
@@ -47,10 +54,10 @@ In Blazor WebAssembly, `HttpClient` runs on the Fetch API of the browser. For a 
 ## A delay and a date
 `Retry-After` is a delay in whole seconds or an HTTP-date (*RFC 9110*, section 10.2.3):
 
-| Header | Metadata |
+| Header | The `RetryAfter` item |
 | --- | --- |
-| `Retry-After: 120`, received at 07:26:00 UTC | `retryAfterSeconds`: `120`, `retryAfterDate`: `"2026-10-21T07:28:00+00:00"` |
-| `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`, without `Date` | `retryAfterDate`: `"2026-10-21T07:28:00+00:00"` |
+| `Retry-After: 120`, received at 07:26:00 UTC | `Delay`: 2 minutes, `RetryAt`: 2026-10-21 07:28:00 UTC |
+| `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`, without `Date` | `RetryAt`: 2026-10-21 07:28:00 UTC, no `Delay` |
 
 A date is moved onto the clock of this machine with the `Date` header of the response; see [A date and the clock of the server](#a-date-and-the-clock-of-the-server). A delay is stored with when the wait ends, so a reader that comes later (an orchestrator, a second retry pipeline, a service that passes the error on) waits the time that is really left, not the full delay again.
 
@@ -68,11 +75,11 @@ A value in milliseconds is digits, with a fraction after a `.` or without (e.g.,
 
 The hint keeps the fraction of a second, and so does when the wait ends: `1500` is 1.5 seconds, not 2. Only a part of a tick (100 ns) is rounded up, so the hint is never earlier than the server asked.
 
-| Header, received at 07:26:00 UTC | Metadata |
+| Header, received at 07:26:00 UTC | The `RetryAfter` item |
 | --- | --- |
-| `retry-after-ms: 1500` | `retryAfterSeconds`: `1.5`, `retryAfterDate`: `"2026-10-21T07:26:01.5+00:00"` |
+| `retry-after-ms: 1500` | `Delay`: 1.5 seconds, `RetryAt`: 2026-10-21 07:26:01.5 UTC |
 | `retry-after-ms: 1500` and `Retry-After: 2` | the same: `retry-after-ms` wins |
-| `retry-after-ms: soon` and `Retry-After: 2` | `retryAfterSeconds`: `2`, `retryAfterDate`: `"2026-10-21T07:26:02+00:00"` |
+| `retry-after-ms: soon` and `Retry-After: 2` | `Delay`: 2 seconds, `RetryAt`: 2026-10-21 07:26:02 UTC |
 
 ## When the delay starts
 A delay counts from the moment the response was received. The clock that gives that moment is `MapleResultHttpClientOptions.TimeProvider`, else the `TimeProvider` of the service provider for a client with `AddMapleResult`, else `TimeProvider.System`; see [The clock](options-and-dependency-injection.md#the-clock).
@@ -85,13 +92,13 @@ A date that is corrected with `Date` ([below](#a-date-and-the-clock-of-the-serve
 ## A date and the clock of the server
 A date of `Retry-After` is on the clock of the server, and the readers compare it with the clock of this machine. When the two clocks differ by some minutes, the wait would be that much too long, or over before it starts. The `Date` header of the same response is on the clock of the server too (*RFC 9110*, section 6.6.1), so the date minus `Date` is a wait that needs no shared clock. The package counts it from the moment the response was received ([When the delay starts](#when-the-delay-starts)), and stores the result as a date:
 
-| Headers, received at 07:26:00 UTC by the clock of this machine | Metadata |
+| Headers, received at 07:26:00 UTC by the clock of this machine | `RetryAt` |
 | --- | --- |
-| `Retry-After: Wed, 21 Oct 2026 08:28:00 GMT` and `Date: Wed, 21 Oct 2026 08:26:00 GMT` (the clock of the server is an hour ahead) | `retryAfterDate`: `"2026-10-21T07:28:00+00:00"` |
-| `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT` and `Date: Wed, 21 Oct 2026 07:30:00 GMT` | `retryAfterDate`: `"2026-10-21T07:24:00+00:00"`: the wait is over |
-| `Retry-After: Wed, 21 Oct 2026 08:28:00 GMT`, without `Date` | `retryAfterDate`: `"2026-10-21T08:28:00+00:00"`, as it is |
+| `Retry-After: Wed, 21 Oct 2026 08:28:00 GMT` and `Date: Wed, 21 Oct 2026 08:26:00 GMT` (the clock of the server is an hour ahead) | 2026-10-21 07:28:00 UTC |
+| `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT` and `Date: Wed, 21 Oct 2026 07:30:00 GMT` | 2026-10-21 07:24:00 UTC: the wait is over |
+| `Retry-After: Wed, 21 Oct 2026 08:28:00 GMT`, without `Date` | 2026-10-21 08:28:00 UTC, as it is |
 
-The hint stays a date, as the server sent one: `retryAfterSeconds` is not stored, and `TryGetRetryAfter` gives `RetryAfterKind.Date`. When the two clocks agree, the wait gets longer by the time the response took to arrive, and by less than a second as `Date` has whole seconds; it never gets shorter. A date before `Date` is no special case: the stored date is before the moment of receipt, so `GetRemaining` gives zero and the error is retryable by its hint.
+The hint stays a date, as the server sent one: the item has no `Delay`, and its `Kind` is `RetryAfterKind.Date`. When the two clocks agree, the wait gets longer by the time the response took to arrive, and by less than a second as `Date` has whole seconds; it never gets shorter. A date before `Date` is no special case: the stored date is before the moment of receipt, so `GetRemaining` gives zero and the error is retryable by its hint.
 
 The date is stored as the server sent it when:
 
@@ -99,18 +106,20 @@ The date is stored as the server sent it when:
 * the response has an `Age` header: it comes from a cache, and its `Date` is when the origin server wrote it, not when it was sent (*RFC 9111*, section 5.1). A cache never stores a `429`, and stores a `503` only when told to, so this is rare;
 * the correction is outside the range of `DateTimeOffset` (e.g., a `Date` in the year 9999).
 
-A reset of a [rate limit](#rate-limits) that is a Unix time or a date is corrected in the same way. The correction is always on. `ConfigureError` runs after it, so it can still store the date of `context.Response.Headers.RetryAfter` as it is. A member `retryAfterDate` of a body is not corrected: the body may come from another server than the one that wrote `Date` (e.g., a service behind a gateway).
+A reset of a [rate limit](#rate-limits) that is a Unix time or a date is corrected in the same way. The correction is always on. `ConfigureError` runs after it, so it can still store the date of `context.Response.Headers.RetryAfter` as it is. The date in a `retryAfter` member of a body is not corrected: the body may come from another server than the one that wrote `Date` (e.g., a service behind a gateway).
 
 ## The header wins over the body
-The hint of the headers is set after the body was mapped (by the problem details reader or by a `mapError` function). The writers of the Resilience abstractions remove both keys first, in any case of their spelling, so the header replaces a hint of the body (e.g., a member `RetryAfterSeconds`). A date replaces a delay and the other way round. A `detailTemplated` of the body is not touched.
+The hint of the headers is set after the body was mapped (by the problem details reader or by a `mapError` function). An error has one `RetryAfter` item, so the header replaces a `retryAfter` of the body, whatever the case of its name. A date replaces a delay and the other way round. A `detailTemplated` of the body is not touched.
 
-`MapleResultHttpClientOptions.ConfigureError` runs after the hint, so it can still change it. Without the header, a hint in the body stays as the body sent it, on the status codes of `RetryAfterStatusCodes`.
+The answer of the body, `retryable`, is an item of its own, which a header does not replace. A “no” wins over a hint: with `Retry-After: 120` and `"retryable": false`, `IsRetryable()` is `false`.
+
+`MapleResultHttpClientOptions.ConfigureError` runs after the hint, so it can still change it: `builder.Set(new RetryAfter(…))` replaces it, and `builder.Remove<RetryAfter>()` removes it. Without the header, a hint in the body stays as the body sent it, on the status codes of `RetryAfterStatusCodes`.
 
 ## Reading the hint
 ```csharp
 using Maple.Results.Extensions.Resilience.Abstractions;
 
-if (error.TryGetRetryAfter(out var retryAfter))
+if (error.TryGet<RetryAfter>(out var retryAfter))
 {
     var wait = retryAfter.GetRemaining();         // the time that is left now
     var header = retryAfter.GetRemainingSeconds(); // e.g., for a Retry-After header of your own response
@@ -177,7 +186,7 @@ var options = new MapleResultHttpClientOptions
 See [Response Headers](response-headers.md) for the rules of `MetadataFromHeaders`.
 
 ## The server says whether to retry
-Some APIs say in a header whether the request should be repeated: `x-should-retry` (read by the SDKs of OpenAI and Anthropic) and `Stripe-Should-Retry`, with the value `true` or `false`. The package does not read them by default. `ConfigureError` stores one as the `retryable` flag of the Resilience abstractions, which wins over the category and the hint (`IsRetryable`):
+Some APIs say in a header whether the request should be repeated: `x-should-retry` (read by the SDKs of OpenAI and Anthropic) and `Stripe-Should-Retry`, with the value `true` or `false`. The package does not read them by default. `ConfigureError` stores one as the `Retryable` item of the Resilience abstractions, which wins over the category and the hint (`IsRetryable`):
 
 ```csharp
 using Maple.Results.Extensions.Resilience.Abstractions;
@@ -189,7 +198,7 @@ var options = new MapleResultHttpClientOptions
         if (context.Response.Headers.TryGetValues("x-should-retry", out var values)
             && bool.TryParse(values.SingleOrDefault(), out var shouldRetry))
         {
-            builder.WithRetryable(shouldRetry);
+            builder.Set(new Retryable(shouldRetry));
         }
     }
 };
@@ -203,6 +212,6 @@ On the other status codes, waiting and repeating the same request is not what th
 * **3xx:** the header times the redirect, not a retry (*RFC 9110*, section 10.2.3).
 * **409 Conflict, 412 Precondition Failed:** the same request fails again until the client changes it or re-reads the resource. Some services answer 409 for “another operation is in progress”, but only their own error code says so.
 * **417 Expectation Failed, 425 Too Early, 424 Failed Dependency:** the request has to change first, or is retried at once after the TLS handshake, or after a failed dependency was fixed.
-* **400, 401, 403, 404, 422, 500:** errors that a wait does not fix.
+* **400, 401, 403, 404, 422:** errors that a wait does not fix.
 
 A service whose 409 does mean “retry later” is named in `RetryAfterStatusCodes` ([More status codes](#more-status-codes)). A hint that depends on more than the status code (e.g., on an error code of the body) is added in `MapleResultHttpClientOptions.ConfigureError`, from `context.Response.Headers.RetryAfter`, with the Resilience abstractions.

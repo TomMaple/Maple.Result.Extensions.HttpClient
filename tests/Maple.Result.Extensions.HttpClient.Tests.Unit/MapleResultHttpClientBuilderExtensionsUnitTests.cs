@@ -13,7 +13,6 @@ using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.Resilience.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
-using System.Globalization;
 using System.Net;
 using System.Text.Json;
 
@@ -29,7 +28,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
     private const string ClientName = "orders";
     private const string OtherClientName = "invoices";
     private const string RequestUri = "https://api.example.com/orders/42";
-    private const string RetryAt = "2026-10-21T07:28:00+00:00";
+    private static readonly DateTimeOffset RetryAt = new(2026, 10, 21, 7, 28, 0, TimeSpan.Zero);
 
     private static readonly DateTimeOffset ReceivedAt = new(2026, 10, 21, 7, 26, 0, TimeSpan.Zero);
 
@@ -216,7 +215,7 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.ErrorDetails.ShouldBe([new ErrorDetail("/items/0/name", "Required.")]);
+        result.Error.GetErrorDetails().ShouldBe([new ErrorDetail("/items/0/name", "Required.")]);
     }
 
     #endregion
@@ -826,9 +825,9 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         var retryAt = await ReadRetryAtAsync(response);
 
         // Assert
-        var retryAtValue = DateTimeOffset.Parse(retryAt, CultureInfo.InvariantCulture);
-        retryAtValue.ShouldBeGreaterThanOrEqualTo(before.AddSeconds(120));
-        retryAtValue.ShouldBeLessThanOrEqualTo(after.AddSeconds(121));
+        retryAt.ShouldNotBeNull();
+        retryAt.Value.ShouldBeGreaterThanOrEqualTo(before.AddSeconds(120));
+        retryAt.Value.ShouldBeLessThanOrEqualTo(after.AddSeconds(121));
     }
 
     [Fact]
@@ -878,14 +877,12 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         return response;
     }
 
-    private static async Task<string> ReadRetryAtAsync(HttpResponseMessage response)
+    private static async Task<DateTimeOffset?> ReadRetryAtAsync(HttpResponseMessage response)
     {
         var result = await response.ToResultAsync(cancellationToken: CancellationToken);
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldNotBeNull();
 
-        return retryAt;
+        return result.Error.ShouldHaveItem<RetryAfter>().RetryAt;
     }
 
     private static MapleResultHttpClientOptions CreateAndRecordOptions(List<MapleResultHttpClientOptions> createdOptions)

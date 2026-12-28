@@ -2,9 +2,9 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorHttpExtensions.cs#L53" target="_blank">ErrorHttpExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorHttpExtensions.cs#L37" target="_blank">ErrorHttpExtensions.cs</a>
 
-Gets the HTTP status code of the response that the error was mapped from, stored under [HttpMetadataKeys.HttpStatusCode](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Http/HttpMetadataKeys.md) of the core.
+Gets the HTTP status code of the response that the error was mapped from: the [StatusCode](../HttpResponseStatus/HttpResponseStatus_StatusCode.md) of its [HttpResponseStatus](../HttpResponseStatus/HttpResponseStatus.md) item.
 
 ```csharp
 public static bool TryGetHttpStatusCode(this Error error, out HttpStatusCode statusCode);
@@ -26,8 +26,6 @@ When this method returns, the status code if the error has one; otherwise, the d
 The `error` is `null`.
 
 ## Remarks
-The key is found whatever its case. The value is written as an `Int32`; because a number comes back from JSON in whatever type the deserializer chose, any integral type and a `Decimal`, `Double` or `Single` without a fraction are read as well. The number has to be from 0 to 999, the range of an [HttpResponseMessage](https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage); any other value (e.g., a text) counts as absent.
-
 An error that was not mapped from a response (e.g., one created by the application) has no status code.
 
 ## Examples
@@ -41,4 +39,4 @@ if (error.TryGetHttpStatusCode(out var statusCode)
 
 ## See Also
 * [ErrorHttpExtensions](ErrorHttpExtensions.md)
-* [HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md)
+* [HttpResponseStatus](../HttpResponseStatus/HttpResponseStatus.md)

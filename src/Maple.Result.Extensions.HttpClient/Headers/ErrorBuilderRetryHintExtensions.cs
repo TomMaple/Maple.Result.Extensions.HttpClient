@@ -13,8 +13,8 @@ using Maple.Results.Extensions.Resilience.Abstractions;
 namespace Maple.Results.Extensions.HttpClient.Headers;
 
 /// <summary>
-///     Extension methods of <see cref="ErrorBuilder" /> that store the retry hint of the headers of a response (<see cref="RetryHint" />),
-///     with the writers of the Resilience abstractions (<see cref="ErrorBuilderResilienceExtensions" />).
+///     Extension methods of <see cref="ErrorBuilder" /> that store the retry hint of the headers of a response (<see cref="RetryHint" />), as
+///     the item of the Resilience abstractions (<see cref="RetryAfter" />).
 /// </summary>
 internal static class ErrorBuilderRetryHintExtensions
 {
@@ -26,16 +26,17 @@ internal static class ErrorBuilderRetryHintExtensions
     {
         /// <summary>
         ///     Stores the hint of the headers as the retry hint of the error: a delay with when the wait ends, counted from when the
-        ///     response was received, or a date. It replaces a hint under the keys of <see cref="ResilienceMetadataKeys" /> in any case
-        ///     (e.g., one of the body).
+        ///     response was received, or a date. It replaces another hint of the error (e.g., one of the body).
         /// </summary>
         /// <param name="hint">The hint of the headers of the response.</param>
         /// <returns>The same <see cref="ErrorBuilder" /> instance.</returns>
         internal ErrorBuilder WithRetryAfter(RetryHint hint)
         {
-            return hint.Delay is { } delay
-                ? builder.WithRetryAfter(delay, hint.Time)
-                : builder.WithRetryAfter(hint.Time);
+            var retryAfter = hint.Delay is { } delay
+                ? new RetryAfter(delay, hint.Time)
+                : new RetryAfter(hint.Time);
+
+            return builder.Set(retryAfter);
         }
     }
 }

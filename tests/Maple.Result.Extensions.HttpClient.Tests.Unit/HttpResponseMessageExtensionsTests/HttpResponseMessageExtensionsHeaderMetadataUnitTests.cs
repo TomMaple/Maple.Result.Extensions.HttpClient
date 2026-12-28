@@ -10,7 +10,6 @@
 
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
-using Maple.Results.Http;
 using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
@@ -60,7 +59,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldBe([HttpMetadataKeys.HttpStatusCode]);
+        error.GetMetadata().ShouldBeEmpty();
     }
 
     [Fact]
@@ -75,7 +74,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldBe([HttpMetadataKeys.HttpStatusCode, Key], ignoreOrder: true);
+        error.GetMetadata().Keys.ShouldBe([Key]);
     }
 
     [Fact]
@@ -89,7 +88,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldNotContain(Key);
+        error.GetMetadata().Keys.ShouldNotContain(Key);
     }
 
     [Theory]
@@ -185,7 +184,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldNotContain(Key);
+        error.GetMetadata().Keys.ShouldNotContain(Key);
     }
 
     // Rule 9 of #58: nothing about the request is stored.
@@ -203,7 +202,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldBe([HttpMetadataKeys.HttpStatusCode]);
+        error.GetMetadata().ShouldBeEmpty();
     }
 
     #endregion
@@ -336,8 +335,8 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldContain("value");
-        var value = error.Metadata["value"].ShouldBeOfType<string>();
+        error.GetMetadata().Keys.ShouldContain("value");
+        var value = error.GetMetadata()["value"].ShouldBeOfType<string>();
         value.ShouldBe(headerValue);
     }
 
@@ -433,7 +432,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldNotContain(Key);
+        error.GetMetadata().Keys.ShouldNotContain(Key);
     }
 
     [Fact]
@@ -633,7 +632,7 @@ public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        var keys = error.Metadata.Keys
+        var keys = error.GetMetadata().Keys
             .Where(key => key.Equals(Key, StringComparison.OrdinalIgnoreCase))
             .ToList();
 

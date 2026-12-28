@@ -8,7 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-using Maple.Results.Http;
+using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using System.Text.Json;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
@@ -233,9 +233,8 @@ public class HttpClientErrorsUnitTests
         var result = HttpClientErrors.InvalidSuccessContent.Create(exception, false).Build();
 
         // Assert
-        result.Metadata.Count.ShouldBe(1);
-        result.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
-        result.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe("System.Text.Json.JsonException");
+        result.GetMetadata().ShouldBeEmpty();
+        result.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldBe("System.Text.Json.JsonException");
     }
 
     [Fact]
@@ -248,9 +247,8 @@ public class HttpClientErrorsUnitTests
         var result = HttpClientErrors.InvalidSuccessContent.Create(exception, true).Build();
 
         // Assert
-        result.Metadata.Count.ShouldBe(2);
-        result.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionMessage);
-        result.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(JsonExceptionMessage);
+        result.GetMetadata().ShouldBeEmpty();
+        result.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe(JsonExceptionMessage);
         result.Detail.ShouldBe("The content is not valid JSON for the expected type (line 1, byte 21).");
     }
 
@@ -327,10 +325,10 @@ public class HttpClientErrorsUnitTests
         var result = HttpClientErrors.UnreadableContent.Create(exception, false).Build();
 
         // Assert
-        result.Metadata.Count.ShouldBe(2);
-        result.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
-        result.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpRequestError);
-        result.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.GetMetadata().ShouldBeEmpty();
+        result.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldNotBeEmpty();
+        result.Has<HttpRequestFailure>().ShouldBeTrue();
+        result.ShouldHaveItem<ExceptionInfo>().Message.ShouldBeNull();
     }
 
     [Fact]
@@ -343,8 +341,7 @@ public class HttpClientErrorsUnitTests
         var result = HttpClientErrors.UnreadableContent.Create(exception, true).Build();
 
         // Assert
-        result.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionMessage);
-        result.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(ConnectionResetMessage);
+        result.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe(ConnectionResetMessage);
         result.Detail.ShouldBeNull();
     }
 
@@ -361,8 +358,8 @@ public class HttpClientErrorsUnitTests
         var result = HttpClientErrors.UnreadableContent.Create(exception, true).Build();
 
         // Assert
-        result.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
-        result.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
+        result.ShouldHaveItem<ExceptionInfo>().Message.ShouldBeNull();
+        result.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldNotBeEmpty();
     }
 
     #endregion

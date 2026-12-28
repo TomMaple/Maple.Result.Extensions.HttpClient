@@ -2,9 +2,9 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L138" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L153" target="_blank">MapleResultHttpClientOptions.cs</a>
 
-Gets or sets a value that tells whether an error of [HttpClientErrors](../HttpClientErrors/HttpClientErrors.md) stores the message of its exception, under [HttpErrorMetadataKeys.ExceptionMessage](../HttpErrorMetadataKeys.md).
+Gets or sets a value that tells whether an error of [HttpClientErrors](../HttpClientErrors/HttpClientErrors.md) stores the message of its exception, in its [ExceptionInfo](../ExceptionInfo/ExceptionInfo.md) item.
 
 ```csharp
 public bool IncludeExceptionMessage { get; set; }
@@ -20,7 +20,7 @@ public bool IncludeExceptionMessage { get; set; }
 The value is set on a read-only instance.
 
 ## Remarks
-The detail of such an error is a fixed text, and the type of the exception is always stored ([HttpErrorMetadataKeys.ExceptionType](../HttpErrorMetadataKeys.md)). The message says more, e.g., the path in the content where the reading stopped, but it is not safe to pass on: the message of a [JsonException](https://learn.microsoft.com/dotnet/api/system.text.json.jsonexception) names the expected .NET type and can repeat a part of the content, and the message of an exception of [HttpClient](https://learn.microsoft.com/dotnet/api/system.net.http.httpclient) can name the host and the port. The metadata goes wherever the error goes: into the logs, and into the problem details that a service writes when it passes the error on.
+The detail of such an error is a fixed text, and the type of the exception is always stored ([ExceptionInfo.TypeName](../ExceptionInfo/ExceptionInfo_TypeName.md)). The message says more, e.g., the path in the content where the reading stopped, but it is not safe to pass on: the message of a [JsonException](https://learn.microsoft.com/dotnet/api/system.text.json.jsonexception) names the expected .NET type and can repeat a part of the content, and the message of an exception of [HttpClient](https://learn.microsoft.com/dotnet/api/system.net.http.httpclient) can name the host and the port. The item is internal, so a service that passes the error on does not write it into its response, but it is in the logs and in what is sent to another .NET process.
 
 Only the message of the exception that was mapped is stored, not those of its inner exceptions; an empty message is not.
 

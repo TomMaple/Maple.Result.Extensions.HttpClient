@@ -19,8 +19,9 @@ and wins over both; a shared rule is changed there, not here.
 	  methods of `IHttpClientBuilder`; every other public type is in `Maple.Results.Extensions.HttpClient`.
 	* The library has no reflection of its own: problem details are read with `JsonDocument`, and the types of the caller
 	  through `JsonSerializerOptions.GetTypeInfo`.
-	* A value of a response is untrusted and never throws: what cannot be read is dropped, and the error keeps what the
-	  status code gives it. Only an invalid argument of the caller is rejected with an exception.
+	* A value of a response is untrusted and never throws: what cannot be read is dropped, or stays a raw member of the error
+	  when the options name it, and the error keeps what the status code gives it. Only an invalid argument of the caller
+	  is rejected with an exception.
 1. Tests
 	* One unit test project, `tests/Maple.Result.Extensions.HttpClient.Tests.Unit`, and the Native AOT test application,
 	  `tests/Maple.Result.Extensions.HttpClient.Tests.Aot`: a console application without a test framework that runs the
@@ -33,10 +34,11 @@ and wins over both; a shared rule is changed there, not here.
 	* The `TimeProvider` of a test that depends on the time is `FakeTimeProvider`, which a test moves.
 
 ## Compatibility
-1. The metadata keys that the package sets (those of `HttpErrorMetadataKeys` and the HTTP keys of the core,
-   `HttpMetadataKeys`), the types of their values, and the types and titles of the errors of
-   `HttpClientErrors` are a contract with other packages and with non-.NET clients that read a serialized error: they
-   never change. A new key is an addition.
+1. These are a contract with other packages and with other .NET processes that read a serialized error, and never change:
+	* the types and titles of the errors of `HttpClientErrors`;
+	* the extension items `HttpResponseStatus`, `HttpRequestFailure` and `ExceptionInfo`: the full names of their types, which a
+	  serializer writes, and the texts that their `Write` returns. A new member of a text is an addition, and `TryRead` ignores
+	  one that it does not know.
 1. The status mapping and the reading of problem details follow the
    [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md) of the core; a
    change of the format is made there first.

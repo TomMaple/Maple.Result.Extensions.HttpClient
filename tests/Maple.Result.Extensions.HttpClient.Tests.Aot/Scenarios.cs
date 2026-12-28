@@ -10,7 +10,6 @@
 
 using Maple.Results.Extensions.HttpClient.Tests.Aot.TestingInfrastructure;
 using Maple.Results.Extensions.Resilience.Abstractions;
-using Maple.Results.Http;
 using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
 using System.Net;
@@ -44,13 +43,14 @@ internal static class Scenarios
             new Scenario("Reads a number as a value type", ReadValueTypeAsync),
             new Scenario("Reads a JSON string sent as text/plain as a string", ReadJsonStringAsTextAsync),
             new Scenario("Reads problem details with the default options", ReadProblemDetailsAsync),
+            new Scenario("Reads members of problem details as extension items and as metadata of a type", ReadProblemDetailsWithTypesAsync),
             new Scenario("Reads the errors of ASP.NET Core with a naming policy", ReadValidationProblemDetailsAsync),
             new Scenario("Maps an error body with a function that returns the error", MapErrorBodyToErrorAsync),
             new Scenario("Maps an error body with a function that changes the builder", MapErrorBodyWithBuilderAsync),
             new Scenario("Reads the options stored on the request", ReadRequestOptionsAsync),
             new Scenario("Reads the options of a client of IHttpClientFactory (AddMapleResult)", ReadClientOptionsAsync),
-            new Scenario("Stores a Retry-After delay as the retry hint that TryGetRetryAfter reads", ReadRetryAfterDelayAsync),
-            new Scenario("Stores a Retry-After date as the retry hint that TryGetRetryAfter reads", ReadRetryAfterDateAsync),
+            new Scenario("Stores a Retry-After delay as the retry hint (a RetryAfter item)", ReadRetryAfterDelayAsync),
+            new Scenario("Stores a Retry-After date as the retry hint (a RetryAfter item)", ReadRetryAfterDateAsync),
             new Scenario("Corrects a Retry-After date with the Date of the response, on the clock of this machine", ReadRetryAfterDateWithDateAsync),
             new Scenario("Stores a retry-after-ms delay, with its fraction of a second, as the retry hint", ReadRetryAfterMsAsync),
             new Scenario("Stores a reset of a rate limit in Unix time, when its limit is used up, as the retry hint (GitHub)", ReadRateLimitResetUnixTimeAsync),
@@ -169,7 +169,7 @@ internal static class Scenarios
 
         // Assert
         Expect.True(result.TryGetError(out var error));
-        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.True(error.TryGet<RetryAfter>(out var retryAfter));
         Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
         Expect.Equal(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero), retryAfter.RetryAt);
     }
@@ -188,7 +188,7 @@ internal static class Scenarios
         // Assert
         var after = DateTimeOffset.UtcNow;
         Expect.True(result.TryGetError(out var error));
-        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.True(error.TryGet<RetryAfter>(out var retryAfter));
         Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
         Expect.True(retryAfter.RetryAt >= before.AddMinutes(2));
         Expect.True(retryAfter.RetryAt <= after.AddMinutes(2));
@@ -206,7 +206,7 @@ internal static class Scenarios
 
         // Assert
         Expect.True(result.TryGetError(out var error));
-        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.True(error.TryGet<RetryAfter>(out var retryAfter));
         Expect.Equal(TimeSpan.FromSeconds(120), retryAfter.Delay);
         Expect.True(retryAfter.RetryAt >= before.AddSeconds(120));
     }
@@ -223,7 +223,7 @@ internal static class Scenarios
 
         // Assert
         Expect.True(result.TryGetError(out var error));
-        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.True(error.TryGet<RetryAfter>(out var retryAfter));
         Expect.Equal(TimeSpan.FromMilliseconds(1500.5), retryAfter.Delay);
         Expect.True(retryAfter.RetryAt >= before.AddMilliseconds(1500.5));
     }
@@ -244,7 +244,7 @@ internal static class Scenarios
 
         // Assert
         Expect.True(result.TryGetError(out var error));
-        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.True(error.TryGet<RetryAfter>(out var retryAfter));
         Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
         Expect.Equal(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero), retryAfter.RetryAt);
     }
@@ -265,7 +265,7 @@ internal static class Scenarios
 
         // Assert
         Expect.True(result.TryGetError(out var error));
-        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.True(error.TryGet<RetryAfter>(out var retryAfter));
         Expect.Equal(TimeSpan.FromSeconds(90.5), retryAfter.Delay);
     }
 
@@ -288,7 +288,7 @@ internal static class Scenarios
         // Assert
         Expect.True(result.TryGetError(out var error));
         Expect.True(error.IsRetryable());
-        Expect.True(error.TryGetRetryAfter(out var retryAfter));
+        Expect.True(error.TryGet<RetryAfter>(out var retryAfter));
         Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
         Expect.Equal(DateTimeOffset.FromUnixTimeSeconds(resetAt), retryAfter.RetryAt);
     }
@@ -364,8 +364,8 @@ internal static class Scenarios
             .WithInstanceUri(ErrorUri.Relative("/orders/42"))
             .AddErrorDetail(new ErrorDetail("/orderId", "No order has this number.", new TemplatedMessage("order.notFound", ("orderId", 42))))
             .WithDetailTemplated(new TemplatedMessage("order.notFound.detail", ("orderId", 42), ("retryAfter", 1.5m)))
-            .WithMetadata("traceId", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
-            .WithMetadata(HttpMetadataKeys.HttpStatusCode, 404)
+            .SetRawMember("traceId", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
+            .Set(new HttpResponseStatus(HttpStatusCode.NotFound, null))
             .Build();
 
         // Act
@@ -376,12 +376,32 @@ internal static class Scenarios
 
         // The array and the object are compared on their own: the metadata compares its values by reference.
         Expect.Equal(expected, error.WithoutMetadata("accounts").WithoutMetadata("limits"));
-        Expect.True(error.TryGetMetadata<object?[]>("accounts", out var accounts));
+        Expect.True(error.TryGetMetadata<IReadOnlyList<object?>>("accounts", out var accounts));
         Expect.True(accounts is ["/account/12345", "/account/67890"]);
-        Expect.True(error.TryGetMetadata<Dictionary<string, object?>>("limits", out var limits));
-        Expect.Equal(10, limits["daily"]);
+        Expect.True(error.TryGetMetadata<IReadOnlyDictionary<string, object?>>("limits", out var limits));
+        Expect.Equal(10L, limits["daily"]);
         Expect.True(error.TryGetHttpStatusCode(out var statusCode));
         Expect.Equal(HttpStatusCode.NotFound, statusCode);
+    }
+
+    private static async Task ReadProblemDetailsWithTypesAsync()
+    {
+        // Arrange
+        const string Body = """{ "quota": { "limit": 100, "remaining": 0 }, "order": { "id": 42, "name": "Book", "total": 12.50 } }""";
+        using var response = ResponseFactory.Create(HttpStatusCode.NotFound, Body, ProblemJsonMediaType);
+        var options = CreateOptions();
+        options.ExtensionsFromBody.Add<Quota>();
+        options.MetadataFromBody.Add<Order>("order");
+
+        // Act
+        var result = await response.ToResultAsync(options);
+
+        // Assert
+        Expect.True(result.TryGetError(out var error));
+        Expect.True(error.TryGet<Quota>(out var quota));
+        Expect.Equal(new Quota(100, 0), quota);
+        Expect.True(error.TryGetMetadata<Order>("order", out var order));
+        Expect.Equal(new Order(42, "Book", 12.50m), order);
     }
 
     private static async Task ReadRequestFailedAsync()
@@ -407,10 +427,10 @@ internal static class Scenarios
         Expect.True(result.TryGetError(out var error));
         Expect.Equal(HttpClientErrors.RequestFailed.Uri, error.TypeUri);
         Expect.Equal(ErrorCategory.Unavailable, error.Category);
-        Expect.True(error.TryGetMetadata<string>(HttpMetadataKeys.HttpRequestError, out var requestError));
-        Expect.Equal(nameof(HttpRequestError.ConnectionError), requestError);
-        Expect.True(error.TryGetMetadata<string>(HttpErrorMetadataKeys.ExceptionMessage, out var message));
-        Expect.Equal(Message, message);
+        Expect.True(error.TryGet<HttpRequestFailure>(out var requestFailure));
+        Expect.Equal(HttpRequestError.ConnectionError, requestFailure.RequestError);
+        Expect.True(error.TryGet<ExceptionInfo>(out var exceptionInfo));
+        Expect.Equal(Message, exceptionInfo.Message);
     }
 
     private static async Task ReadRequestTimedOutAsync()
@@ -477,8 +497,8 @@ internal static class Scenarios
         Expect.Equal("Out of stock.", error.Title);
         Expect.True(error.TryGetHttpStatusCode(out var statusCode));
         Expect.Equal(HttpStatusCode.OK, statusCode);
-        Expect.True(error.TryGetMetadata<int>(HttpErrorMetadataKeys.ProblemStatusCode, out var problemStatusCode));
-        Expect.Equal(409, problemStatusCode);
+        Expect.True(error.TryGet<HttpResponseStatus>(out var responseStatus));
+        Expect.Equal(HttpStatusCode.Conflict, responseStatus.ProblemStatusCode);
     }
 
     private static async Task ReadSuccessValueAsync()
@@ -564,8 +584,8 @@ internal static class Scenarios
         Expect.True(result.TryGetError(out var error));
         Expect.Equal(HttpClientErrors.UnreadableContent.Uri, error.TypeUri);
         Expect.Equal(ErrorCategory.Unavailable, error.Category);
-        Expect.True(error.TryGetMetadata<string>(HttpMetadataKeys.HttpRequestError, out var requestError));
-        Expect.Equal(nameof(HttpRequestError.ResponseEnded), requestError);
+        Expect.True(error.TryGet<HttpRequestFailure>(out var requestFailure));
+        Expect.Equal(HttpRequestError.ResponseEnded, requestFailure.RequestError);
     }
 
     private static async Task ReadValidationProblemDetailsAsync()
@@ -596,9 +616,10 @@ internal static class Scenarios
         // Assert
         Expect.True(result.TryGetError(out var error));
         Expect.Equal(ErrorCategory.Validation, error.Category);
-        Expect.Equal(2, error.ErrorDetails.Count);
-        Expect.Equal(new ErrorDetail("/email", "The Email field is required."), error.ErrorDetails[0]);
-        Expect.Equal(new ErrorDetail("/items/0/quantity", "The field Quantity must be between 1 and 100."), error.ErrorDetails[1]);
+        var errorDetails = error.GetErrorDetails();
+        Expect.Equal(2, errorDetails.Count);
+        Expect.Equal(new ErrorDetail("/email", "The Email field is required."), errorDetails[0]);
+        Expect.Equal(new ErrorDetail("/items/0/quantity", "The field Quantity must be between 1 and 100."), errorDetails[1]);
     }
 
     private static async Task ReadValueWithoutMetadataAsync()

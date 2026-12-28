@@ -46,7 +46,7 @@ var result = await response.ToResultFromJsonAsync<Order, ApiError>(
     cancellationToken: cancellationToken);
 ```
 
-For a 409 response with the body above, the error has the category `Conflict`, the title “Conflict”, the detail of the body and the metadata `code` and `httpStatusCode`. `Truncate` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](#long-texts). `ToResultAsync<TError>(…)` does the same for a response without a value (a `Result`).
+For a 409 response with the body above, the error has the category `Conflict`, the title “Conflict”, the detail of the body, the metadata `code`, and the `HttpResponseStatus` item with the 409. `Truncate` keeps a text of the body within a length, and turns a blank one into `null`; see [Long texts](#long-texts). `ToResultAsync<TError>(…)` does the same for a response without a value (a `Result`).
 
 ## Returning the error
 The other style returns the whole error. The function gets the body and the context, whose `DefaultCategory` and `DefaultTitle` are the category and the phrase of the status code:
@@ -73,7 +73,7 @@ The category of the result is the one of the returned error, which can differ fr
 | Starts from | the error of the status code | nothing: the function creates the error |
 | Suits | a body that adds a detail, metadata or error details to what the status code says | a body whose code decides the type, the category and the title of the error, e.g., with errors defined as constants |
 
-Both styles get the same context, and both errors get the same [entries afterwards](#after-the-function).
+Both styles get the same context, and both errors get the same [items afterwards](#after-the-function).
 
 ## HttpErrorContext
 | Member | What it holds |
@@ -136,7 +136,7 @@ private static string? Truncate(string? text, int maxLength = 2048)
 The `With…` methods of the core have no length of their own: see [the design decision](../design-decisions.md#the-length-of-a-text-is-an-option-of-the-reader-not-a-rule-of-the-error).
 
 ## After the function
-After the function, every error gets the entries about the response, which replace what the function stored under the same keys: the status code (`httpStatusCode`) and, on the status codes of `RetryAfterStatusCodes` (408, 413, 429, 502, 503 and 504 by default), the retry hint of the headers, e.g., of `Retry-After` (see [Retry Hint](retry-hint.md)). Then `MapleResultHttpClientOptions.ConfigureError` runs, last.
+After the function, every error gets the items about the response, which replace items of the same types that the function set: the status code (`HttpResponseStatus`) and, on the status codes of `RetryAfterStatusCodes` (408, 413, 429, 500, 502, 503 and 504 by default), the retry hint of the headers (`RetryAfter`), e.g., of `Retry-After` (see [Retry Hint](retry-hint.md)). Then `MapleResultHttpClientOptions.ConfigureError` runs, last.
 
 An exception that the function throws is not caught: it is a bug of the function, not a failure of the response.
 

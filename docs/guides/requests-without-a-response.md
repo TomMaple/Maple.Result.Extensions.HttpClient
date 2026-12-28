@@ -38,9 +38,9 @@ The `cancellationToken` of the method cancels the reading of the content only: p
 The caller never gets the response, so the method disposes it in every case: after a success, after an error, and when the reading of the content or a `mapError` function throws. `HttpErrorContext.Response` is valid only inside `mapError` and `ConfigureError`; read what an error needs from it there (e.g., a header), not later.
 
 ## RequestFailed
-An `HttpRequestException` becomes the error `HttpClientErrors.RequestFailed`, of the category `Unavailable`, as *Microsoft.Extensions.Http.Resilience* treats every `HttpRequestException` as transient. Its detail is a fixed text for the `HttpRequestError` of the exception, whose name is stored under `httpRequestError`; the type of the exception is under `exceptionType`. There is no `httpStatusCode`.
+An `HttpRequestException` becomes the error `HttpClientErrors.RequestFailed`, of the category `Unavailable`, as *Microsoft.Extensions.Http.Resilience* treats every `HttpRequestException` as transient. Its detail is a fixed text for the `HttpRequestError` of the exception, which is stored as the `HttpRequestFailure` item; the type of the exception is in the `ExceptionInfo` item. There is no `HttpResponseStatus`.
 
-| `httpRequestError` | Detail | Retryable |
+| `HttpRequestError` | Detail | Retryable |
 | --- | --- | --- |
 | `NameResolutionError` | The name of the host could not be resolved. | yes |
 | `ConnectionError` | A connection to the server could not be established. | yes |
@@ -53,28 +53,28 @@ An `HttpRequestException` becomes the error `HttpClientErrors.RequestFailed`, of
 | `ConfigurationLimitExceeded` | The response exceeded a limit that is configured for the client. | no |
 | `VersionNegotiationError` | The requested version of HTTP could not be negotiated. | no |
 | `ExtendedConnectNotSupported` | The server does not support the extended CONNECT method. | no |
-| `Unknown` | none, and no `httpRequestError` | yes |
+| `Unknown` | none, and no `HttpRequestFailure` item | yes |
 
-.NET reports the three that are not retryable only for a cause that the same request meets again: a header or a body over a limit of the client (e.g., `MaxResponseContentBufferSize`, see [The limit of HttpClient](mapping-responses.md#the-limit-of-httpclient)), a version of HTTP that the server refuses, and an extended CONNECT that the server does not announce. They store `retryable: false` in the [metadata format](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/metadata-format.md) of the Resilience abstractions, so `IsRetryable` is `false` and a retry pipeline that reads it does not repeat them. `UserAuthenticationError` stays retryable: .NET also reports it when the connection closes during an authentication.
+.NET reports the three that are not retryable only for a cause that the same request meets again: a header or a body over a limit of the client (e.g., `MaxResponseContentBufferSize`, see [The limit of HttpClient](mapping-responses.md#the-limit-of-httpclient)), a version of HTTP that the server refuses, and an extended CONNECT that the server does not announce. They have the item [`Retryable(false)`](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/Retryable/Retryable.md) of the Resilience abstractions, so `IsRetryable` is `false` and a retry pipeline that reads it does not repeat them. `UserAuthenticationError` stays retryable: .NET also reports it when the connection closes during an authentication.
 
 ```csharp
 if (result.TryGetError(out var error)
     && error.TypeUri == HttpClientErrors.RequestFailed.Uri)
 {
-    error.TryGetMetadata<string>(HttpMetadataKeys.HttpRequestError, out var requestError);
-    logger.LogWarning("No response from the order service ({HttpRequestError}): {Detail}", requestError, error.Detail);
+    error.TryGet<HttpRequestFailure>(out var failure);
+    logger.LogWarning("No response from the order service ({HttpRequestError}): {Detail}", failure?.RequestError, error.Detail);
 }
 ```
 
 ## Did the request reach the server?
-Four values of `httpRequestError` mean that the request was not sent: `NameResolutionError`, `ConnectionError`, `SecureConnectionError` and `ProxyTunnelError`. A `POST` that failed with one of them is safe to repeat. After the others (`ResponseEnded`, `HttpProtocolError`, a timeout), the server may have processed the request.
+Four values of `HttpRequestError` mean that the request was not sent: `NameResolutionError`, `ConnectionError`, `SecureConnectionError` and `ProxyTunnelError`. A `POST` that failed with one of them is safe to repeat. After the others (`ResponseEnded`, `HttpProtocolError`, a timeout), the server may have processed the request.
 
 `SocketsHttpHandler` already sends a request again by itself when the server closed a pooled connection before it answered and no content of the request was sent, so a retry of the caller is not the first one in that case.
 
 ## A status code without a response
-`EnsureSuccessStatusCode` throws an `HttpRequestException` with the status code and `HttpRequestError.Unknown`. When a handler calls it (or a wrapper of the client), the task fails although the server answered: this becomes the error of that status code, as for a response without content. It has the category of the status code (with `MapStatus`), the type `about:blank`, the phrase of the status code as the title, and `httpStatusCode` and `exceptionType` in the metadata. There are no headers, so there is no retry hint.
+`EnsureSuccessStatusCode` throws an `HttpRequestException` with the status code and `HttpRequestError.Unknown`. When a handler calls it (or a wrapper of the client), the task fails although the server answered: this becomes the error of that status code, as for a response without content. It has the category of the status code (with `MapStatus`), the type `about:blank`, the phrase of the status code as the title, and the items `HttpResponseStatus` and `ExceptionInfo`. There are no headers, so there is no retry hint.
 
-A status code next to another `HttpRequestError` is not one of a response: 407 with `ProxyTunnelError` comes from a proxy, and 401 with `UserAuthenticationError` from an authentication. The error stays `RequestFailed`, without `httpStatusCode`.
+A status code next to another `HttpRequestError` is not one of a response: 407 with `ProxyTunnelError` comes from a proxy, and 401 with `UserAuthenticationError` from an authentication. The error stays `RequestFailed`, without an `HttpResponseStatus`.
 
 ## RequestTimedOut
 The timeout of the client becomes the error `HttpClientErrors.RequestTimedOut`, of the category `Timeout`, with no detail. It is recognised as `HttpClient` documents it: an `OperationCanceledException` whose inner exception is a `TimeoutException`. This covers `HttpClient.Timeout` and `SocketsHttpHandler.ConnectTimeout`. The token of `ToResultAsync` does not change it: a request that timed out stays a timeout.
@@ -85,9 +85,9 @@ With `HttpCompletionOption.ResponseHeadersRead`, the timeout of `HttpClient` end
 When the connection drops after the headers, two errors are possible:
 
 * `RequestFailed`, when `HttpClient` buffers the body (the default, `HttpCompletionOption.ResponseContentRead`): the task fails, so there is no response.
-* `UnreadableContent`, when the package reads the body (`ResponseHeadersRead`): the response is there, and its content cannot be read. This error has `httpStatusCode`.
+* `UnreadableContent`, when the package reads the body (`ResponseHeadersRead`): the response is there, and its content cannot be read. This error has an `HttpResponseStatus`.
 
-Both are `Unavailable` with `httpRequestError: ResponseEnded`, so a retry pipeline treats them alike.
+Both are `Unavailable` with an `HttpRequestFailure` of `ResponseEnded`, so a retry pipeline treats them alike.
 
 ## What propagates
 Only the two failures above become an error. Everything else propagates as it is, the same instance with its stack trace:
@@ -117,9 +117,9 @@ services.AddHttpClient<OrdersClient>()
 ```
 
 ## The message of the exception
-The detail is a fixed text, because the message of an exception can name the host and the port (“No such host is known. (orders.internal:443)”). With `IncludeExceptionMessage`, the message is stored under `exceptionMessage`, e.g., the value of a timeout (“The request was canceled due to the configured HttpClient.Timeout of 100 seconds elapsing.”). Only the message of the mapped exception is stored: for a TLS failure that is “The SSL connection could not be established, see inner exception.”, and the cause is in an inner exception, which is not stored.
+The detail is a fixed text, because the message of an exception can name the host and the port (“No such host is known. (orders.internal:443)”). With `IncludeExceptionMessage`, the message is stored as the `Message` of the `ExceptionInfo` item, e.g., the value of a timeout (“The request was canceled due to the configured HttpClient.Timeout of 100 seconds elapsing.”). Only the message of the mapped exception is stored: for a TLS failure that is “The SSL connection could not be established, see inner exception.”, and the cause is in an inner exception, which is not stored.
 
-The metadata goes wherever the error goes, e.g., into the problem details that an API passes on to its own callers. Turn the option on for a client whose errors stay inside the application, or remove the entry before an error leaves it.
+The item is an internal one, so an API that passes the error on does not write it into its problem details. It is in the logs that write the items of an error, and in an error that is sent to another .NET process with a serializer of the family: `error.Without<ExceptionInfo>()` removes it.
 
 ## In a browser
 In Blazor WebAssembly, the browser does not tell .NET why a request failed: every failure is `HttpRequestError.Unknown`, so `RequestFailed` has no detail there.

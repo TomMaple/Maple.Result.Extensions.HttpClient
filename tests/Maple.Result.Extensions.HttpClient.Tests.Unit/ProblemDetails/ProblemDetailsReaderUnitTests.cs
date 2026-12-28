@@ -46,8 +46,8 @@ public class ProblemDetailsReaderUnitTests
         result.ShouldBe(0);
 
         var error = builder.Build();
-        error.Metadata.Keys.ShouldBe(["traceId"]);
-        error.ErrorDetails.ShouldBe([new ErrorDetail(null, "Required.")]);
+        error.GetMetadata().Keys.ShouldBe(["traceId"]);
+        error.GetErrorDetails().ShouldBe([new ErrorDetail(null, "Required.")]);
         error.DetailTemplated.ShouldBeNull();
     }
 

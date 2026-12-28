@@ -39,7 +39,7 @@ namespace Maple.Results.Extensions.HttpClient;
 ///                 code and <see cref="HttpRequestError.Unknown" /> (e.g., of <see cref="HttpResponseMessage.EnsureSuccessStatusCode" /> in a
 ///                 handler) becomes the error of that status code, as for a response without content: its category (see
 ///                 <see cref="MapleResultHttpClientOptions.MapStatus" />), the type <c>about:blank</c>, the phrase of the status code as the
-///                 title, and the status code under <see cref="Maple.Results.Http.HttpMetadataKeys.HttpStatusCode" />.
+///                 title, and the status code as an <see cref="HttpResponseStatus" /> item.
 ///             </description>
 ///         </item>
 ///         <item>
@@ -57,7 +57,7 @@ namespace Maple.Results.Extensions.HttpClient;
 ///         </item>
 ///     </list>
 ///     <para>
-///         These errors store the type of the exception under <see cref="HttpErrorMetadataKeys.ExceptionType" />, and its message only with
+///         These errors store the type of the exception in an <see cref="ExceptionInfo" /> item, and its message only with
 ///         <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />. A <c>mapError</c> function and
 ///         <see cref="MapleResultHttpClientOptions.ConfigureError" /> do not run for them, as there is no response.
 ///     </para>

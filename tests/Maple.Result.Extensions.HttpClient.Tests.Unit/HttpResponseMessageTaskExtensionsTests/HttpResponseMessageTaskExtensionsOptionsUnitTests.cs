@@ -57,7 +57,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull(error);
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage, error);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBeNull(error);
     }
 
     [Theory]
@@ -73,7 +73,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull(error);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(exception.Message, error);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe(exception.Message, error);
     }
 
     // Only the message of the mapped exception: the message of an inner exception (e.g., of a TLS failure) is not stored.
@@ -90,7 +90,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe("The SSL connection could not be established, see inner exception.");
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe("The SSL connection could not be established, see inner exception.");
     }
 
     [Theory]
@@ -107,7 +107,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBeNull();
     }
 
     #endregion
@@ -127,7 +127,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(HttpClientErrors.RequestFailed.Uri);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(ConnectionMessage);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe(ConnectionMessage);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(ConnectionMessage);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe(ConnectionMessage);
     }
 
     // HttpClient wraps the exception that passed the handler: the options are found through the inner exceptions.
@@ -165,7 +165,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(HttpClientErrors.RequestTimedOut.Uri);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe(
             "The request was canceled due to the configured HttpClient.Timeout of 0.05 seconds elapsing.");
     }
 
@@ -189,7 +189,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Failure);
-        result.Error.Metadata[Maple.Results.Http.HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBeNull();
     }
 
     // As with a response: options that the caller set on the request win over those of the client.
@@ -228,7 +228,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(ConnectionMessage);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe(ConnectionMessage);
     }
 
     // A handler added before AddMapleResult (an outer one) that wraps the exception: the options are found through the inner exception.
@@ -251,7 +251,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(HttpClientErrors.RequestFailed.Uri);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(WrappingHandler.Message);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe(WrappingHandler.Message);
     }
 
     // The exception of an outer handler does not pass the handler of AddMapleResult: its error has the default options.
@@ -274,7 +274,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(HttpClientErrors.RequestFailed.Uri);
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBeNull();
     }
 
     [Fact]
@@ -290,7 +290,7 @@ public class HttpResponseMessageTaskExtensionsOptionsUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.NotFound);
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBeNull();
     }
 
     [Fact]

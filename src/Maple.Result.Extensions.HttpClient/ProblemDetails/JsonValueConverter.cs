@@ -10,6 +10,7 @@
 
 using Maple.Results.Extensions.HttpClient.Helpers;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
@@ -17,12 +18,8 @@ using System.Text.Json;
 namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 
 /// <summary>
-///     Turns a <i>JSON</i> value into a plain .NET value, for the metadata and the template parameters of an error.
+///     Turns a <i>JSON</i> value into what an error can hold after the document is disposed: a raw member or a parameter of a template.
 /// </summary>
-/// <remarks>
-///     A <see cref="JsonElement" /> is not stored: <c>TryGetMetadata&lt;T&gt;</c> of the core does not convert, the serializer packages
-///     cannot write it, and it is not valid after its document is disposed.
-/// </remarks>
 internal static class JsonValueConverter
 {
     /// <summary>
@@ -50,6 +47,36 @@ internal static class JsonValueConverter
             JsonValueKind.Object => ConvertObject(element, maxLength),
             _ => null
         };
+    }
+
+    /// <summary>
+    ///     Returns the value of an element of <see cref="CutTexts" /> as a raw member of an error: an object or an array as it is, so that the
+    ///     item that reads the member gets what <i>System.Text.Json</i> would give it, and any other value as a plain one
+    ///     (<see cref="ConvertToValue" />).
+    /// </summary>
+    internal static object? ConvertToRawValue(JsonElement element)
+    {
+        return element.ValueKind is JsonValueKind.Object or JsonValueKind.Array
+            ? element
+            : ConvertToValue(element, null);
+    }
+
+    /// <summary>
+    ///     Returns a copy of the element that does not depend on its document, with every text, at any depth, cut to the
+    ///     <paramref name="maxLength" /> (see <see cref="ConvertToValue" />). The names of an object are not cut.
+    /// </summary>
+    internal static JsonElement CutTexts(JsonElement element, int? maxLength)
+    {
+        if (!HasLongerText(element, maxLength))
+            return element.Clone();
+
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(buffer))
+            WriteWithCutTexts(writer, element, maxLength);
+
+        using var document = JsonDocument.Parse(buffer.WrittenMemory);
+
+        return document.RootElement.Clone();
     }
 
     #region helper methods
@@ -119,6 +146,74 @@ internal static class JsonValueConverter
             values[property.Name] = ConvertToValue(property.Value, maxLength);
 
         return values;
+    }
+
+    private static bool HasLongerText(JsonElement element, int? maxLength)
+    {
+        switch (element.ValueKind)
+        {
+            // A comparison with null is false, and null means no limit.
+            case JsonValueKind.String:
+                return element.GetString()!.Length > maxLength;
+
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray())
+                {
+                    if (HasLongerText(item, maxLength))
+                        return true;
+                }
+
+                return false;
+
+            case JsonValueKind.Object:
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (HasLongerText(property.Value, maxLength))
+                        return true;
+                }
+
+                return false;
+
+            default:
+                return false;
+        }
+    }
+
+    private static void WriteWithCutTexts(Utf8JsonWriter writer, JsonElement element, int? maxLength)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.String:
+                var text = element
+                    .GetString()!
+                    .Truncate(maxLength);
+
+                writer.WriteStringValue(text);
+                break;
+
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in element.EnumerateArray())
+                    WriteWithCutTexts(writer, item, maxLength);
+
+                writer.WriteEndArray();
+                break;
+
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (var property in element.EnumerateObject())
+                {
+                    writer.WritePropertyName(property.Name);
+                    WriteWithCutTexts(writer, property.Value, maxLength);
+                }
+
+                writer.WriteEndObject();
+                break;
+
+            default:
+                element.WriteTo(writer);
+                break;
+        }
     }
 
     #endregion

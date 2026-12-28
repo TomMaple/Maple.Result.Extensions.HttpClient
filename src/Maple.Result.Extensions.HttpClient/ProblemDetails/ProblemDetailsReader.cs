@@ -12,6 +12,7 @@ using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Extensions.Resilience.Abstractions;
 using Maple.Results.Http;
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Net.Mime;
@@ -32,11 +33,13 @@ namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 ///     <para>
 ///         The builder has the error of the status code; each member that is read replaces a part of it, and a member that cannot be read
 ///         leaves that part as it is. A body that is not a <i>JSON</i> object leaves the builder unchanged. Nothing throws, apart from an
-///         exception of the naming policy or of a function of <see cref="MapleResultHttpClientOptions.MetadataFromBody" /> of the caller.
+///         exception of the code of the caller (the naming policy, and the functions, the items and the types of
+///         <see cref="MapleResultHttpClientOptions.ExtensionsFromBody" /> and <see cref="MapleResultHttpClientOptions.MetadataFromBody" />).
 ///     </para>
 ///     <para>
-///         A member that is not a standard one becomes metadata only when a rule of <see cref="ShouldStore" /> keeps it, and every text that
-///         becomes a part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
+///         A member that is not a standard one is dropped, unless it is <c>traceId</c>, a retry hint on a status code of
+///         <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />, or accepted by one of these options. Every text that becomes a
+///         part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
 ///     </para>
 /// </remarks>
 internal static class ProblemDetailsReader
@@ -97,8 +100,8 @@ internal static class ProblemDetailsReader
     ///     decides whether the retry hint of the body is read.
     /// </param>
     /// <param name="options">
-    ///     The options: the naming policy of the keys of the <c>errors</c> object of ASP.NET Core, the members that become metadata and the
-    ///     greatest length of a text.
+    ///     The options: the naming policy of the keys of the <c>errors</c> object of ASP.NET Core, the members that become extension
+    ///     items or metadata, and the greatest length of a text.
     /// </param>
     internal static void Read(string text, ErrorBuilder builder, Uri? requestUri, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
     {
@@ -167,23 +170,6 @@ internal static class ProblemDetailsReader
     #region helper methods
 
     /// <summary>
-    ///     Adds an extension member to the metadata, under its own name, when <see cref="ShouldStore" /> keeps it; a key that the core rejects
-    ///     (e.g., blank, with white space at the ends, or a reserved member in another case such as <c>Title</c>) is dropped first.
-    /// </summary>
-    private static void AddMetadata(ErrorBuilder builder, JsonProperty member, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
-    {
-        var name = member.Name;
-        if (!Error.IsValidMetadataKey(name)
-            || !ShouldStore(name, statusCode, options))
-        {
-            return;
-        }
-
-        var value = JsonValueConverter.ConvertToValue(member.Value, options.MaxErrorTextLength);
-        builder.WithMetadata(name, value);
-    }
-
-    /// <summary>
     ///     Returns the text of a string, cut to the <paramref name="maxLength" />, or <see langword="null" /> if the element is missing, not a
     ///     string, or blank (also after the cut).
     /// </summary>
@@ -199,34 +185,6 @@ internal static class ProblemDetailsReader
         return string.IsNullOrWhiteSpace(text)
             ? null
             : text;
-    }
-
-    private static bool IsRetryHintKey(string memberName)
-    {
-        return string.Equals(memberName, ResilienceMetadataKeys.Retryable, StringComparison.OrdinalIgnoreCase)
-               || string.Equals(memberName, ResilienceMetadataKeys.RetryAfterSeconds, StringComparison.OrdinalIgnoreCase)
-               || string.Equals(memberName, ResilienceMetadataKeys.RetryAfterDate, StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
-    ///     Returns whether an extension member becomes metadata: <c>traceId</c> always; the retry hint (<c>retryable</c>,
-    ///     <c>retryAfterSeconds</c>, <c>retryAfterDate</c>) on the status codes of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />;
-    ///     a key of <see cref="HttpErrorMetadataKeys" /> never, as it describes the call of this client; any other member when
-    ///     <see cref="MapleResultHttpClientOptions.MetadataFromBody" /> accepts it. The names are compared ignoring the case.
-    /// </summary>
-    private static bool ShouldStore(string memberName, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
-    {
-        if (string.Equals(memberName, HttpMetadataKeys.TraceId, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        // A hint makes any error retryable, so it is read only where the headers of the hint are.
-        if (IsRetryHintKey(memberName))
-            return options.RetryAfterStatusCodes.Contains(statusCode);
-
-        if (BodyMetadataFilter.IsPackageKey(memberName))
-            return false;
-
-        return options.MetadataFromBody.Accepts(memberName);
     }
 
     /// <summary>
@@ -283,6 +241,64 @@ internal static class ProblemDetailsReader
         return true;
     }
 
+    /// <summary>
+    ///     Reads the extension members, the last one of each name (the names ignore the case, as those of the raw members of the core do).
+    /// </summary>
+    /// <remarks>
+    ///     The values with a type are stored last: a <see cref="Metadata" /> item hides the raw members that are added after it from the
+    ///     metadata of the error.
+    /// </remarks>
+    private static void ReadExtensionMembers(Dictionary<string, JsonProperty> members, ErrorBuilder builder, HttpStatusCode statusCode,
+        MapleResultHttpClientOptions options)
+    {
+        var typedValues = new List<KeyValuePair<string, object?>>();
+
+        foreach (var member in members.Values)
+        {
+            var name = member.Name;
+            if (!ExtensionMemberNames.IsValid(name))
+                continue;
+
+            if (ExtensionMemberNames.IsRetryHint(name))
+            {
+                // A hint makes any error retryable, so it is read only where the headers of the hint are, whatever the options accept.
+                if (!options.RetryAfterStatusCodes.Contains(statusCode))
+                    continue;
+
+                if (TryReadRetryHint(name, member.Value, builder))
+                    continue;
+            }
+
+            var itemReader = options.ExtensionsFromBody.FindReader(name);
+            var typedValueReader = options.MetadataFromBody.FindValueReader(name);
+            var isKept = itemReader is not null
+                || typedValueReader is not null
+                || string.Equals(name, ExtensionMemberNames.TraceId, StringComparison.OrdinalIgnoreCase)
+                || options.MetadataFromBody.Accepts(name);
+
+            if (!isKept)
+                continue;
+
+            var value = JsonValueConverter.CutTexts(member.Value, options.MaxErrorTextLength);
+            if (itemReader is not null)
+            {
+                if (itemReader(value, builder, options.JsonSerializerOptions))
+                    continue;
+            }
+            else if (typedValueReader?.Invoke(value, options.JsonSerializerOptions) is { } typedValue)
+            {
+                typedValues.Add(new KeyValuePair<string, object?>(name, typedValue));
+                continue;
+            }
+
+            var rawValue = JsonValueConverter.ConvertToRawValue(value);
+            builder.SetRawMember(name, rawValue);
+        }
+
+        if (typedValues.Count > 0)
+            builder.WithMetadata(typedValues);
+    }
+
     private static void ReadMembers(JsonElement root, ErrorBuilder builder, Uri? requestUri, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
     {
         var maxLength = options.MaxErrorTextLength;
@@ -292,6 +308,7 @@ internal static class ProblemDetailsReader
         JsonElement? instanceElement = null;
         JsonElement? errorsElement = null;
         JsonElement? detailTemplatedElement = null;
+        var extensionMembers = new Dictionary<string, JsonProperty>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var member in root.EnumerateObject())
         {
@@ -327,7 +344,9 @@ internal static class ProblemDetailsReader
                     break;
 
                 default:
-                    AddMetadata(builder, member, statusCode, options);
+                    // Removed first, so that the last one is also the last in the order.
+                    extensionMembers.Remove(member.Name);
+                    extensionMembers.Add(member.Name, member);
                     break;
             }
         }
@@ -361,6 +380,8 @@ internal static class ProblemDetailsReader
 
         if (detailTemplated is not null)
             builder.WithDetailTemplated(detailTemplated);
+
+        ReadExtensionMembers(extensionMembers, builder, statusCode, options);
     }
 
     /// <summary>
@@ -404,6 +425,30 @@ internal static class ProblemDetailsReader
         }
 
         return null;
+    }
+
+    /// <summary>
+    ///     Reads a member of the retry hint as its item.
+    /// </summary>
+    /// <returns><see langword="false" /> if the value cannot be read; the builder is unchanged then.</returns>
+    private static bool TryReadRetryHint(string name, JsonElement value, ErrorBuilder builder)
+    {
+        if (string.Equals(name, Retryable.MemberName, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!Retryable.TryReadValue(value, out var retryable))
+                return false;
+
+            builder.Set(retryable);
+
+            return true;
+        }
+
+        if (!RetryAfter.TryReadValue(value, out var retryAfter))
+            return false;
+
+        builder.Set(retryAfter);
+
+        return true;
     }
 
     #endregion

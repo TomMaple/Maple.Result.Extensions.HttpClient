@@ -12,7 +12,6 @@ using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
 using Maple.Results.Extensions.Resilience.Abstractions;
-using Maple.Results.Http;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -72,8 +71,7 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
         result.Error.Title.ShouldBe("Conflict");
         result.Error.TypeUri.ShouldBe(ErrorUri.None);
         result.Error.Detail.ShouldBeNull();
-        result.Error.TryGetMetadata<int>(HttpMetadataKeys.HttpStatusCode, out var statusCode).ShouldBeTrue();
-        statusCode.ShouldBe(409);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     // The start of the body stays for a log, e.g., of the error page of a proxy; it is not parsed.
@@ -214,8 +212,7 @@ public class HttpResponseMessageExtensionsContentSizeUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
+        result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
         result.Error.TryGetMetadata<string>("requestId", out var requestId).ShouldBeTrue();
         requestId.ShouldBe("req-1");
     }

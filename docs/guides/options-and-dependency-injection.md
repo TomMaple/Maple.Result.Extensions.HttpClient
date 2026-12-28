@@ -19,15 +19,16 @@ How to set the options of the mapping, `MapleResultHttpClientOptions`: for one c
 | `JsonSerializerOptions` | `JsonSerializerOptions.Web` | Reads the value of a successful response and the body of an error as a type of the caller. A Native AOT application sets options with a source-generated resolver (see [Native AOT](../../README.md#native-aot)). |
 | `MapStatus` | `null` | Chooses the category of a status code; `null` from the function leaves the code to the default mapping. See [The category of a status code](mapping-responses.md#the-category-of-a-status-code). |
 | `ErrorKeyNamingPolicy` | `null` (keeps the case) | Changes the names in the keys of the `errors` object of ASP.NET Core when they become *JSON Pointers*, e.g., `JsonNamingPolicy.CamelCase`. See [The errors of ASP.NET Core](mapping-responses.md#the-errors-of-aspnet-core). |
-| `MetadataFromBody` | empty | The members of a problem details body that are stored in the metadata of its error: names, or functions over the name. `traceId` and the retry hint are read without it. See [Members of the body](mapping-responses.md#members-of-the-body). |
+| `MetadataFromBody` | empty | The members of a problem details body that are kept as metadata of its error: names, functions over the name, or a name with the type of its value. `traceId` and the retry hint are read without it. See [Members as metadata](mapping-responses.md#members-as-metadata). |
+| `ExtensionsFromBody` | empty | The members of a problem details body that become extension items of its error, each an object of a type of its own. See [Members as extension items](mapping-responses.md#members-as-extension-items). |
 | `MapSuccessProblemDetailsAsError` | `true` | Maps a response with a success status code and `application/problem+json` to an error, with the category of the `status` member of the body. See [Problem details of a success](mapping-responses.md#problem-details-of-a-success). |
 | `MaxErrorContentSize` | 1 048 576 (1 MiB) | The greatest size of the body of an error that is read, in bytes; a longer body is not parsed, and the error is the one of the status code. `null` is no limit. See [The size of an error body](mapping-responses.md#the-size-of-an-error-body). |
-| `MaxErrorTextLength` | 2048 | The greatest length of a text of an error body (the title, the detail, the texts of metadata), in characters; a longer text is cut, and `null` is no limit. See [The length of a text](mapping-responses.md#the-length-of-a-text). |
+| `MaxErrorTextLength` | 2048 | The greatest length of a text of an error body (the title, the detail, the texts of its other members), in characters; a longer text is cut, and `null` is no limit. See [The length of a text](mapping-responses.md#the-length-of-a-text). |
 | `MetadataFromHeaders` | empty | The headers of a response that are stored in the metadata of its error, e.g., a request identifier: each entry has a key and the names of one or more headers. See [Headers of the response](mapping-responses.md#headers-of-the-response). |
 | `MaxHeaderMetadataLength` | 1024 | The greatest length of a value that an entry of `MetadataFromHeaders` stores, in characters; a longer value is cut, and `null` is no limit. |
 | `RateLimitResets` | empty | The reset headers of rate limits that are read as the retry hint, each with its format and its remaining header, e.g., `x-ratelimit-reset` of GitHub as a Unix time. See [Rate limits](retry-hint.md#rate-limits). |
-| `RetryAfterStatusCodes` | 408, 413, 429, 502, 503, 504 | The status codes on which the retry hint is read: the headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, the resets of `RateLimitResets`, and the hint of the body. See [More status codes](retry-hint.md#more-status-codes). |
-| `IncludeExceptionMessage` | `false` | Stores the message of the exception under `exceptionMessage` on an error of `HttpClientErrors`, whose detail is a fixed text. The message is not safe to pass on: it can name your .NET types, the host and the port. See [The errors of this package](mapping-responses.md#the-errors-of-this-package). |
+| `RetryAfterStatusCodes` | 408, 413, 429, 500, 502, 503, 504 | The status codes on which the retry hint is read: the headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, the resets of `RateLimitResets`, and the hint of the body. See [More status codes](retry-hint.md#more-status-codes). |
+| `IncludeExceptionMessage` | `false` | Stores the message of the exception in the `ExceptionInfo` item of an error of `HttpClientErrors`, whose detail is a fixed text. The message is not safe to show: it can name your .NET types, the host and the port. See [The errors of this package](mapping-responses.md#the-errors-of-this-package). |
 | `ConfigureError` | `null` | Changes every error last, e.g., to add the method of the request. See [What every error gets](mapping-responses.md#what-every-error-gets). |
 | `TimeProvider` | `null` | The clock that gives the time when a response was received, from which a delay of the retry hint (e.g., of `Retry-After`) counts. See [The clock](#the-clock). |
 
@@ -36,7 +37,7 @@ How to set the options of the mapping, `MapleResultHttpClientOptions`: for one c
 There is no global setting that changes every call in the process: create an instance once (e.g., in a static field or with `AddMapleResult`) and reuse it.
 
 ## Read-only once used
-An instance can be changed until it is first used or `MakeReadOnly()` is called; after that, its setters throw an `InvalidOperationException`, as those of `JsonSerializerOptions` do. Its `JsonSerializerOptions`, `MetadataFromBody`, `MetadataFromHeaders`, `RateLimitResets` and `RetryAfterStatusCodes` become read-only with it. A read-only instance is safe to share between threads, requests and clients.
+An instance can be changed until it is first used or `MakeReadOnly()` is called; after that, its setters throw an `InvalidOperationException`, as those of `JsonSerializerOptions` do. Its `ExtensionsFromBody`, `JsonSerializerOptions`, `MetadataFromBody`, `MetadataFromHeaders`, `RateLimitResets` and `RetryAfterStatusCodes` become read-only with it. A read-only instance is safe to share between threads, requests and clients.
 
 ```csharp
 private static readonly MapleResultHttpClientOptions Options = new()
@@ -130,7 +131,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 `OrdersClient` maps a 404 to `Failure` and a 422 to `Validation`, as the defaults do, and keeps their naming policy and their header. Every other client has the options of the defaults, which the function of a client does not change.
 
 * **A setting** replaces the one of the defaults. **A function** of the defaults (`MapStatus`, `ConfigureError`) runs only if the new one calls it, as above.
-* **The collections** (`MetadataFromBody`, `MetadataFromHeaders`, `RateLimitResets`, `RetryAfterStatusCodes`) keep the entries of the defaults, and the function adds to them. An entry cannot be removed: a client that needs fewer starts again with `AddMapleResult()` or with a function that returns the options, which replace those of the defaults as a whole.
+* **The collections** (`ExtensionsFromBody`, `MetadataFromBody`, `MetadataFromHeaders`, `RateLimitResets`, `RetryAfterStatusCodes`) keep the entries of the defaults, and the function adds to them. An entry cannot be removed: a client that needs fewer starts again with `AddMapleResult()` or with a function that returns the options, which replace those of the defaults as a whole.
 * **The `JsonSerializerOptions`** of the defaults are read-only: assign new ones to change them, e.g., `new JsonSerializerOptions(options.JsonSerializerOptions) { … }`.
 
 ## Asking for problem details

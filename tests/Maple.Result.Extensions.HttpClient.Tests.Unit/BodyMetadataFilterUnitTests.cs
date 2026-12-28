@@ -8,13 +8,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using System.Text.Json;
+
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 
 /// <summary>
-/// The names and the functions that accept the members of a problem details body for the metadata of its error (#55): a mistake in the
+/// The names and the functions that accept the members of a problem details body for its error (#55, #138): a mistake in the
 /// configuration is found when an entry is added, not when a response is mapped.
 /// </summary>
-public class BodyMetadataFilterUnitTests
+public sealed class BodyMetadataFilterUnitTests
 {
     #region Accepts
 
@@ -316,28 +318,28 @@ public class BodyMetadataFilterUnitTests
         exception.ShouldBeOfType<ArgumentException>().ParamName.ShouldBe("memberNames");
     }
 
-    // traceId and the retry hint are read by the package itself; the keys of this package describe the call of this client.
+    // What the package stores is in items of their own types, and it reads traceId and the retry hint whatever is added, so these names
+    // need no rule (#138).
     [Theory]
     [InlineData("traceId")]
-    [InlineData("TraceId")]
     [InlineData("retryable")]
+    [InlineData("retryAfter")]
     [InlineData("retryAfterSeconds")]
-    [InlineData("RetryAfterDate")]
     [InlineData("httpStatusCode")]
     [InlineData("exceptionType")]
-    [InlineData("EXCEPTIONMESSAGE")]
+    [InlineData("exceptionMessage")]
     [InlineData("httpRequestError")]
-    [InlineData("ProblemStatusCode")]
-    public void Add_KeyThatThePackageReadsOrNeverReads_ThrowsArgumentException(string memberName)
+    [InlineData("problemStatusCode")]
+    public void Add_NameThatIsNotAStandardMember_AddsIt(string memberName)
     {
         // Arrange
         var sut = new BodyMetadataFilter();
 
         // Act
-        var exception = Record.Exception(() => sut.Add(memberName));
+        sut.Add(memberName);
 
         // Assert
-        exception.ShouldBeOfType<ArgumentException>().ParamName.ShouldBe("memberNames");
+        sut.Accepts(memberName).ShouldBeTrue();
     }
 
     [Fact]
@@ -389,6 +391,107 @@ public class BodyMetadataFilterUnitTests
 
     #endregion
 
+    #region Add (type)
+
+    [Theory]
+    [InlineData("scores")]
+    [InlineData("SCORES")]
+    public void AddOfT_Name_ReadsTheValueAsTheType(string memberName)
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+
+        // Act
+        sut.Add<int[]>("scores");
+
+        // Assert
+        ReadValue(sut, memberName, "[1,2]").ShouldBe(new[] { 1, 2 });
+    }
+
+    [Fact]
+    public void AddOfT_OtherName_HasNoReader()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+
+        // Act
+        sut.Add<int[]>("scores");
+
+        // Assert
+        sut.FindValueReader("balance").ShouldBeNull();
+    }
+
+    // The default value of the type (0) would look like a value that the response had sent.
+    [Theory]
+    [InlineData("\"many\"")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    public void AddOfT_ValueOfAnotherTypeForAValueType_IsNotRead(string json)
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+
+        // Act
+        sut.Add<int>("count");
+
+        // Assert
+        ReadValue(sut, "count", json).ShouldBeNull();
+    }
+
+    [Fact]
+    public void AddOfT_NameAddedWithATypeAlready_ThrowsArgumentException()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+        sut.Add<int>("count");
+
+        // Act
+        var exception = Record.Exception(() => sut.Add<string>("COUNT"));
+
+        // Assert
+        var argumentException = exception.ShouldBeOfType<ArgumentException>();
+        argumentException.ParamName.ShouldBe("memberName");
+        argumentException.Message.ShouldContain("‘COUNT’");
+        ReadValue(sut, "count", "3").ShouldBe(3);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(" count")]
+    [InlineData("count ")]
+    [InlineData("type")]
+    [InlineData("Errors")]
+    public void AddOfT_NameThatIsNotValid_ThrowsArgumentException(string? memberName)
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+
+        // Act
+        var exception = Record.Exception(() => sut.Add<int>(memberName!));
+
+        // Assert
+        exception.ShouldBeOfType<ArgumentException>().ParamName.ShouldBe("memberName");
+    }
+
+    [Fact]
+    public void AddOfT_ReadOnlyFilter_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.Add<int>("count"));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.FindValueReader("count").ShouldBeNull();
+    }
+
+    #endregion
+
     #region MakeReadOnly
 
     [Fact]
@@ -404,6 +507,19 @@ public class BodyMetadataFilterUnitTests
 
         // Assert
         sut.Accepts("orderId").ShouldBeTrue();
+    }
+
+    #endregion
+
+    #region helper methods
+
+    private static object? ReadValue(BodyMetadataFilter filter, string memberName, string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var readValue = filter.FindValueReader(memberName);
+        readValue.ShouldNotBeNull();
+
+        return readValue(document.RootElement, JsonSerializerOptions.Web);
     }
 
     #endregion

@@ -15,16 +15,16 @@ Inheritance [Object](https://learn.microsoft.com/dotnet/api/system.object) → H
 ## Remarks
 An error mapped from an error response has the type that its body names, or `about:blank`; these errors are the failures on the side of the client. Compare [Error.TypeUri](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_TypeUri.md) with the type of an error to recognise it, e.g., `error.TypeUri == HttpClientErrors.UnreadableContent.Uri`.
 
-The types are *URI Tags* (*RFC 4151*) and a contract, so they never change. The title of a type is the same for every occurrence (*RFC 9457*, section 3.1.3); what differs is in [Detail](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Detail.md) and [Metadata](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Metadata.md).
+The types are *URI Tags* (*RFC 4151*) and a contract, so they never change. The title of a type is the same for every occurrence (*RFC 9457*, section 3.1.3); what differs is in [Detail](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Detail.md) and the [extension items](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/Error/Error_Extensions.md).
 
-Like every error of a method for a response, the errors of the content get the entries about the response ([HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md)) and the changes of [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md). The errors of a request without a response (from [HttpResponseMessageTaskExtensions](../HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions.md)) have no response, so they get neither.
+Like every error of a method for a response, the errors of the content get what the package stores about the response (the [HttpResponseStatus](../HttpResponseStatus/HttpResponseStatus.md) item, the retry hint and the headers that the options name) and the changes of [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md). The errors of a request without a response (from [HttpResponseMessageTaskExtensions](../HttpResponseMessageTaskExtensions/HttpResponseMessageTaskExtensions.md)) have no response, so they get neither.
 
-| Error | Category | When | Metadata |
+| Error | Category | When | Extension items |
 | --- | --- | --- | --- |
-| [InvalidSuccessContent](HttpClientErrors.InvalidSuccessContent.md) | `Critical` | A success status code with content that is not a value of `T`: none, the *JSON* value `null`, or *JSON* that cannot be deserialized. | `exceptionType` when the content could not be deserialized; `exceptionMessage` with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md). |
-| [RequestFailed](HttpClientErrors.RequestFailed.md) | `Unavailable` | A request ended without a response, with an `HttpRequestException` (e.g., no connection). | `exceptionType`, and `httpRequestError` unless it is `Unknown`; `retryable: false` for three kinds; `exceptionMessage` with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md). |
-| [RequestTimedOut](HttpClientErrors.RequestTimedOut.md) | `Timeout` | A request ended without a response, with the timeout of the client. | `exceptionType`; `exceptionMessage` with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md). |
-| [UnreadableContent](HttpClientErrors.UnreadableContent.md) | `Unavailable` | Reading the content failed, after the status code and the headers arrived (e.g., the connection was dropped). | `exceptionType`, and `httpRequestError` when the exception has one; `exceptionMessage` with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md). |
+| [InvalidSuccessContent](HttpClientErrors.InvalidSuccessContent.md) | `Critical` | A success status code with content that is not a value of `T`: none, the *JSON* value `null`, or *JSON* that cannot be deserialized. | [ExceptionInfo](../ExceptionInfo/ExceptionInfo.md) when the content could not be deserialized; its message with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md). |
+| [RequestFailed](HttpClientErrors.RequestFailed.md) | `Unavailable` | A request ended without a response, with an `HttpRequestException` (e.g., no connection). | [ExceptionInfo](../ExceptionInfo/ExceptionInfo.md), and [HttpRequestFailure](../HttpRequestFailure/HttpRequestFailure.md) unless it is `Unknown`; [Retryable(false)](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/Retryable/Retryable.md) for three kinds; the message of the exception with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md). |
+| [RequestTimedOut](HttpClientErrors.RequestTimedOut.md) | `Timeout` | A request ended without a response, with the timeout of the client. | [ExceptionInfo](../ExceptionInfo/ExceptionInfo.md); its message with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md). |
+| [UnreadableContent](HttpClientErrors.UnreadableContent.md) | `Unavailable` | Reading the content failed, after the status code and the headers arrived (e.g., the connection was dropped). | [ExceptionInfo](../ExceptionInfo/ExceptionInfo.md), and [HttpRequestFailure](../HttpRequestFailure/HttpRequestFailure.md) when the exception has a kind; the message of the exception with [IncludeExceptionMessage](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_IncludeExceptionMessage.md). |
 
 The detail of these errors is a fixed text for each case, never the message of the exception, which can name the types of the caller, repeat a part of the content, or name the host and the port.
 
@@ -45,6 +45,7 @@ if (error.TypeUri == HttpClientErrors.UnreadableContent.Uri)
 ```
 
 ## See Also
-* [HttpErrorMetadataKeys](../HttpErrorMetadataKeys.md)
+* [ExceptionInfo](../ExceptionInfo/ExceptionInfo.md)
+* [HttpRequestFailure](../HttpRequestFailure/HttpRequestFailure.md)
 * [The errors of this package](../../guides/mapping-responses.md#the-errors-of-this-package)
 * [Requests without a response](../../guides/requests-without-a-response.md)

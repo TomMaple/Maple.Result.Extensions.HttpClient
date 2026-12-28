@@ -463,23 +463,40 @@ public sealed class HttpResponseMessageExtensionsBodyExtensionsUnitTests
 
     #region the retry hint
 
-    // A hint makes any error retryable, so no option brings it back on another status code.
+    // The package reads the hint itself, before the options are asked.
     [Fact]
-    public async Task ToResultAsync_RetryHintOnAnotherStatusCode_IsDroppedWithEveryOption()
+    public async Task ToResultAsync_RetryHintAndEveryOption_IsReadAsItsItems()
     {
         // Arrange
         const string Body = """{"retryAfter":{"seconds":5},"Retryable":true}""";
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, Body);
-        var options = new MapleResultHttpClientOptions();
-        options.ExtensionsFromBody.Add<RetryAfter>();
-        options.MetadataFromBody.Add(_ => true);
-        options.MetadataFromBody.Add<bool>("retryable");
+        var options = CreateOptionsThatAcceptTheHint();
 
         // Act
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.IsRetryable().ShouldBeFalse();
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(5));
+        error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBeTrue();
+        error.Extensions.RawMembers.ShouldBeEmpty();
+        error.GetMetadata().ShouldBeEmpty();
+    }
+
+    // On a 3xx, no option brings a retryAfter back; a retryable is read on every status code.
+    [Fact]
+    public async Task ToResultAsync_RetryHintOnARedirectAndEveryOption_DropsTheRetryAfterOnly()
+    {
+        // Arrange
+        const string Body = """{"retryAfter":{"seconds":5},"Retryable":false}""";
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.TemporaryRedirect, Body);
+        var options = CreateOptionsThatAcceptTheHint();
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Has<RetryAfter>().ShouldBeFalse();
+        error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBeFalse();
         error.Extensions.RawMembers.ShouldBeEmpty();
         error.GetMetadata().ShouldBeEmpty();
     }
@@ -523,7 +540,7 @@ public sealed class HttpResponseMessageExtensionsBodyExtensionsUnitTests
         error.IsRetryable().ShouldBeFalse();
     }
 
-    // The way to opt out of the hint on a status code that is in the collection by default.
+    // The way to opt out of the hint.
     [Fact]
     public async Task ToResultAsync_ConfigureErrorThatRemovesTheHint_LeavesNoHint()
     {
@@ -542,6 +559,19 @@ public sealed class HttpResponseMessageExtensionsBodyExtensionsUnitTests
     #endregion
 
     #region helper methods
+
+    /// <summary>
+    /// Options that name the members of the retry hint, and accept every other member.
+    /// </summary>
+    private static MapleResultHttpClientOptions CreateOptionsThatAcceptTheHint()
+    {
+        var options = new MapleResultHttpClientOptions();
+        options.ExtensionsFromBody.Add<RetryAfter>();
+        options.MetadataFromBody.Add(_ => true);
+        options.MetadataFromBody.Add<bool>("retryable");
+
+        return options;
+    }
 
     private static async Task<Error> ReadErrorAsync(string body, MapleResultHttpClientOptions options)
     {

@@ -13,6 +13,7 @@ using Maple.Results.Extensions.HttpClient.Options;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
+using Maple.Results.Extensions.Resilience.Abstractions;
 using System.Net;
 using System.Net.Mime;
 using System.Text;
@@ -1286,7 +1287,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
     #region round trip
 
     // An error written in the format of the core by another service reads back equal, apart from the entries about the response, with
-    // the members that the options name; retryable is read only on the status codes of the retry hint (#55).
+    // the members that the options name; retryable is read on every status code (#147).
     [Fact]
     public async Task ToResultAsync_ErrorWrittenInTheFormatOfTheCore_ReadsBackEqual()
     {
@@ -1300,7 +1301,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
             .AddErrorDetail(new ErrorDetail("/age", "The age must be at least 18.", new TemplatedMessage("signup.age.min", ("min", 18), ("ratio", 0.5m))))
             .AddErrorDetail(new ErrorDetail(null, "The start date is after the end date."))
             .SetRawMember("traceId", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00")
-            .SetRawMember("retryable", false)
+            .Set(new Retryable(false))
             .SetRawMember("attempt", 3)
             .SetRawMember("quota", 3000000000L)
             .SetRawMember("reason", null)
@@ -1317,10 +1318,10 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
 
         // Assert
         var errorWithoutTheStatusCode = error.Without<HttpResponseStatus>();
-        errorWithoutTheStatusCode.ShouldBe(expected.WithoutMetadata("retryable"));
+        errorWithoutTheStatusCode.ShouldBe(expected);
     }
 
-    // The example of docs/problem-details.md of the core; its retryable is dropped, as 400 is not a status code of the retry hint (#55).
+    // The example of docs/problem-details.md of the core.
     [Fact]
     public async Task ToResultAsync_ExampleOfTheCore_ReadsTheError()
     {
@@ -1355,6 +1356,7 @@ public class HttpResponseMessageExtensionsProblemDetailsUnitTests
             .AddErrorDetail(new ErrorDetail("/email", "The email address is required.", new TemplatedMessage("signup.email.required")))
             .AddErrorDetail(new ErrorDetail("/age", "The age must be at least 18.", new TemplatedMessage("signup.age.min", ("min", 18))))
             .Set(new HttpResponseStatus(HttpStatusCode.BadRequest, null))
+            .Set(new Retryable(false))
             .Build();
 
         using var httpClient = CreateHttpClient(HttpStatusCode.BadRequest, Body);

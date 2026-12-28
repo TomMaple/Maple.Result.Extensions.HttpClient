@@ -354,8 +354,7 @@ internal static class Scenarios
 
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound, Body, ProblemJsonMediaType);
 
-        // A name and a function of the options; debugToken is named by neither, and retryable is read only on the status codes of the
-        // retry hint, which 404 is not.
+        // A name and a function of the options; debugToken is named by neither, and retryable is read on every status code.
         var options = new MapleResultHttpClientOptions();
         options.MetadataFromBody.Add("accounts");
         options.MetadataFromBody.Add(name => name == "limits");
@@ -368,6 +367,7 @@ internal static class Scenarios
             .WithDetailTemplated(new TemplatedMessage("order.notFound.detail", ("orderId", 42), ("retryAfter", 1.5m)))
             .SetRawMember("traceId", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
             .Set(new HttpResponseStatus(HttpStatusCode.NotFound, null))
+            .Set(new Retryable(false))
             .Build();
 
         // Act

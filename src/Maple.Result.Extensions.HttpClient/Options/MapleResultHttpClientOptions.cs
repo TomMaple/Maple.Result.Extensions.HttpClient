@@ -246,10 +246,10 @@ public sealed class MapleResultHttpClientOptions
     ///     </para>
     ///     <para>
     ///         The <c>status</c> member of the body plays the part of the status code of an error response, when it is an error code (400
-    ///         to 599): it gives the category (with <see cref="MapStatus" />), the title of an error without one, and decides whether the
-    ///         retry hint is read (<see cref="RateLimitResetStatusCodes" />), from the headers (e.g., <c>Retry-After</c>) and from the body. Without such
-    ///         a status, or when the body cannot be read as a <i>JSON</i> object or is longer than the limit, the error has the category
-    ///         <see cref="ErrorCategory.Failure" />, the title “The response reports a problem.” and no retry hint.
+    ///         to 599): it gives the category (with <see cref="MapStatus" />), the title of an error without one, and the retry hint, read from
+    ///         the headers (e.g., <c>Retry-After</c>) and from the body. Without such a status, or when the body cannot be read as a
+    ///         <i>JSON</i> object or is longer than the limit, the error has the category <see cref="ErrorCategory.Failure" />, the title “The
+    ///         response reports a problem.” and no <c>RetryAfter</c>. A <c>retryable</c> of the body needs no such status.
     ///     </para>
     ///     <para>
     ///         The <see cref="HttpResponseStatus" /> of the error has the success status code that was received, and the <c>status</c> member
@@ -381,7 +381,7 @@ public sealed class MapleResultHttpClientOptions
     /// <value>The names, the functions over the name and the types that accept a member. Empty by default.</value>
     /// <remarks>
     ///     <para>
-    ///         Apart from <c>traceId</c> and the retry hint (on <see cref="RateLimitResetStatusCodes" />), which are read by default, a member
+    ///         Apart from <c>traceId</c> and the retry hint (<c>retryAfter</c> and <c>retryable</c>), which are read by default, a member
     ///         that is not a standard one is dropped unless an entry accepts it; <see cref="BodyMetadataFilter" /> has the rules. A member that
     ///         the code reads as an extension item is added to <see cref="ExtensionsFromBody" />. A member
     ///         that needs more (e.g., another key, or a value that is parsed) is read in <see cref="ConfigureError" /> from
@@ -426,16 +426,15 @@ public sealed class MapleResultHttpClientOptions
     public RateLimitResetCollection RateLimitResets { get; } = new();
 
     /// <summary>
-    ///     Gets the status codes of an error response whose retry hint is read: its headers <c>retry-after-ms</c>,
-    ///     <c>x-ms-retry-after-ms</c> and <c>Retry-After</c>, the resets of <see cref="RateLimitResets" />, and the members
-    ///     <c>retryAfter</c> and <c>retryable</c> of its body.
+    ///     Gets the status codes of an error response on which the resets of <see cref="RateLimitResets" /> are read as its retry hint.
     /// </summary>
-    /// <value>The status codes; 408, 413, 429, 500, 502, 503 and 504 by default.</value>
+    /// <value>The status codes; 408, 413, 429, 502, 503 and 504 by default.</value>
     /// <remarks>
     ///     <para>
-    ///         A hint makes any error retryable, so it is read by default only where waiting and repeating the request is what the status
-    ///         code means. Add a code for a server that sends a hint on it on purpose; <see cref="RateLimitResetStatusCodeCollection" /> has
-    ///         the rules.
+    ///         APIs send the headers of their rate limits on every response, so a reset is read only where the status code can mean that a
+    ///         limit is used up. Add a code for an API that answers a used up limit with it, e.g., 403 for GitHub;
+    ///         <see cref="RateLimitResetStatusCodeCollection" /> has the rules. The headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c>
+    ///         and <c>Retry-After</c> do not depend on it: they are read on every 4xx and 5xx.
     ///     </para>
     ///     <para>The collection becomes read-only together with this instance.</para>
     /// </remarks>
@@ -463,9 +462,8 @@ public sealed class MapleResultHttpClientOptions
     /// </value>
     /// <remarks>
     ///     <para>
-    ///         On the status codes of <see cref="RateLimitResetStatusCodes" /> (408, 413, 429, 500, 502, 503 and 504 by default), the first of the
-    ///         headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and <c>Retry-After</c> that can be parsed becomes the retry hint of
-    ///         the error, a <c>RetryAfter</c> of <i>Maple.Result.Extensions.Resilience.Abstractions</i>. A delay (e.g.,
+    ///         On every 4xx and 5xx, the first of the headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and <c>Retry-After</c> that can
+    ///         be parsed becomes the retry hint of the error, a <c>RetryAfter</c> of <i>Maple.Result.Extensions.Resilience.Abstractions</i>. A delay (e.g.,
     ///         <c>Retry-After: 120</c> or <c>retry-after-ms: 1500</c>) counts from the moment the response was received (<i>RFC 9110</i>,
     ///         section 10.2.3), so the hint stores that moment plus the delay too. A date (e.g.,
     ///         <c>Retry-After: Wed, 21 Oct 2026 07:28:00 GMT</c>) minus the <c>Date</c> header of the response counts from the same

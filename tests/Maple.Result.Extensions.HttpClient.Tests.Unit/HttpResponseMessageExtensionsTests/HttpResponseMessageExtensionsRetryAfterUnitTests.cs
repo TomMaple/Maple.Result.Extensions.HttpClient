@@ -13,6 +13,7 @@ using Maple.Results.Extensions.HttpClient.Headers;
 using Maple.Results.Extensions.HttpClient.Options;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
+using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
 using Maple.Results.Extensions.Resilience.Abstractions;
 using System.Globalization;
 using System.Net;
@@ -68,9 +69,17 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
     #region a delay
 
-    // 413: RFC 9110, section 15.5.14; 429: RFC 6585, section 4; 503: RFC 9110, section 15.6.4; 408, 502 and 504 are retryable by their
-    // category anyway, and the hint adds when.
+    // The server says that a later request may succeed, so the hint is read on every 4xx and 5xx (#147), also on one whose category is not
+    // retryable.
     [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.PreconditionFailed)]
+    [InlineData(HttpStatusCode.UnprocessableEntity)]
+    [InlineData((HttpStatusCode)425)]
+    [InlineData(HttpStatusCode.NotImplemented)]
+    [InlineData((HttpStatusCode)599)]
     [InlineData(HttpStatusCode.RequestTimeout)]
     [InlineData(HttpStatusCode.RequestEntityTooLarge)]
     [InlineData(HttpStatusCode.TooManyRequests)]
@@ -78,7 +87,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     [InlineData(HttpStatusCode.BadGateway)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     [InlineData(HttpStatusCode.GatewayTimeout)]
-    public async Task ToResultAsync_DelayOnARetryStatus_StoresTheDelayAndWhenTheWaitEnds(HttpStatusCode statusCode)
+    public async Task ToResultAsync_DelayOnAnErrorStatus_StoresTheDelayAndWhenTheWaitEnds(HttpStatusCode statusCode)
     {
         // Arrange
         using var response = CreateResponse(statusCode, DelayHeader);
@@ -90,6 +99,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         // Assert
         error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
         error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
+        error.IsRetryable().ShouldBeTrue();
     }
 
     [Fact]
@@ -208,14 +218,13 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.RequestTimeout)]
-    [InlineData(HttpStatusCode.RequestEntityTooLarge)]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Conflict)]
     [InlineData(HttpStatusCode.TooManyRequests)]
     [InlineData(HttpStatusCode.InternalServerError)]
-    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.NotImplemented)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
-    [InlineData(HttpStatusCode.GatewayTimeout)]
-    public async Task ToResultAsync_DelayInMillisecondsOnARetryStatus_StoresTheDelay(HttpStatusCode statusCode)
+    public async Task ToResultAsync_DelayInMillisecondsOnAnErrorStatus_StoresTheDelay(HttpStatusCode statusCode)
     {
         // Arrange
         using var response = CreateResponseWithHeaders(statusCode, (RetryAfterMsHeader, "120000"));
@@ -230,10 +239,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
     [Theory]
     [InlineData(HttpStatusCode.MovedPermanently)]
-    [InlineData(HttpStatusCode.BadRequest)]
-    [InlineData(HttpStatusCode.Conflict)]
-    [InlineData(HttpStatusCode.NotImplemented)]
-    public async Task ToResultAsync_DelayInMillisecondsOnAnotherStatus_AddsNothing(HttpStatusCode statusCode)
+    [InlineData((HttpStatusCode)600)]
+    public async Task ToResultAsync_DelayInMillisecondsOnAStatusThatIsNoError_AddsNothing(HttpStatusCode statusCode)
     {
         // Arrange
         using var response = CreateResponseWithHeaders(statusCode, (RetryAfterMsHeader, "120000"), (XMsRetryAfterMsHeader, "120000"));
@@ -245,20 +252,6 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         // Assert
         error.Has<RetryAfter>().ShouldBeFalse();
         timeProvider.ReadCount.ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task ToResultAsync_DelayInMillisecondsOnAStatusThatTheOptionsAdd_StoresTheDelay()
-    {
-        // Arrange
-        using var response = CreateResponseWithHeaders(HttpStatusCode.Conflict, (RetryAfterMsHeader, "120000"));
-        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RateLimitResetStatusCodes = { HttpStatusCode.Conflict } };
-
-        // Act
-        var error = await ReadErrorAsync(response, options);
-
-        // Assert
-        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
     [Fact]
@@ -452,14 +445,13 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     #region a date
 
     [Theory]
-    [InlineData(HttpStatusCode.RequestTimeout)]
-    [InlineData(HttpStatusCode.RequestEntityTooLarge)]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Conflict)]
     [InlineData(HttpStatusCode.TooManyRequests)]
     [InlineData(HttpStatusCode.InternalServerError)]
-    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.NotImplemented)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
-    [InlineData(HttpStatusCode.GatewayTimeout)]
-    public async Task ToResultAsync_DateOnARetryStatus_StoresTheDateOnly(HttpStatusCode statusCode)
+    public async Task ToResultAsync_DateOnAnErrorStatus_StoresTheDateOnly(HttpStatusCode statusCode)
     {
         // Arrange
         using var response = CreateResponse(statusCode, DateHeader);
@@ -502,14 +494,13 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.RequestTimeout)]
-    [InlineData(HttpStatusCode.RequestEntityTooLarge)]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Conflict)]
     [InlineData(HttpStatusCode.TooManyRequests)]
     [InlineData(HttpStatusCode.InternalServerError)]
-    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.NotImplemented)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
-    [InlineData(HttpStatusCode.GatewayTimeout)]
-    public async Task ToResultAsync_DateAndTheDateOfTheServerOnARetryStatus_StoresTheCorrectedDate(HttpStatusCode statusCode)
+    public async Task ToResultAsync_DateAndTheDateOfTheServerOnAnErrorStatus_StoresTheCorrectedDate(HttpStatusCode statusCode)
     {
         // Arrange
         using var response = CreateResponseWithHeaders(statusCode, ("Retry-After", ServerRetryAfter), ("Date", ServerDate));
@@ -708,20 +699,14 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
     #region no hint
 
-    // On 3xx the header times a redirect (RFC 9110, section 10.2.3). On the others the same request fails again or has to change first
-    // (409 Conflict, 412 Precondition Failed, 417 Expectation Failed, 424 Failed Dependency, 425 Too Early), and a hint would make the error
-    // retryable.
+    // On 3xx the header times a redirect, not a retry (RFC 9110, section 10.2.3), and a code outside 100–599 is no HTTP error.
     [Theory]
     [InlineData(HttpStatusCode.MovedPermanently)]
-    [InlineData(HttpStatusCode.BadRequest)]
-    [InlineData(HttpStatusCode.NotFound)]
-    [InlineData(HttpStatusCode.Conflict)]
-    [InlineData(HttpStatusCode.PreconditionFailed)]
-    [InlineData(HttpStatusCode.ExpectationFailed)]
-    [InlineData(HttpStatusCode.FailedDependency)]
-    [InlineData((HttpStatusCode)425)]
-    [InlineData(HttpStatusCode.NotImplemented)]
-    public async Task ToResultAsync_DelayOnAnotherStatus_AddsNothing(HttpStatusCode statusCode)
+    [InlineData(HttpStatusCode.NotModified)]
+    [InlineData(HttpStatusCode.TemporaryRedirect)]
+    [InlineData((HttpStatusCode)399)]
+    [InlineData((HttpStatusCode)600)]
+    public async Task ToResultAsync_DelayOnAStatusThatIsNoError_AddsNothing(HttpStatusCode statusCode)
     {
         // Arrange
         using var response = CreateResponse(statusCode, DelayHeader);
@@ -732,6 +717,25 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         error.Has<RetryAfter>().ShouldBeFalse();
+        timeProvider.ReadCount.ShouldBe(0);
+    }
+
+    // On a success the header times a status check (e.g., of a 202), also when its content is an error.
+    [Fact]
+    public async Task ToResultFromJsonAsync_DelayOnASuccessWithoutAValue_AddsNothing()
+    {
+        // Arrange
+        using var response = CreateResponse(HttpStatusCode.Accepted, DelayHeader);
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        var options = new MapleResultHttpClientOptions { TimeProvider = timeProvider };
+
+        // Act
+        var result = await response.ToResultFromJsonAsync<Order>(options, CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
+        result.Error.Has<RetryAfter>().ShouldBeFalse();
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -887,6 +891,28 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
+    // The way to opt out: a client that does not want to repeat a 409 or a 412 removes the hint.
+    [Theory]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.PreconditionFailed)]
+    public async Task ToResultAsync_DelayAndConfigureErrorThatRemovesTheHint_IsNotRetryable(HttpStatusCode statusCode)
+    {
+        // Arrange
+        using var response = CreateResponse(statusCode, DelayHeader);
+        var options = new MapleResultHttpClientOptions
+        {
+            TimeProvider = new FakeTimeProvider(ReceivedAt),
+            ConfigureError = (_, builder) => builder.Remove<RetryAfter>()
+        };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Has<RetryAfter>().ShouldBeFalse();
+        error.IsRetryable().ShouldBeFalse();
+    }
+
     // ConfigureError runs last, so the caller can still change the hint.
     [Fact]
     public async Task ToResultAsync_DelayAndConfigureErrorThatSetsAHint_KeepsTheHintOfConfigureError()
@@ -913,12 +939,14 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     #region a failure while reading the body
 
     // The headers have arrived, so the hint is there even when the body cannot be read (Rule 16 of #28).
-    [Fact]
-    public async Task ToResultAsync_DelayAndABodyThatCannotBeRead_StoresTheHintOnUnreadableContent()
+    [Theory]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task ToResultAsync_DelayAndABodyThatCannotBeRead_StoresTheHintOnUnreadableContent(HttpStatusCode statusCode)
     {
         // Arrange
         using var content = new ThrowingHttpContent(new HttpIOException(HttpRequestError.ResponseEnded, "The response ended prematurely."));
-        using var response = ResponseFactory.Create(HttpStatusCode.ServiceUnavailable, content);
+        using var response = ResponseFactory.Create(statusCode, content);
         response.Headers.TryAddWithoutValidation("Retry-After", DelayHeader);
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
@@ -933,64 +961,87 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
     #endregion
 
-    #region the status codes of the options
+    #region the hint of the body
 
-    [Fact]
-    public async Task ToResultAsync_DelayOnAStatusThatTheOptionsAdd_StoresTheDelay()
+    // As for the headers, on every 4xx and 5xx.
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.UnprocessableEntity)]
+    [InlineData(HttpStatusCode.NotImplemented)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task ToResultAsync_RetryAfterInTheBodyOnAnErrorStatus_IsRead(HttpStatusCode statusCode)
     {
         // Arrange
-        using var response = CreateResponse(HttpStatusCode.Conflict, DelayHeader);
-        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RateLimitResetStatusCodes = { HttpStatusCode.Conflict } };
+        using var response = CreateResponse(statusCode, null, """{ "retryAfter": { "seconds": 5 } }""");
+        var options = new MapleResultHttpClientOptions();
 
         // Act
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(5));
         error.IsRetryable().ShouldBeTrue();
     }
 
-    // A hint makes any error retryable, so the members of the body are read only where the header is: also when every member is accepted.
+    // Also when every member is accepted: as a raw member, it would be read as the item.
     [Theory]
-    [InlineData(HttpStatusCode.BadRequest)]
-    [InlineData(HttpStatusCode.Conflict)]
-    [InlineData(HttpStatusCode.NotImplemented)]
-    public async Task ToResultAsync_HintInTheBodyOnAnotherStatus_IsDropped(HttpStatusCode statusCode)
+    [InlineData(HttpStatusCode.MovedPermanently)]
+    [InlineData((HttpStatusCode)600)]
+    public async Task ToResultAsync_RetryAfterInTheBodyOnAStatusThatIsNoError_IsDropped(HttpStatusCode statusCode)
     {
         // Arrange
-        const string Body = """{ "retryable": true, "retryAfter": { "seconds": 5, "at": "2026-10-21T07:28:00+00:00" } }""";
-        using var response = CreateResponse(statusCode, null, Body);
-        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt) };
+        using var response = CreateResponse(statusCode, null, """{ "retryAfter": { "seconds": 5 } }""");
+        var options = new MapleResultHttpClientOptions();
         options.MetadataFromBody.Add(_ => true);
 
         // Act
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.GetMetadata().ShouldBeEmpty();
+        error.Has<RetryAfter>().ShouldBeFalse();
+        error.Extensions.RawMembers.ShouldBeEmpty();
         error.IsRetryable().ShouldBeFalse();
     }
 
+    // An explicit answer of the server, which does not depend on the status code.
     [Theory]
-    [InlineData(HttpStatusCode.ServiceUnavailable, false)]
-    [InlineData(HttpStatusCode.TooManyRequests, false)]
-    [InlineData(HttpStatusCode.Conflict, true)]
-    public async Task ToResultAsync_RetryableInTheBodyOnARetryStatus_IsRead(HttpStatusCode statusCode, bool retryable)
+    [InlineData(HttpStatusCode.MovedPermanently, "true", true)]
+    [InlineData(HttpStatusCode.BadRequest, "true", true)]
+    [InlineData(HttpStatusCode.Conflict, "true", true)]
+    [InlineData(HttpStatusCode.UnprocessableEntity, "true", true)]
+    [InlineData((HttpStatusCode)600, "true", true)]
+    [InlineData(HttpStatusCode.NotFound, "false", false)]
+    [InlineData(HttpStatusCode.TooManyRequests, "false", false)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "false", false)]
+    public async Task ToResultAsync_RetryableInTheBody_IsReadOnEveryStatus(HttpStatusCode statusCode, string retryable, bool expected)
     {
         // Arrange
-        var body = retryable
-            ? """{ "retryable": true }"""
-            : """{ "retryable": false }""";
-
-        using var response = CreateResponse(statusCode, null, body);
-        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RateLimitResetStatusCodes = { HttpStatusCode.Conflict } };
+        using var response = CreateResponse(statusCode, null, $$"""{ "retryable": {{retryable}} }""");
+        var options = new MapleResultHttpClientOptions();
 
         // Act
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBe(retryable);
-        error.IsRetryable().ShouldBe(retryable);
+        error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBe(expected);
+        error.IsRetryable().ShouldBe(expected);
+    }
+
+    // The category that MapStatus chooses is retryable, but the server says no.
+    [Fact]
+    public async Task ToResultAsync_RetryableFalseInTheBodyAndARetryableCategory_IsNotRetryable()
+    {
+        // Arrange
+        using var response = CreateResponse(HttpStatusCode.NotFound, null, """{ "retryable": false }""");
+        var options = new MapleResultHttpClientOptions { MapStatus = _ => ErrorCategory.Unavailable };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.Category.ShouldBe(ErrorCategory.Unavailable);
+        error.IsRetryable().ShouldBeFalse();
     }
 
     #endregion

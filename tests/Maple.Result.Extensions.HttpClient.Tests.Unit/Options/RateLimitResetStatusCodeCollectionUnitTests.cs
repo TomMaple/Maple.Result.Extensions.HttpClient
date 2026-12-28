@@ -15,8 +15,8 @@ using System.Net;
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 
 /// <summary>
-/// The status codes on which the retry hint of an error response is read (#55): 408, 413, 429, 500, 502, 503 and 504 by default, and the
-/// codes that the options add.
+/// The status codes on which the resets of RateLimitResets are read (#55, #147): 408, 413, 429, 502, 503 and 504 by default, and the codes
+/// that the options add.
 /// </summary>
 public class RateLimitResetStatusCodeCollectionUnitTests
 {
@@ -27,7 +27,6 @@ public class RateLimitResetStatusCodeCollectionUnitTests
         HttpStatusCode.RequestTimeout,
         HttpStatusCode.RequestEntityTooLarge,
         HttpStatusCode.TooManyRequests,
-        HttpStatusCode.InternalServerError,
         HttpStatusCode.BadGateway,
         HttpStatusCode.ServiceUnavailable,
         HttpStatusCode.GatewayTimeout
@@ -45,7 +44,7 @@ public class RateLimitResetStatusCodeCollectionUnitTests
 
         // Assert
         sut.ShouldBe(DefaultStatusCodes);
-        sut.Count.ShouldBe(7);
+        sut.Count.ShouldBe(6);
     }
 
     #endregion
@@ -68,7 +67,7 @@ public class RateLimitResetStatusCodeCollectionUnitTests
 
         // Assert
         sut.Contains(statusCode).ShouldBeTrue();
-        sut.Count.ShouldBe(8);
+        sut.Count.ShouldBe(7);
     }
 
     [Fact]
@@ -88,7 +87,6 @@ public class RateLimitResetStatusCodeCollectionUnitTests
             HttpStatusCode.Conflict,
             HttpStatusCode.RequestEntityTooLarge,
             HttpStatusCode.TooManyRequests,
-            HttpStatusCode.InternalServerError,
             HttpStatusCode.NotImplemented,
             HttpStatusCode.BadGateway,
             HttpStatusCode.ServiceUnavailable,
@@ -106,10 +104,10 @@ public class RateLimitResetStatusCodeCollectionUnitTests
         sut.Add(HttpStatusCode.ServiceUnavailable);
 
         // Assert
-        sut.Count.ShouldBe(7);
+        sut.Count.ShouldBe(6);
     }
 
-    // A success has no retry hint, and on a 3xx Retry-After times a redirect (RFC 9110, section 10.2.3).
+    // A success and a redirect have no retry hint.
     [Theory]
     [InlineData(HttpStatusCode.OK)]
     [InlineData(HttpStatusCode.Accepted)]
@@ -128,7 +126,7 @@ public class RateLimitResetStatusCodeCollectionUnitTests
 
         // Assert
         exception.ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("statusCode");
-        sut.Count.ShouldBe(7);
+        sut.Count.ShouldBe(6);
     }
 
     [Fact]
@@ -174,6 +172,7 @@ public class RateLimitResetStatusCodeCollectionUnitTests
     [InlineData(HttpStatusCode.MovedPermanently)]
     [InlineData(HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.NotImplemented)]
     public void Contains_OtherStatusCode_ReturnsFalse(HttpStatusCode statusCode)
     {
@@ -222,7 +221,7 @@ public class RateLimitResetStatusCodeCollectionUnitTests
         sut.MakeReadOnly();
 
         // Assert
-        sut.Count.ShouldBe(8);
+        sut.Count.ShouldBe(7);
     }
 
     #endregion

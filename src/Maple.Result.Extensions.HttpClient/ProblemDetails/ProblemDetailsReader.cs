@@ -38,9 +38,9 @@ namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 ///         <see cref="MapleResultHttpClientOptions.ExtensionsFromBody" /> and <see cref="MapleResultHttpClientOptions.MetadataFromBody" />).
 ///     </para>
 ///     <para>
-///         A member that is not a standard one is dropped, unless it is <c>traceId</c>, a retry hint on a status code of
-///         <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" />, or accepted by one of these options. Every text that becomes a
-///         part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
+///         A member that is not a standard one is dropped, unless it is <c>traceId</c>, <c>retryable</c>, <c>retryAfter</c> on a 4xx or a
+///         5xx, or accepted by one of these options. Every text that becomes a part of the error is cut to
+///         <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
 ///     </para>
 ///     <para>
 ///         A text with the escape of a lone surrogate is a value that cannot be read, and a member with such a name is ignored
@@ -102,7 +102,7 @@ internal static class ProblemDetailsReader
     /// <param name="requestUri">The URI of the request, against which a relative <c>type</c> or <c>instance</c> is resolved.</param>
     /// <param name="statusCode">
     ///     The status code that the error maps from (of the response, or the <c>status</c> member of problem details of a success), which
-    ///     decides whether the retry hint of the body is read.
+    ///     decides whether the <c>retryAfter</c> of the body is read.
     /// </param>
     /// <param name="options">
     ///     The options: the naming policy of the keys of the <c>errors</c> object of ASP.NET Core, the members that become extension
@@ -266,9 +266,13 @@ internal static class ProblemDetailsReader
 
             if (ExtensionMemberNames.IsRetryHint(name))
             {
-                // A hint makes any error retryable, so it is read only where the headers of the hint are, whatever the options accept.
-                if (!options.RateLimitResetStatusCodes.Contains(statusCode))
+                // Whatever the options accept, a retryAfter is read only where the Retry-After header is: it says when to retry an error.
+                // A retryable is an explicit answer of the server, which does not depend on the status code.
+                if (!HttpStatusCodeRanges.IsError(statusCode)
+                    && string.Equals(name, RetryAfter.MemberName, StringComparison.OrdinalIgnoreCase))
+                {
                     continue;
+                }
 
                 if (TryReadRetryHint(name, member.Value, builder))
                     continue;

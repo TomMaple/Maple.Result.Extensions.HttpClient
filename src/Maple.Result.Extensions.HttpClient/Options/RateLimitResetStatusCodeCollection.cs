@@ -16,23 +16,21 @@ using System.Net;
 namespace Maple.Results.Extensions.HttpClient.Options;
 
 /// <summary>
-///     The status codes of an error response whose retry hint is read: its headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and
-///     <c>Retry-After</c>, the resets of <see cref="MapleResultHttpClientOptions.RateLimitResets" />, and the members <c>retryAfter</c> and
-///     <c>retryable</c> of its body.
+///     The status codes of an error response on which the resets of <see cref="MapleResultHttpClientOptions.RateLimitResets" /> are read as
+///     its retry hint.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         It is the <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" /> of the options. It starts with 408, 413, 429, 500,
-///         502, 503 and 504: 413 (<i>RFC 9110</i>, section 15.5.14), 429 (<i>RFC 6585</i>, section 4) and 503 (<i>RFC 9110</i>, section 15.6.4),
-///         where <c>Retry-After</c> times a retry; 408, 502 and 504, whose errors are retryable by their category anyway (the hint adds
-///         only when); and 500, which is not retryable by its category (<see cref="ErrorCategory.Critical" />), so that a server that sends
-///         a hint with it says that a retry can help.
+///         It is the <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" /> of the options. It starts with 408, 413, 429, 502,
+///         503 and 504. It is only for the resets: the headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and <c>Retry-After</c>
+///         are read on every 4xx and 5xx.
 ///     </para>
 ///     <para>
-///         A hint makes any error retryable (<c>IsRetryable</c> of <i>Maple.Result.Extensions.Resilience.Abstractions</i>), so a code is
-///         added only for a server that sends a hint on it on purpose, e.g., 409 for a resource that is locked for a while. On any other
-///         code the headers are not read and the two members are dropped, also when <see cref="MapleResultHttpClientOptions.MetadataFromBody" />
-///         accepts every member. GitHub answers its primary rate limit with a 403 too, so its recipe adds 403.
+///         APIs send the headers of their rate limits on every response, so a reset says when to retry only where the status code can mean
+///         that a limit is used up: when the last allowed request gets a 404, nothing remains of the limit, but the 404 is no reason to
+///         repeat the request. A hint makes any error retryable (<c>IsRetryable</c> of
+///         <i>Maple.Result.Extensions.Resilience.Abstractions</i>), so a code is added only for an API that answers a used up limit with it,
+///         e.g., 403 for GitHub.
 ///     </para>
 ///     <para>
 ///         A code cannot be removed; <see cref="MapleResultHttpClientOptions.ConfigureError" /> can remove the hint of an error with
@@ -56,7 +54,6 @@ public sealed class RateLimitResetStatusCodeCollection : IReadOnlyCollection<Htt
         HttpStatusCode.RequestTimeout,
         HttpStatusCode.RequestEntityTooLarge,
         HttpStatusCode.TooManyRequests,
-        HttpStatusCode.InternalServerError,
         HttpStatusCode.BadGateway,
         HttpStatusCode.ServiceUnavailable,
         HttpStatusCode.GatewayTimeout
@@ -84,8 +81,7 @@ public sealed class RateLimitResetStatusCodeCollection : IReadOnlyCollection<Htt
     /// </summary>
     /// <param name="statusCode">The status code, 400 or greater.</param>
     /// <exception cref="ArgumentOutOfRangeException">
-    ///     If <paramref name="statusCode" /> is below 400: a success has no retry hint, and on a 3xx <c>Retry-After</c> times a redirect
-    ///     (<i>RFC 9110</i>, section 10.2.3).
+    ///     If <paramref name="statusCode" /> is below 400: a success and a redirect have no retry hint.
     /// </exception>
     /// <exception cref="InvalidOperationException">If the options of the collection are read-only.</exception>
     public void Add(HttpStatusCode statusCode)
@@ -98,7 +94,7 @@ public sealed class RateLimitResetStatusCodeCollection : IReadOnlyCollection<Htt
             throw new ArgumentOutOfRangeException(
                 nameof(statusCode),
                 statusCode,
-                "A retry hint is read only on an error status code (400 or greater): a success has none, and on a 3xx Retry-After times a redirect.");
+                "The reset of a rate limit is read only on an error status code (400 or greater): a success and a redirect have no retry hint.");
         }
 
         _statusCodes.Add(statusCode);
@@ -108,7 +104,7 @@ public sealed class RateLimitResetStatusCodeCollection : IReadOnlyCollection<Htt
     ///     Returns whether the collection has the status code.
     /// </summary>
     /// <param name="statusCode">The status code.</param>
-    /// <returns><see langword="true" /> if the retry hint is read on the status code.</returns>
+    /// <returns><see langword="true" /> if the resets are read on the status code.</returns>
     public bool Contains(HttpStatusCode statusCode)
     {
         return _statusCodes.Contains(statusCode);

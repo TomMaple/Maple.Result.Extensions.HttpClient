@@ -40,8 +40,8 @@ internal delegate bool BodyExtensionReader(JsonElement value, ErrorBuilder build
 ///         <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> before it is read.
 ///     </para>
 ///     <para>
-///         The retry hint (<c>retryAfter</c> and <c>retryable</c>) is read by the package itself, only on the status codes of
-///         <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" />; adding its items changes nothing.
+///         The retry hint (<c>retryAfter</c> on every 4xx and 5xx, and <c>retryable</c> on every status code) is read by the package itself;
+///         adding its items changes nothing.
 ///     </para>
 ///     <para>
 ///         The registry becomes read-only together with its options; after that, its methods throw an <see cref="InvalidOperationException" />.

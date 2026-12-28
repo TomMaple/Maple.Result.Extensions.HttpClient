@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.Resilience.Abstractions;
 using Maple.Results.Http;
 using System.Text;
 using System.Text.Json;
@@ -46,6 +47,9 @@ internal static class ProblemDetailsWriter
 
             if (error.DetailTemplated is not null)
                 WriteTemplatedMessage(writer, ProblemDetailsMembers.DetailTemplated, error.DetailTemplated);
+
+            if (error.TryGet<Retryable>(out var retryable))
+                writer.WriteBoolean(Retryable.MemberName, retryable.IsRetryable);
 
             foreach (var (key, value) in error.GetMetadata())
             {

@@ -41,7 +41,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MapSuccessProblemDetailsAsError.ShouldBeTrue();
         sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
         sut.RateLimitResets.ShouldBeEmpty();
-        sut.RateLimitResetStatusCodes.Count.ShouldBe(7);
+        sut.RateLimitResetStatusCodes.Count.ShouldBe(6);
     }
 
     #endregion
@@ -206,7 +206,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MapSuccessProblemDetailsAsError.ShouldBeTrue();
         sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
         sut.RateLimitResets.ShouldBeEmpty();
-        sut.RateLimitResetStatusCodes.Count.ShouldBe(7);
+        sut.RateLimitResetStatusCodes.Count.ShouldBe(6);
     }
 
     // The default instance is shared by every call without options, so it cannot be changed.
@@ -1153,7 +1153,7 @@ public class MapleResultHttpClientOptionsUnitTests
         var sut = new MapleResultHttpClientOptions { RateLimitResetStatusCodes = { HttpStatusCode.Conflict, HttpStatusCode.Locked } };
 
         // Assert
-        sut.RateLimitResetStatusCodes.Count.ShouldBe(9);
+        sut.RateLimitResetStatusCodes.Count.ShouldBe(8);
         sut.RateLimitResetStatusCodes.Contains(HttpStatusCode.Locked).ShouldBeTrue();
     }
 
@@ -1169,7 +1169,7 @@ public class MapleResultHttpClientOptionsUnitTests
 
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();
-        sut.RateLimitResetStatusCodes.Count.ShouldBe(7);
+        sut.RateLimitResetStatusCodes.Count.ShouldBe(6);
     }
 
     // The default instance is shared by every call without options, so no status code can be added to it.
@@ -1184,7 +1184,7 @@ public class MapleResultHttpClientOptionsUnitTests
 
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();
-        sut.RateLimitResetStatusCodes.Count.ShouldBe(7);
+        sut.RateLimitResetStatusCodes.Count.ShouldBe(6);
     }
 
     #endregion

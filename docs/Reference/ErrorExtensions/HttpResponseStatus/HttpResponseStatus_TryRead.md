@@ -27,8 +27,6 @@ It is the method of [IErrorExtension&lt;TSelf&gt;](https://github.com/TomMaple/M
 
 A member with another name is ignored, so a later version can add one.
 
-JSON with a text or a name that is not valid Unicode (e.g., the escape of a lone surrogate, `\ud800`) is not read.
-
 ## See Also
 * [HttpResponseStatus](HttpResponseStatus.md)
 * [Write()](HttpResponseStatus_Write.md)

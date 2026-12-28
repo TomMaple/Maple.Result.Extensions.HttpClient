@@ -89,7 +89,7 @@ Both styles get the same context, and both errors get the same [items afterwards
 The same context is passed to `MapleResultHttpClientOptions.ConfigureError`.
 
 ## A body that is not a TError
-A body that is empty, not *JSON*, not a `TError`, or longer than `MaxErrorContentSize` is not an error by itself: the function gets `null` (the default value of a value type), and can read the raw text in `context.Content`, e.g., the HTML page of a proxy. The escape of a lone surrogate (e.g., `\ud800`) does not make a body unreadable: it is read as `U+FFFD`. Check for `null` before using the body:
+A body that is empty, not *JSON*, not a `TError`, or longer than `MaxErrorContentSize` is not an error by itself: the function gets `null` (the default value of a value type), and can read the raw text in `context.Content`, e.g., the HTML page of a proxy. A body with the escape of a lone surrogate (e.g., `\ud800`) in a `string` is not a `TError` either, as *System.Text.Json* refuses it. Check for `null` before using the body:
 
 ```csharp
 (body, context, builder) =>

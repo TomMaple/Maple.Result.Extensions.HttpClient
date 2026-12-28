@@ -61,10 +61,23 @@ public sealed class HttpResponseStatusUnitTests
     [InlineData("""{"problemStatusCode":409}""")]
     [InlineData("""{"statusCode":200,"problemStatusCode":"409"}""")]
     [InlineData("""{"statusCode":200,"problemStatusCode":1000}""")]
+    [InlineData("""{"statusCode":"\ud800"}""")]
     public void TryRead_TextThatIsNotAStatus_ReturnsFalse(string? value)
     {
         // Act
         var result = HttpResponseStatus.TryRead(value, out var item);
+
+        // Assert
+        result.ShouldBeFalse();
+        item.ShouldBeNull();
+    }
+
+    // A string of .NET can hold a lone surrogate itself, which is no JSON text.
+    [Fact]
+    public void TryRead_LoneSurrogateThatIsNotEscaped_ReturnsFalse()
+    {
+        // Act
+        var result = HttpResponseStatus.TryRead("{\"statusCode\":404,\"x\":\"\ud800\"}", out var item);
 
         // Assert
         result.ShouldBeFalse();
@@ -77,6 +90,18 @@ public sealed class HttpResponseStatusUnitTests
     {
         // Act
         var result = HttpResponseStatus.TryRead("""{"statusCode":404,"problemStatusCode":null,"version":"2"}""", out var item);
+
+        // Assert
+        result.ShouldBeTrue();
+        item.ShouldBe(new HttpResponseStatus(HttpStatusCode.NotFound, null));
+    }
+
+    // The name starts as the one of the item, so the parser would compare the damaged part too.
+    [Fact]
+    public void TryRead_LoneSurrogateInAnUnknownMember_IgnoresTheMember()
+    {
+        // Act
+        var result = HttpResponseStatus.TryRead("""{"statusCode":404,"status\ud800":1,"version":"\udc00"}""", out var item);
 
         // Assert
         result.ShouldBeTrue();

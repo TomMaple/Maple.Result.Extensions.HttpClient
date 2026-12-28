@@ -27,6 +27,8 @@ It is the method of [IErrorExtension&lt;TSelf&gt;](https://github.com/TomMaple/M
 
 A member with another name is ignored, so a later version can add one.
 
+A `typeName` or a `message` that is not valid Unicode (e.g., the escape of a lone surrogate, `\ud800`) is not read, so there is no item.
+
 ## See Also
 * [ExceptionInfo](ExceptionInfo.md)
 * [Write()](ExceptionInfo_Write.md)

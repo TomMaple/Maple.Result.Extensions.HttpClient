@@ -103,26 +103,12 @@ public sealed record ExceptionInfo(string TypeName, string? Message) : IErrorExt
     {
         text = null;
 
-        if (!element.TryGetProperty(memberName, out var textElement)
-            || textElement.ValueKind == JsonValueKind.Null)
-        {
+        if (JsonElementReader.GetMember(element, memberName) is not { ValueKind: not JsonValueKind.Null } textElement)
             return true;
-        }
 
-        if (textElement.ValueKind != JsonValueKind.String)
-            return false;
+        text = JsonElementReader.GetText(textElement);
 
-        try
-        {
-            text = textElement.GetString();
-        }
-        catch (InvalidOperationException)
-        {
-            // An escaped lone surrogate, e.g., \ud800.
-            return false;
-        }
-
-        return true;
+        return text is not null;
     }
 
     #endregion

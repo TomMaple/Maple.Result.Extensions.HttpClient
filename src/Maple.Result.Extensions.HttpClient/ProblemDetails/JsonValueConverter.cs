@@ -21,6 +21,9 @@ namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 /// <summary>
 ///     Turns a <i>JSON</i> value into what an error can hold after the document is disposed: a raw member or a parameter of a template.
 /// </summary>
+/// <remarks>
+///     A value with a lone surrogate throws: the caller drops it first (<see cref="JsonElementReader.HasLoneSurrogate(JsonElement)" />).
+/// </remarks>
 internal static class JsonValueConverter
 {
     /// <summary>

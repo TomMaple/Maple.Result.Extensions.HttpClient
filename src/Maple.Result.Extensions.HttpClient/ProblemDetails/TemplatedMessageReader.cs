@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Http;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -41,7 +42,10 @@ internal static class TemplatedMessageReader
 
         foreach (var property in element.EnumerateObject())
         {
-            switch (property.Name)
+            // A name that cannot be read is another one.
+            JsonElementReader.TryGetName(property, out var name);
+
+            switch (name)
             {
                 case ProblemDetailsMembers.TemplateId:
                     templateIdElement = property.Value;
@@ -53,10 +57,12 @@ internal static class TemplatedMessageReader
             }
         }
 
-        if (templateIdElement is not { ValueKind: JsonValueKind.String } templateIdValue)
-            return null;
+        var templateId = templateIdElement is { } templateIdValue
+            ? JsonElementReader.GetText(templateIdValue)
+            : null;
 
-        var templateId = templateIdValue.GetString()!;
+        if (templateId is null)
+            return null;
 
         if (parametersElement is { ValueKind: JsonValueKind.Object } parametersObject)
             parameters = ReadParameters(parametersObject, maxLength);
@@ -71,13 +77,22 @@ internal static class TemplatedMessageReader
 
     #region helper methods
 
+    /// <summary>
+    ///     Reads the parameters; one whose name or value has a lone surrogate is dropped.
+    /// </summary>
     private static List<KeyValuePair<string, object?>> ReadParameters(JsonElement element, int? maxLength)
     {
         var parameters = new List<KeyValuePair<string, object?>>();
         foreach (var property in element.EnumerateObject())
         {
+            if (!JsonElementReader.TryGetName(property, out var name)
+                || JsonElementReader.HasLoneSurrogate(property.Value))
+            {
+                continue;
+            }
+
             var value = JsonValueConverter.ConvertToValue(property.Value, maxLength);
-            parameters.Add(new KeyValuePair<string, object?>(property.Name, value));
+            parameters.Add(new KeyValuePair<string, object?>(name, value));
         }
 
         return parameters;

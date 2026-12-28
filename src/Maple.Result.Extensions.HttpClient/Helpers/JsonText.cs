@@ -61,8 +61,9 @@ internal static class JsonText
             using var document = JsonDocument.Parse(text);
             element = document.RootElement.Clone();
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or ArgumentException)
         {
+            // An ArgumentException: the string itself, not an escape in it, has a lone surrogate.
             return false;
         }
 

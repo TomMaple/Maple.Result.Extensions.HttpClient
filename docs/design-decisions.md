@@ -133,6 +133,16 @@ Sondor.Http has the same rule (`MaxErrorBodyBytes`, 64 KiB, a cut body is not pa
 ### A body of another service never throws
 A member that is missing, invalid or of the wrong type leaves that part of the error as the status code gives it; a body that is not *JSON* (e.g., the HTML page of a proxy) is not parsed. The error is built with the validating `ErrorBuilder` of the core, and what the core rejects is dropped, so the error that comes out is always valid.
 
+### A lone surrogate is a value that is not valid
+*JSON* allows the escape of a lone surrogate (e.g., `\ud800`), which is not valid Unicode, and *RFC 8259* (section 8.2) calls what software does with it unpredictable. *System.Text.Json* parses it, and throws when the text or the name is read, compared or written. The package treats such a text as any other value that is not valid, and nothing throws ([#143](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/143)).
+
+* **The same rule in every package.** The core and `Maple.Result.Extensions.Resilience.Abstractions` do not read such a text either, so a value means the same whichever of them reads it.
+* **It is not repaired.** Newtonsoft.Json reads `U+FFFD` in its place, but then an error has a text that the service did not send. `HttpErrorContext.Content` keeps the body as sent.
+* **What is valid is kept.** Only the text, the member or the parameter with the lone surrogate is left out: a damaged detail does not cost the title, the type and the error details of the response.
+* **An object or an array that is kept for the application is left out as a whole.** It is read later, by an item, a type or the code of the application, and would throw there.
+* **It is checked, not caught.** A body can have any number of such texts, and an exception for each one would make it slow to read ([CWE-400](https://cwe.mitre.org/data/definitions/400.html)).
+* **The types of the caller are read by *System.Text.Json*,** which refuses such a text for a `string`: a `TError` is `null`, and the value of a success is `InvalidSuccessContent`, as for any other content that is not of the type.
+
 ### Problem details of a success are an error
 A response with a success status and `application/problem+json` is an error by default; `MapSuccessProblemDetailsAsError` set to `false` reads it as a success, as the status code says ([#56](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/56)). Light.PortableResults treats it as a failure by default; CoreEx, ManagedCode.Communication and Sondor.Http read problem details only with an error status. See [Problem details of a success](guides/mapping-responses.md#problem-details-of-a-success).
 

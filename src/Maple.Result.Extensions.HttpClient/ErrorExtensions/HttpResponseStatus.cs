@@ -71,15 +71,14 @@ public sealed record HttpResponseStatus(HttpStatusCode StatusCode, HttpStatusCod
         item = null;
 
         if (!JsonText.TryReadObject(value, out var element)
-            || !element.TryGetProperty(StatusCodeMember, out var statusCodeElement)
+            || JsonElementReader.GetMember(element, StatusCodeMember) is not { } statusCodeElement
             || !TryReadStatusCode(statusCodeElement, out var statusCode))
         {
             return false;
         }
 
         HttpStatusCode? problemStatusCode = null;
-        if (element.TryGetProperty(ProblemStatusCodeMember, out var problemElement)
-            && problemElement.ValueKind != JsonValueKind.Null)
+        if (JsonElementReader.GetMember(element, ProblemStatusCodeMember) is { ValueKind: not JsonValueKind.Null } problemElement)
         {
             if (!TryReadStatusCode(problemElement, out var problemCode))
                 return false;

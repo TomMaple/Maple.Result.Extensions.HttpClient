@@ -54,7 +54,7 @@ internal static class ErrorDetailsReader
 
     #region helper methods
 
-    private static void AddMessage(string pointer, JsonElement element, int? maxLength, List<ErrorDetail> errorDetails)
+    private static void AddMessage(string? pointer, JsonElement element, int? maxLength, List<ErrorDetail> errorDetails)
     {
         var message = GetMessage(element, maxLength);
         if (message is not null)
@@ -75,12 +75,9 @@ internal static class ErrorDetailsReader
 
     private static string? GetMessage(JsonElement element, int? maxLength)
     {
-        if (element.ValueKind != JsonValueKind.String)
-            return null;
-
-        var message = element
-            .GetString()!
-            .Truncate(maxLength);
+        var message = JsonElementReader
+            .GetText(element)
+            ?.Truncate(maxLength);
 
         return string.IsNullOrWhiteSpace(message)
             ? null
@@ -110,7 +107,10 @@ internal static class ErrorDetailsReader
         JsonElement? detailTemplatedElement = null;
         foreach (var property in item.EnumerateObject())
         {
-            switch (property.Name)
+            // A name that cannot be read is another one.
+            JsonElementReader.TryGetName(property, out var name);
+
+            switch (name)
             {
                 case ProblemDetailsMembers.ErrorPointer:
                     pointerElement = property.Value;
@@ -133,8 +133,8 @@ internal static class ErrorDetailsReader
         if (detail is null)
             return null;
 
-        var pointer = pointerElement is { ValueKind: JsonValueKind.String } pointerValue
-            ? pointerValue.GetString()
+        var pointer = pointerElement is { } pointerValue
+            ? JsonElementReader.GetText(pointerValue)
             : null;
 
         var detailTemplated = detailTemplatedElement is { } detailTemplatedValue
@@ -146,7 +146,7 @@ internal static class ErrorDetailsReader
 
     /// <summary>
     ///     Reads the object of ASP.NET Core: one error detail per message of a key, with the pointer of the key. A single message instead
-    ///     of an array is read too; a value that is not a message is dropped.
+    ///     of an array is read too; a value that is not a message is dropped. The messages of a key that cannot be read have no pointer.
     /// </summary>
     private static void ReadObject(JsonElement element, JsonNamingPolicy? errorKeyNamingPolicy, int? maxLength, List<ErrorDetail> errorDetails)
     {
@@ -156,7 +156,10 @@ internal static class ErrorDetailsReader
             if (messages.ValueKind is not (JsonValueKind.Array or JsonValueKind.String))
                 continue;
 
-            var pointer = ErrorKeyConverter.ConvertToPointer(property.Name, errorKeyNamingPolicy);
+            var pointer = JsonElementReader.TryGetName(property, out var key)
+                ? ErrorKeyConverter.ConvertToPointer(key, errorKeyNamingPolicy)
+                : null;
+
             if (messages.ValueKind == JsonValueKind.String)
             {
                 AddMessage(pointer, messages, maxLength, errorDetails);

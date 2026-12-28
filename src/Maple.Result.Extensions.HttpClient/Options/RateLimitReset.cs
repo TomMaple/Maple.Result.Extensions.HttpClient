@@ -45,7 +45,7 @@ public sealed class RateLimitReset
     /// </summary>
     /// <value>
     ///     The name: the reset counts only when this header has one value that is <c>0</c>. <see langword="null" />: the reset counts on
-    ///     every response whose status code is one of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />.
+    ///     every response whose status code is one of <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" />.
     /// </value>
     public string? RemainingHeaderName { get; }
 }

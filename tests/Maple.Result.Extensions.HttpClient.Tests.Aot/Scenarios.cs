@@ -280,7 +280,7 @@ internal static class Scenarios
         response.Headers.TryAddWithoutValidation("x-ratelimit-reset", resetAt.ToString(CultureInfo.InvariantCulture));
         var options = new MapleResultHttpClientOptions
         {
-            RetryAfterStatusCodes = { HttpStatusCode.Forbidden },
+            RateLimitResetStatusCodes = { HttpStatusCode.Forbidden },
             RateLimitResets = { { "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" } }
         };
 

@@ -84,7 +84,7 @@ internal readonly struct RetryHint
     /// </param>
     /// <returns>
     ///     The hint, or <see langword="null" /> if the status code is not one of
-    ///     <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (408, 413, 429, 500, 502, 503 and 504 by default), or no
+    ///     <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" /> (408, 413, 429, 500, 502, 503 and 504 by default), or no
     ///     header gives one.
     /// </returns>
     /// <remarks>
@@ -101,7 +101,7 @@ internal readonly struct RetryHint
     /// </remarks>
     internal static RetryHint? Read(HttpResponseMessage response, MapleResultHttpClientOptions options, HttpStatusCode statusCode)
     {
-        if (!options.RetryAfterStatusCodes.Contains(statusCode))
+        if (!options.RateLimitResetStatusCodes.Contains(statusCode))
             return null;
 
         var headers = response.Headers;

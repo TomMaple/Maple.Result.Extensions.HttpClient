@@ -22,7 +22,7 @@ namespace Maple.Results.Extensions.HttpClient.Options;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         It is the <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> of the options. It starts with 408, 413, 429, 500,
+///         It is the <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" /> of the options. It starts with 408, 413, 429, 500,
 ///         502, 503 and 504: 413 (<i>RFC 9110</i>, section 15.5.14), 429 (<i>RFC 6585</i>, section 4) and 503 (<i>RFC 9110</i>, section 15.6.4),
 ///         where <c>Retry-After</c> times a retry; 408, 502 and 504, whose errors are retryable by their category anyway (the hint adds
 ///         only when); and 500, which is not retryable by its category (<see cref="ErrorCategory.Critical" />), so that a server that sends
@@ -40,7 +40,7 @@ namespace Maple.Results.Extensions.HttpClient.Options;
 ///         <see cref="InvalidOperationException" />.
 ///     </para>
 /// </remarks>
-public sealed class RetryAfterStatusCodeCollection : IReadOnlyCollection<HttpStatusCode>
+public sealed class RateLimitResetStatusCodeCollection : IReadOnlyCollection<HttpStatusCode>
 {
     #region consts
 
@@ -68,7 +68,7 @@ public sealed class RetryAfterStatusCodeCollection : IReadOnlyCollection<HttpSta
 
     #region constructors
 
-    internal RetryAfterStatusCodeCollection()
+    internal RateLimitResetStatusCodeCollection()
     {
     }
 
@@ -135,7 +135,7 @@ public sealed class RetryAfterStatusCodeCollection : IReadOnlyCollection<HttpSta
     ///     Adds the status codes of the <paramref name="source" /> collection, which were checked when they were added, to the new
     ///     collection of a copy of the options (see <see cref="MapleResultHttpClientOptions.Copy" />).
     /// </summary>
-    internal void CopyFrom(RetryAfterStatusCodeCollection source)
+    internal void CopyFrom(RateLimitResetStatusCodeCollection source)
     {
         _statusCodes.UnionWith(source._statusCodes);
     }

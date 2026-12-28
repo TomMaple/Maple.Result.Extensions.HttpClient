@@ -132,7 +132,7 @@ public static class HttpResponseMessageExtensions
         ///             <description>
         ///                 <c>retryAfter</c> and <c>retryable</c>: the items <c>RetryAfter</c> and <c>Retryable</c> of
         ///                 <i>Maple.Result.Extensions.Resilience.Abstractions</i>, on the status codes of
-        ///                 <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />; on any other they are dropped.
+        ///                 <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" />; on any other they are dropped.
         ///             </description>
         ///         </item>
         ///         <item>
@@ -156,7 +156,7 @@ public static class HttpResponseMessageExtensions
         ///     <para>
         ///         Every error has the status code of the response in its <see cref="HttpResponseStatus" /> item (read with
         ///         <see cref="ErrorHttpExtensions.TryGetHttpStatusCode" />). On the status codes of
-        ///         <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (408, 413, 429, 500, 502, 503 and 504 by default), the
+        ///         <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" /> (408, 413, 429, 500, 502, 503 and 504 by default), the
         ///         first of the headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> (a delay in milliseconds) and <c>Retry-After</c>
         ///         that can be parsed becomes the retry hint of the error, its <c>RetryAfter</c> item: a delay (e.g., <c>120</c>) is
         ///         stored with when the wait ends, counted from when the response was received (see
@@ -263,7 +263,7 @@ public static class HttpResponseMessageExtensions
         ///     <para>
         ///         After the function, the status code of the response is stored as an
         ///         <see cref="HttpResponseStatus" /> item, and the retry hint of the headers (e.g., <c>Retry-After</c>) on the
-        ///         status codes of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (as for the overload without a function); they replace
+        ///         status codes of <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" /> (as for the overload without a function); they replace
         ///         the items of the same types that the function stored. Then <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs.
         ///     </para>
         ///     <para>
@@ -360,7 +360,7 @@ public static class HttpResponseMessageExtensions
         ///     <para>
         ///         The result has a copy of the returned error with the status code of the response, as an
         ///         <see cref="HttpResponseStatus" /> item, and the retry hint of the headers (e.g., <c>Retry-After</c>) on the
-        ///         status codes of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (as for the overload without a function), which
+        ///         status codes of <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" /> (as for the overload without a function), which
         ///         replace the items of the same types, changed by <see cref="MapleResultHttpClientOptions.ConfigureError" />. The category is the
         ///         one of the returned error.
         ///     </para>

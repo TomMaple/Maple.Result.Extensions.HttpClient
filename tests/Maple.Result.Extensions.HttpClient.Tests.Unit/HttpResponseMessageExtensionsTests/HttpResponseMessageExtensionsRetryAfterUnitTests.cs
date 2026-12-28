@@ -252,7 +252,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     {
         // Arrange
         using var response = CreateResponseWithHeaders(HttpStatusCode.Conflict, (RetryAfterMsHeader, "120000"));
-        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RetryAfterStatusCodes = { HttpStatusCode.Conflict } };
+        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RateLimitResetStatusCodes = { HttpStatusCode.Conflict } };
 
         // Act
         var error = await ReadErrorAsync(response, options);
@@ -940,7 +940,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     {
         // Arrange
         using var response = CreateResponse(HttpStatusCode.Conflict, DelayHeader);
-        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RetryAfterStatusCodes = { HttpStatusCode.Conflict } };
+        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RateLimitResetStatusCodes = { HttpStatusCode.Conflict } };
 
         // Act
         var error = await ReadErrorAsync(response, options);
@@ -983,7 +983,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
             : """{ "retryable": false }""";
 
         using var response = CreateResponse(statusCode, null, body);
-        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RetryAfterStatusCodes = { HttpStatusCode.Conflict } };
+        var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt), RateLimitResetStatusCodes = { HttpStatusCode.Conflict } };
 
         // Act
         var error = await ReadErrorAsync(response, options);

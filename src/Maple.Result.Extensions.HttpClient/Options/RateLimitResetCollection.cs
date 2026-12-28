@@ -26,7 +26,7 @@ namespace Maple.Results.Extensions.HttpClient.Options;
 ///         by guessing.
 ///     </para>
 ///     <para>
-///         A reset is read on the status codes of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />, only when no
+///         A reset is read on the status codes of <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" />, only when no
 ///         other header gave a hint (<c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c>, <c>Retry-After</c>). It counts when its
 ///         remaining header has one value that is <c>0</c>, or when the entry names none; on any other response the reset says when
 ///         the window of the limit ends, not how long to wait. The first entry that counts and whose value can be read is the hint, in
@@ -79,7 +79,7 @@ public sealed class RateLimitResetCollection : IReadOnlyCollection<RateLimitRese
     /// <param name="remainingHeaderName">
     ///     The name of the header with what is left of the limit, e.g., <c>x-ratelimit-remaining</c>: the reset counts only when it is
     ///     <c>0</c>. <see langword="null" /> (the default): the reset counts on every response of
-    ///     <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />. Several entries can name the same remaining header.
+    ///     <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" />. Several entries can name the same remaining header.
     /// </param>
     /// <remarks>
     ///     A mistake in the configuration is reported here, when the application starts, and not when a response is mapped.

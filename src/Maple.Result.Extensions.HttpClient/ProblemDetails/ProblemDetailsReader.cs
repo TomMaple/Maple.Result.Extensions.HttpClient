@@ -39,7 +39,7 @@ namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 ///     </para>
 ///     <para>
 ///         A member that is not a standard one is dropped, unless it is <c>traceId</c>, a retry hint on a status code of
-///         <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />, or accepted by one of these options. Every text that becomes a
+///         <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" />, or accepted by one of these options. Every text that becomes a
 ///         part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
 ///     </para>
 ///     <para>
@@ -267,7 +267,7 @@ internal static class ProblemDetailsReader
             if (ExtensionMemberNames.IsRetryHint(name))
             {
                 // A hint makes any error retryable, so it is read only where the headers of the hint are, whatever the options accept.
-                if (!options.RetryAfterStatusCodes.Contains(statusCode))
+                if (!options.RateLimitResetStatusCodes.Contains(statusCode))
                     continue;
 
                 if (TryReadRetryHint(name, member.Value, builder))

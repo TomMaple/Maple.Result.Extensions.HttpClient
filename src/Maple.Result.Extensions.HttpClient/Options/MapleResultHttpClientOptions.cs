@@ -247,7 +247,7 @@ public sealed class MapleResultHttpClientOptions
     ///     <para>
     ///         The <c>status</c> member of the body plays the part of the status code of an error response, when it is an error code (400
     ///         to 599): it gives the category (with <see cref="MapStatus" />), the title of an error without one, and decides whether the
-    ///         retry hint is read (<see cref="RetryAfterStatusCodes" />), from the headers (e.g., <c>Retry-After</c>) and from the body. Without such
+    ///         retry hint is read (<see cref="RateLimitResetStatusCodes" />), from the headers (e.g., <c>Retry-After</c>) and from the body. Without such
     ///         a status, or when the body cannot be read as a <i>JSON</i> object or is longer than the limit, the error has the category
     ///         <see cref="ErrorCategory.Failure" />, the title “The response reports a problem.” and no retry hint.
     ///     </para>
@@ -381,7 +381,7 @@ public sealed class MapleResultHttpClientOptions
     /// <value>The names, the functions over the name and the types that accept a member. Empty by default.</value>
     /// <remarks>
     ///     <para>
-    ///         Apart from <c>traceId</c> and the retry hint (on <see cref="RetryAfterStatusCodes" />), which are read by default, a member
+    ///         Apart from <c>traceId</c> and the retry hint (on <see cref="RateLimitResetStatusCodes" />), which are read by default, a member
     ///         that is not a standard one is dropped unless an entry accepts it; <see cref="BodyMetadataFilter" /> has the rules. A member that
     ///         the code reads as an extension item is added to <see cref="ExtensionsFromBody" />. A member
     ///         that needs more (e.g., another key, or a value that is parsed) is read in <see cref="ConfigureError" /> from
@@ -416,7 +416,7 @@ public sealed class MapleResultHttpClientOptions
     /// <value>The entries, in the order in which they are read. Empty by default.</value>
     /// <remarks>
     ///     <para>
-    ///         A reset is read on the status codes of <see cref="RetryAfterStatusCodes" />, only when <c>retry-after-ms</c>,
+    ///         A reset is read on the status codes of <see cref="RateLimitResetStatusCodes" />, only when <c>retry-after-ms</c>,
     ///         <c>x-ms-retry-after-ms</c> and <c>Retry-After</c> gave no hint, and only when its remaining header is <c>0</c>, so that
     ///         an error is retryable only when the limit is used up. The first entry that counts and can be read is the hint;
     ///         <see cref="RateLimitResetCollection" /> has the rules, and <see cref="RateLimitResetFormat" /> the formats.
@@ -424,6 +424,22 @@ public sealed class MapleResultHttpClientOptions
     ///     <para>The entries become read-only together with this instance.</para>
     /// </remarks>
     public RateLimitResetCollection RateLimitResets { get; } = new();
+
+    /// <summary>
+    ///     Gets the status codes of an error response whose retry hint is read: its headers <c>retry-after-ms</c>,
+    ///     <c>x-ms-retry-after-ms</c> and <c>Retry-After</c>, the resets of <see cref="RateLimitResets" />, and the members
+    ///     <c>retryAfter</c> and <c>retryable</c> of its body.
+    /// </summary>
+    /// <value>The status codes; 408, 413, 429, 500, 502, 503 and 504 by default.</value>
+    /// <remarks>
+    ///     <para>
+    ///         A hint makes any error retryable, so it is read by default only where waiting and repeating the request is what the status
+    ///         code means. Add a code for a server that sends a hint on it on purpose; <see cref="RateLimitResetStatusCodeCollection" /> has
+    ///         the rules.
+    ///     </para>
+    ///     <para>The collection becomes read-only together with this instance.</para>
+    /// </remarks>
+    public RateLimitResetStatusCodeCollection RateLimitResetStatusCodes { get; } = new();
 
     /// <summary>
     ///     Gets the key under which an instance is stored in the options of a request (<see cref="HttpRequestMessage.Options" />), for the
@@ -438,22 +454,6 @@ public sealed class MapleResultHttpClientOptions
     public static HttpRequestOptionsKey<MapleResultHttpClientOptions> RequestOptionsKey { get; } = new(RequestOptionsKeyName);
 
     /// <summary>
-    ///     Gets the status codes of an error response whose retry hint is read: its headers <c>retry-after-ms</c>,
-    ///     <c>x-ms-retry-after-ms</c> and <c>Retry-After</c>, the resets of <see cref="RateLimitResets" />, and the members
-    ///     <c>retryAfter</c> and <c>retryable</c> of its body.
-    /// </summary>
-    /// <value>The status codes; 408, 413, 429, 500, 502, 503 and 504 by default.</value>
-    /// <remarks>
-    ///     <para>
-    ///         A hint makes any error retryable, so it is read by default only where waiting and repeating the request is what the status
-    ///         code means. Add a code for a server that sends a hint on it on purpose; <see cref="RetryAfterStatusCodeCollection" /> has
-    ///         the rules.
-    ///     </para>
-    ///     <para>The collection becomes read-only together with this instance.</para>
-    /// </remarks>
-    public RetryAfterStatusCodeCollection RetryAfterStatusCodes { get; } = new();
-
-    /// <summary>
     ///     Gets or sets the clock that gives the time when a response was received, from which a delay of its retry hint (e.g., of its
     ///     <c>Retry-After</c> header) counts.
     /// </summary>
@@ -463,7 +463,7 @@ public sealed class MapleResultHttpClientOptions
     /// </value>
     /// <remarks>
     ///     <para>
-    ///         On the status codes of <see cref="RetryAfterStatusCodes" /> (408, 413, 429, 500, 502, 503 and 504 by default), the first of the
+    ///         On the status codes of <see cref="RateLimitResetStatusCodes" /> (408, 413, 429, 500, 502, 503 and 504 by default), the first of the
     ///         headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and <c>Retry-After</c> that can be parsed becomes the retry hint of
     ///         the error, a <c>RetryAfter</c> of <i>Maple.Result.Extensions.Resilience.Abstractions</i>. A delay (e.g.,
     ///         <c>Retry-After: 120</c> or <c>retry-after-ms: 1500</c>) counts from the moment the response was received (<i>RFC 9110</i>,
@@ -538,7 +538,7 @@ public sealed class MapleResultHttpClientOptions
     /// </summary>
     /// <remarks>
     ///     The <see cref="ExtensionsFromBody" />, the <see cref="JsonSerializerOptions" />, the <see cref="MetadataFromBody" />, the
-    ///     <see cref="MetadataFromHeaders" />, the <see cref="RateLimitResets" /> and the <see cref="RetryAfterStatusCodes" /> become
+    ///     <see cref="MetadataFromHeaders" />, the <see cref="RateLimitResets" /> and the <see cref="RateLimitResetStatusCodes" /> become
     ///     read-only too. A method of <see cref="HttpResponseMessageExtensions" /> calls this for the options that it uses.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
@@ -555,7 +555,7 @@ public sealed class MapleResultHttpClientOptions
         MetadataFromBody.MakeReadOnly();
         MetadataFromHeaders.MakeReadOnly();
         RateLimitResets.MakeReadOnly();
-        RetryAfterStatusCodes.MakeReadOnly();
+        RateLimitResetStatusCodes.MakeReadOnly();
         _isReadOnly = true;
     }
 
@@ -585,7 +585,7 @@ public sealed class MapleResultHttpClientOptions
         copy.MetadataFromBody.CopyFrom(MetadataFromBody);
         copy.MetadataFromHeaders.CopyFrom(MetadataFromHeaders);
         copy.RateLimitResets.CopyFrom(RateLimitResets);
-        copy.RetryAfterStatusCodes.CopyFrom(RetryAfterStatusCodes);
+        copy.RateLimitResetStatusCodes.CopyFrom(RateLimitResetStatusCodes);
 
         return copy;
     }

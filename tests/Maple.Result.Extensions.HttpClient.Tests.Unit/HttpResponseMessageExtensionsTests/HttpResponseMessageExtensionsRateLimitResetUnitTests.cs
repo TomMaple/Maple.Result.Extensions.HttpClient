@@ -417,7 +417,7 @@ public class HttpResponseMessageExtensionsRateLimitResetUnitTests
         AssertNoHint(error);
     }
 
-    // Without a remaining header, the reset counts on every status code of RetryAfterStatusCodes.
+    // Without a remaining header, the reset counts on every status code of RateLimitResetStatusCodes.
     [Fact]
     public async Task ToResultAsync_NoRemainingHeaderNamed_StoresTheReset()
     {
@@ -881,7 +881,7 @@ public class HttpResponseMessageExtensionsRateLimitResetUnitTests
         return new MapleResultHttpClientOptions
         {
             TimeProvider = new FakeTimeProvider(ReceivedAt),
-            RetryAfterStatusCodes = { HttpStatusCode.Forbidden },
+            RateLimitResetStatusCodes = { HttpStatusCode.Forbidden },
             RateLimitResets = { { "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" } }
         };
     }

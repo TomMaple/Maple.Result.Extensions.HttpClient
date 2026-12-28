@@ -18,7 +18,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 /// The status codes on which the retry hint of an error response is read (#55): 408, 413, 429, 500, 502, 503 and 504 by default, and the
 /// codes that the options add.
 /// </summary>
-public class RetryAfterStatusCodeCollectionUnitTests
+public class RateLimitResetStatusCodeCollectionUnitTests
 {
     #region consts
 
@@ -41,7 +41,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     public void Ctor_NoArguments_HasTheDefaultStatusCodes()
     {
         // Act
-        var sut = new RetryAfterStatusCodeCollection();
+        var sut = new RateLimitResetStatusCodeCollection();
 
         // Assert
         sut.ShouldBe(DefaultStatusCodes);
@@ -61,7 +61,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     public void Add_StatusCodeOf400OrGreater_AddsIt(HttpStatusCode statusCode)
     {
         // Arrange
-        var sut = new RetryAfterStatusCodeCollection();
+        var sut = new RateLimitResetStatusCodeCollection();
 
         // Act
         sut.Add(statusCode);
@@ -75,7 +75,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     public void Add_StatusCodes_AreEnumeratedInAscendingOrder()
     {
         // Arrange
-        var sut = new RetryAfterStatusCodeCollection();
+        var sut = new RateLimitResetStatusCodeCollection();
 
         // Act
         sut.Add(HttpStatusCode.NotImplemented);
@@ -100,7 +100,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     public void Add_StatusCodeThatIsThereAlready_KeepsItOnce()
     {
         // Arrange
-        var sut = new RetryAfterStatusCodeCollection();
+        var sut = new RateLimitResetStatusCodeCollection();
 
         // Act
         sut.Add(HttpStatusCode.ServiceUnavailable);
@@ -121,7 +121,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     public void Add_StatusCodeBelow400_ThrowsArgumentOutOfRangeException(HttpStatusCode statusCode)
     {
         // Arrange
-        var sut = new RetryAfterStatusCodeCollection();
+        var sut = new RateLimitResetStatusCodeCollection();
 
         // Act
         var exception = Record.Exception(() => sut.Add(statusCode));
@@ -135,7 +135,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     public void Add_ReadOnlyCollection_ThrowsInvalidOperationException()
     {
         // Arrange
-        var sut = new RetryAfterStatusCodeCollection();
+        var sut = new RateLimitResetStatusCodeCollection();
         sut.MakeReadOnly();
 
         // Act
@@ -160,7 +160,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     public void Contains_DefaultStatusCode_ReturnsTrue(HttpStatusCode statusCode)
     {
         // Arrange
-        var sut = new RetryAfterStatusCodeCollection();
+        var sut = new RateLimitResetStatusCodeCollection();
 
         // Act
         var result = sut.Contains(statusCode);
@@ -178,7 +178,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     public void Contains_OtherStatusCode_ReturnsFalse(HttpStatusCode statusCode)
     {
         // Arrange
-        var sut = new RetryAfterStatusCodeCollection();
+        var sut = new RateLimitResetStatusCodeCollection();
 
         // Act
         var result = sut.Contains(statusCode);
@@ -195,7 +195,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     public void GetEnumerator_NonGeneric_ReturnsTheStatusCodes()
     {
         // Arrange
-        var sut = new RetryAfterStatusCodeCollection();
+        var sut = new RateLimitResetStatusCodeCollection();
         var statusCodes = new List<HttpStatusCode>();
 
         // Act
@@ -214,7 +214,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     public void MakeReadOnly_CalledTwice_KeepsTheStatusCodes()
     {
         // Arrange
-        var sut = new RetryAfterStatusCodeCollection();
+        var sut = new RateLimitResetStatusCodeCollection();
         sut.Add(HttpStatusCode.Conflict);
 
         // Act

@@ -618,11 +618,11 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
     // The status codes are those of the options: 409 is not one by default.
     [Fact]
-    public async Task ToResultAsync_StatusInTheBodyAddedToRetryAfterStatusCodes_ReadsTheRetryAfterHeader()
+    public async Task ToResultAsync_StatusInTheBodyAddedToRateLimitResetStatusCodes_ReadsTheRetryAfterHeader()
     {
         // Arrange
         var options = CreateOptionsWithTime();
-        options.RetryAfterStatusCodes.Add(HttpStatusCode.Conflict);
+        options.RateLimitResetStatusCodes.Add(HttpStatusCode.Conflict);
         using var response = CreateResponseWithRetryAfter(Problem);
 
         // Act

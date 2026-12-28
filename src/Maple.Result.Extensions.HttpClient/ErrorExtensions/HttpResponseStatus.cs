@@ -10,6 +10,7 @@
 
 using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Extensions.HttpClient.Options;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Text.Json;
@@ -60,17 +61,20 @@ public sealed record HttpResponseStatus(HttpStatusCode StatusCode, HttpStatusCod
     /// </summary>
     public HttpStatusCode StatusCode { get; } = StatusCode;
 
+    #region serialization
+
     /// <summary>
     ///     Reads an item from the text that <see cref="Write" /> returned.
     /// </summary>
     /// <param name="value">The written text: a JSON object. A member with another name is ignored.</param>
     /// <param name="item">The item, or <see langword="null" /> if the <paramref name="value" /> cannot be read.</param>
     /// <returns><see langword="true" /> if the item was read; otherwise, <see langword="false" />. This method never throws.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static bool TryRead(string? value, [NotNullWhen(true)] out HttpResponseStatus? item)
     {
         item = null;
 
-        if (!JsonText.TryReadObject(value, out var element)
+        if (!ErrorExtensionSerializer.TryReadObject(value, out var element)
             || JsonElementReader.GetMember(element, StatusCodeMember) is not { } statusCodeElement
             || !TryReadStatusCode(statusCodeElement, out var statusCode))
         {
@@ -95,17 +99,16 @@ public sealed record HttpResponseStatus(HttpStatusCode StatusCode, HttpStatusCod
     ///     Writes the item as a text, e.g., <c>{"statusCode":404}</c>.
     /// </summary>
     /// <returns>The text, which <see cref="TryRead" /> reads back.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public string Write()
     {
-        return JsonText.WriteObject(this, static (writer, item) =>
+        return ErrorExtensionSerializer.WriteObject(this, static (writer, item) =>
         {
             writer.WriteNumber(StatusCodeMember, (int)item.StatusCode);
             if (item.ProblemStatusCode is { } problemStatusCode)
                 writer.WriteNumber(ProblemStatusCodeMember, (int)problemStatusCode);
         });
     }
-
-    #region helper methods
 
     private static bool TryReadStatusCode(JsonElement element, out HttpStatusCode statusCode)
     {

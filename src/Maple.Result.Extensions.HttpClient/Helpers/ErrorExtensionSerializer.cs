@@ -20,7 +20,7 @@ namespace Maple.Results.Extensions.HttpClient.Helpers;
 /// <summary>
 ///     Writes and reads the <i>JSON</i> texts of the extension items of the package, without reflection.
 /// </summary>
-internal static class JsonText
+internal static class ErrorExtensionSerializer
 {
     #region consts
 

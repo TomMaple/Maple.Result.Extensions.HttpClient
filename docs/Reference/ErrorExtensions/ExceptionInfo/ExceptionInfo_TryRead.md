@@ -2,11 +2,12 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient.ErrorExtensions](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorExtensions/ExceptionInfo.cs#L65" target="_blank">ExceptionInfo.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorExtensions/ExceptionInfo.cs#L69" target="_blank">ExceptionInfo.cs</a>
 
 Reads an item from the text that [Write()](ExceptionInfo_Write.md) returned.
 
 ```csharp
+[EditorBrowsable(EditorBrowsableState.Never)]
 public static bool TryRead(string? value, out ExceptionInfo? item);
 ```
 

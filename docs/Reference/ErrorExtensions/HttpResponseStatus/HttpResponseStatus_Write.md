@@ -2,11 +2,12 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient.ErrorExtensions](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorExtensions/HttpResponseStatus.cs#L98" target="_blank">HttpResponseStatus.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorExtensions/HttpResponseStatus.cs#L103" target="_blank">HttpResponseStatus.cs</a>
 
 Writes the item as a text: a JSON object, e.g., `{"statusCode":404}`.
 
 ```csharp
+[EditorBrowsable(EditorBrowsableState.Never)]
 public string Write();
 ```
 

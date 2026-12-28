@@ -213,6 +213,42 @@ public sealed class HttpResponseMessageExtensionsBodyExtensionsUnitTests
         error.GetMetadata().Keys.ShouldBe(["orderId"]);
     }
 
+    // Both can read the value, so only their order decides.
+    [Fact]
+    public async Task ToResultAsync_ItemAndMetadataTypeForOneMember_BecomesTheItemOnly()
+    {
+        // Arrange
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add<Dictionary<string, int>>("quota");
+        options.ExtensionsFromBody.Add<Quota>();
+
+        // Act
+        var error = await ReadErrorAsync(QuotaBody, options);
+
+        // Assert
+        error.Extensions.ShouldContain(new Quota(100, 0));
+        error.Extensions.RawMembers.ShouldBeEmpty();
+        error.GetMetadata().ShouldBeEmpty();
+    }
+
+    // The type of the metadata is no second choice: what a member becomes would then depend on what the other service sent.
+    [Fact]
+    public async Task ToResultAsync_ItemThatCannotBeReadAndMetadataTypeForOneMember_StaysARawMember()
+    {
+        // Arrange
+        var options = new MapleResultHttpClientOptions();
+        options.ExtensionsFromBody.Add<BillingPlan>("address", _ => null);
+        options.MetadataFromBody.Add<Address>("address");
+
+        // Act
+        var error = await ReadErrorAsync("""{"address":{"city":"Kraków"}}""", options);
+
+        // Assert
+        error.Has<BillingPlan>().ShouldBeFalse();
+        error.Extensions.RawMembers.Keys.ShouldBe(["address"]);
+        error.TryGetMetadata<Address>("address", out _).ShouldBeFalse();
+    }
+
     // The last of the members with a name counts, as for the standard members.
     [Fact]
     public async Task ToResultAsync_RepeatedMember_ReadsTheLastOne()

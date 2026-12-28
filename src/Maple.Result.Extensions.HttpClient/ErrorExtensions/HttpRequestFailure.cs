@@ -9,6 +9,7 @@
  */
 
 using System;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Net.Http;
 
@@ -38,12 +39,15 @@ public sealed record HttpRequestFailure(HttpRequestError RequestError) : IErrorE
     /// </summary>
     public HttpRequestError RequestError { get; } = RequestError;
 
+    #region serialization
+
     /// <summary>
     ///     Reads an item from the text that <see cref="Write" /> returned.
     /// </summary>
     /// <param name="value">The written text: the name of the kind of failure, with its case.</param>
     /// <param name="item">The item, or <see langword="null" /> if the <paramref name="value" /> is any other text.</param>
     /// <returns><see langword="true" /> if the item was read; otherwise, <see langword="false" />. This method never throws.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static bool TryRead(string? value, [NotNullWhen(true)] out HttpRequestFailure? item)
     {
         // The parser also accepts other texts (e.g., a number for a member that has a name, or white space), which Write never returns.
@@ -61,8 +65,11 @@ public sealed record HttpRequestFailure(HttpRequestError RequestError) : IErrorE
     ///     Writes the item as a text: the name of its <see cref="RequestError" />, e.g., <c>NameResolutionError</c>.
     /// </summary>
     /// <returns>The text, which <see cref="TryRead" /> reads back.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public string Write()
     {
         return RequestError.ToString();
     }
+
+    #endregion
 }

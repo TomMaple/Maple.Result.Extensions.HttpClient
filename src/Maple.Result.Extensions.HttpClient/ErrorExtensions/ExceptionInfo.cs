@@ -11,6 +11,7 @@
 using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Extensions.HttpClient.Options;
 using System;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
@@ -56,12 +57,15 @@ public sealed record ExceptionInfo(string TypeName, string? Message) : IErrorExt
     public string TypeName { get; } = TypeName
         ?? throw new ArgumentNullException(nameof(TypeName));
 
+    #region serialization
+
     /// <summary>
     ///     Reads an item from the text that <see cref="Write" /> returned.
     /// </summary>
     /// <param name="value">The written text: a JSON object. A member with another name is ignored.</param>
     /// <param name="item">The item, or <see langword="null" /> if the <paramref name="value" /> cannot be read.</param>
     /// <returns><see langword="true" /> if the item was read; otherwise, <see langword="false" />. This method never throws.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static bool TryRead(string? value, [NotNullWhen(true)] out ExceptionInfo? item)
     {
         item = null;
@@ -83,6 +87,7 @@ public sealed record ExceptionInfo(string TypeName, string? Message) : IErrorExt
     ///     Writes the item as a text, e.g., <c>{"typeName":"System.Text.Json.JsonException"}</c>.
     /// </summary>
     /// <returns>The text, which <see cref="TryRead" /> reads back.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public string Write()
     {
         return ErrorExtensionSerializer.WriteObject(this, static (writer, item) =>
@@ -92,8 +97,6 @@ public sealed record ExceptionInfo(string TypeName, string? Message) : IErrorExt
                 writer.WriteString(MessageMember, item.Message);
         });
     }
-
-    #region helper methods
 
     /// <summary>
     ///     Reads a text; a member that is missing or <c>null</c> is <see langword="null" />.

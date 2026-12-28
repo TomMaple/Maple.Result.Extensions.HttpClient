@@ -14,7 +14,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
-namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
+namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 
 public class MapleResultHttpClientOptionsUnitTests
 {

@@ -8,7 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
+namespace Maple.Results.Extensions.HttpClient.Tests.Unit.ErrorExtensions;
 
 /// <summary>
 /// The item with the exception of an error that the package creates itself (#138). It is internal: no response carries it.

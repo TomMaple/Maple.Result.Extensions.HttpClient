@@ -10,7 +10,7 @@
 
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 
-namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
+namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 
 /// <summary>
 /// The members of a problem details body that are read as extension items (#138): a mistake in the configuration is found when an item is

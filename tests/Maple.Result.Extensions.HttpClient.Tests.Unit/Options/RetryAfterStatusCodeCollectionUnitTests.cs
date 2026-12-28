@@ -11,7 +11,7 @@
 using System.Collections;
 using System.Net;
 
-namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
+namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 
 /// <summary>
 /// The status codes on which the retry hint of an error response is read (#55): 408, 413, 429, 500, 502, 503 and 504 by default, and the

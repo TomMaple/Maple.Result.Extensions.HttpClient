@@ -10,7 +10,7 @@
 
 using System.Collections;
 
-namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
+namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 
 /// <summary>
 /// The entries that name the headers of a response to store in the metadata of an error (#58): a mistake in the configuration is

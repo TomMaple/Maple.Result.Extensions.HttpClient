@@ -10,7 +10,7 @@
 
 using System.Net;
 
-namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
+namespace Maple.Results.Extensions.HttpClient.Tests.Unit.ErrorExtensions;
 
 public sealed class ErrorHttpExtensionsUnitTests
 {

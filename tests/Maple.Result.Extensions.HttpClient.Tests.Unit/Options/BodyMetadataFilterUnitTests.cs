@@ -10,7 +10,7 @@
 
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
+namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 
 /// <summary>
 /// The names and the functions that accept the members of a problem details body for its error (#55, #138): a mistake in the

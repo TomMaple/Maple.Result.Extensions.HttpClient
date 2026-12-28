@@ -10,7 +10,7 @@
 
 using System.Net;
 
-namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
+namespace Maple.Results.Extensions.HttpClient.Tests.Unit.ErrorExtensions;
 
 /// <summary>
 /// The item with the status code of the response of an error (#138). It is internal: no response carries it.

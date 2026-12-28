@@ -10,7 +10,7 @@
 
 using System.Collections;
 
-namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
+namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 
 /// <summary>
 /// The reset headers of the rate limits of an API, which the options of a client name with their format (#120): a mistake in the

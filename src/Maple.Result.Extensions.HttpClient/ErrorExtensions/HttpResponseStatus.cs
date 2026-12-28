@@ -9,11 +9,12 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Helpers;
+using Maple.Results.Extensions.HttpClient.Options;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient;
+namespace Maple.Results.Extensions.HttpClient.ErrorExtensions;
 
 /// <summary>
 ///     The status code of the HTTP response that an error was mapped from.

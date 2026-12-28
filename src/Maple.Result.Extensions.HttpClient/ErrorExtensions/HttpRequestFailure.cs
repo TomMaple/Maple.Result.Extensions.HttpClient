@@ -12,7 +12,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Net.Http;
 
-namespace Maple.Results.Extensions.HttpClient;
+namespace Maple.Results.Extensions.HttpClient.ErrorExtensions;
 
 /// <summary>
 ///     The kind of failure that .NET reports for a request without a response, or for content that could not be read.

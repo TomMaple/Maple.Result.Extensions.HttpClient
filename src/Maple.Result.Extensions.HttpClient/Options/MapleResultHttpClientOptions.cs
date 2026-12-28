@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.ErrorExtensions;
 using Maple.Results.Extensions.HttpClient.Handlers;
 using System;
 using System.Diagnostics.CodeAnalysis;
@@ -15,7 +16,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient;
+namespace Maple.Results.Extensions.HttpClient.Options;
 
 /// <summary>
 ///     The settings of the mapping of an <see cref="HttpResponseMessage" /> to a result.
@@ -53,7 +54,7 @@ public sealed class MapleResultHttpClientOptions
         + "A trimmed or Native AOT application disables it by default: the options need a source-generated resolver then, and a type without "
         + "metadata is reported with a NotSupportedException that names it.";
 
-    private const string RequestOptionsKeyName = "Maple.Results.Extensions.HttpClient.MapleResultHttpClientOptions";
+    private const string RequestOptionsKeyName = "Maple.Results.Extensions.HttpClient.Options.MapleResultHttpClientOptions";
 
     #endregion
 

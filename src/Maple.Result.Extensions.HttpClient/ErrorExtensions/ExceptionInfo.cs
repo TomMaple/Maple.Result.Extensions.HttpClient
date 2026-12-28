@@ -9,11 +9,12 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Helpers;
+using Maple.Results.Extensions.HttpClient.Options;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient;
+namespace Maple.Results.Extensions.HttpClient.ErrorExtensions;
 
 /// <summary>
 ///     The exception that an error of this package was created from.

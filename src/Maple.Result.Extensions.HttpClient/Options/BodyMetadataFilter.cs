@@ -14,7 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient;
+namespace Maple.Results.Extensions.HttpClient.Options;
 
 /// <summary>
 ///     The members of a problem details body that are kept as the metadata of its error: names, functions over the name, and types.

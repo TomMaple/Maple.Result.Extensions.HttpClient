@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Options;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using System.Net;
 using System.Reflection;
@@ -1124,7 +1125,7 @@ public class MapleResultHttpClientOptionsUnitTests
         var result = MapleResultHttpClientOptions.RequestOptionsKey.Key;
 
         // Assert
-        result.ShouldBe("Maple.Results.Extensions.HttpClient.MapleResultHttpClientOptions");
+        result.ShouldBe("Maple.Results.Extensions.HttpClient.Options.MapleResultHttpClientOptions");
     }
 
     #endregion

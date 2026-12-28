@@ -9,6 +9,7 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Helpers;
+using Maple.Results.Extensions.HttpClient.Options;
 using Maple.Results.Extensions.Resilience.Abstractions;
 using Maple.Results.Http;
 using System;

@@ -13,7 +13,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Net;
 
-namespace Maple.Results.Extensions.HttpClient;
+namespace Maple.Results.Extensions.HttpClient.Options;
 
 /// <summary>
 ///     The status codes of an error response whose retry hint is read: its headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and

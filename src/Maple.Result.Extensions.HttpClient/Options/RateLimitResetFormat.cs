@@ -8,7 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-namespace Maple.Results.Extensions.HttpClient;
+namespace Maple.Results.Extensions.HttpClient.Options;
 
 /// <summary>
 ///     The format of the value of a reset header of a rate limit (<see cref="RateLimitResetCollection" />): the same header name means

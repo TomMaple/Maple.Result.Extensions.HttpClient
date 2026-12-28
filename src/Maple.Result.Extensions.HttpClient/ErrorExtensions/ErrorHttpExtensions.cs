@@ -11,7 +11,7 @@
 using System;
 using System.Net;
 
-namespace Maple.Results.Extensions.HttpClient;
+namespace Maple.Results.Extensions.HttpClient.ErrorExtensions;
 
 /// <summary>
 ///     Extension methods of <see cref="Error" /> that read what this package stores about the HTTP response of an error.

@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Options;
 using System.Net.Http;
 
 namespace Maple.Results.Extensions.HttpClient.Headers;

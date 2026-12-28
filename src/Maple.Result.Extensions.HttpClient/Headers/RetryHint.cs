@@ -9,6 +9,7 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Handlers;
+using Maple.Results.Extensions.HttpClient.Options;
 using System;
 using System.Globalization;
 using System.Net;

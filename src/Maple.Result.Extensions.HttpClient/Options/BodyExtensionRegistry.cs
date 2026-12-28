@@ -15,7 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 
-namespace Maple.Results.Extensions.HttpClient;
+namespace Maple.Results.Extensions.HttpClient.Options;
 
 /// <summary>
 ///     Reads a member of a problem details body into the builder of an error.

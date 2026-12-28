@@ -8,6 +8,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.ErrorExtensions;
 using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.ErrorExtensions;
@@ -68,7 +69,7 @@ public sealed class ErrorHttpExtensionsUnitTests
         // Arrange
         var error = ErrorBuilder
             .Failure(ErrorUri.None, "Title")
-            .SetUnresolved("Maple.Results.Extensions.HttpClient.HttpResponseStatus", """{"statusCode":404}""")
+            .SetUnresolved("Maple.Results.Extensions.HttpClient.ErrorExtensions.HttpResponseStatus", """{"statusCode":404}""")
             .Build();
 
         // Act

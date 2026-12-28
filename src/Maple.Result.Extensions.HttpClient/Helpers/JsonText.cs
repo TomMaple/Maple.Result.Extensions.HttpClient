@@ -48,21 +48,28 @@ internal static class JsonText
     /// <summary>
     ///     Reads a text that is an object; the element does not depend on a document that has to be disposed.
     /// </summary>
-    /// <returns><see langword="false" /> if the text is <see langword="null" />, not <i>JSON</i> or not an object.</returns>
+    /// <returns>
+    ///     <see langword="false" /> if the text is <see langword="null" />, not <i>JSON</i> or not an object, or if it has a text or a name that
+    ///     is not valid Unicode, which the items of the core do not read either.
+    /// </returns>
     internal static bool TryReadObject([NotNullWhen(true)] string? text, out JsonElement element)
     {
         element = default;
 
-        if (text is null)
+        if (text is null
+            || JsonEscapes.HasLoneSurrogate(text))
+        {
             return false;
+        }
 
         try
         {
             using var document = JsonDocument.Parse(text);
             element = document.RootElement.Clone();
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or ArgumentException)
         {
+            // An ArgumentException: the string itself, not an escape in it, has a lone surrogate.
             return false;
         }
 

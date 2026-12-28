@@ -65,10 +65,23 @@ public sealed class ExceptionInfoUnitTests
     [InlineData("""{"message":"The connection was reset."}""")]
     [InlineData("""{"typeName":"System.IO.IOException","message":1}""")]
     [InlineData("""{"typeName":"\ud800"}""")]
+    [InlineData("""{"typeName":"T","type\ud800":1}""")]
     public void TryRead_TextThatIsNotAnException_ReturnsFalse(string? value)
     {
         // Act
         var result = ExceptionInfo.TryRead(value, out var item);
+
+        // Assert
+        result.ShouldBeFalse();
+        item.ShouldBeNull();
+    }
+
+    // A string of .NET can hold a lone surrogate itself, which is no JSON text.
+    [Fact]
+    public void TryRead_LoneSurrogateThatIsNotEscaped_ReturnsFalse()
+    {
+        // Act
+        var result = ExceptionInfo.TryRead("{\"typeName\":\"\ud800\"}", out var item);
 
         // Assert
         result.ShouldBeFalse();

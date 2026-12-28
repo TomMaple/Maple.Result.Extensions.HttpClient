@@ -98,7 +98,7 @@ public sealed record ExceptionInfo(string TypeName, string? Message) : IErrorExt
     /// <summary>
     ///     Reads a text; a member that is missing or <c>null</c> is <see langword="null" />.
     /// </summary>
-    /// <returns><see langword="false" /> if the member is not a text, or a text that is not valid Unicode.</returns>
+    /// <returns><see langword="false" /> if the member is not a text.</returns>
     private static bool TryReadText(JsonElement element, string memberName, out string? text)
     {
         text = null;
@@ -112,15 +112,7 @@ public sealed record ExceptionInfo(string TypeName, string? Message) : IErrorExt
         if (textElement.ValueKind != JsonValueKind.String)
             return false;
 
-        try
-        {
-            text = textElement.GetString();
-        }
-        catch (InvalidOperationException)
-        {
-            // An escaped lone surrogate, e.g., \ud800.
-            return false;
-        }
+        text = textElement.GetString();
 
         return true;
     }

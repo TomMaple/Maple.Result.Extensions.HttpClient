@@ -61,10 +61,23 @@ public sealed class HttpResponseStatusUnitTests
     [InlineData("""{"problemStatusCode":409}""")]
     [InlineData("""{"statusCode":200,"problemStatusCode":"409"}""")]
     [InlineData("""{"statusCode":200,"problemStatusCode":1000}""")]
+    [InlineData("""{"statusCode":404,"status\ud800":1}""")]
     public void TryRead_TextThatIsNotAStatus_ReturnsFalse(string? value)
     {
         // Act
         var result = HttpResponseStatus.TryRead(value, out var item);
+
+        // Assert
+        result.ShouldBeFalse();
+        item.ShouldBeNull();
+    }
+
+    // A string of .NET can hold a lone surrogate itself, which is no JSON text.
+    [Fact]
+    public void TryRead_LoneSurrogateThatIsNotEscaped_ReturnsFalse()
+    {
+        // Act
+        var result = HttpResponseStatus.TryRead("{\"statusCode\":404,\"x\":\"\ud800\"}", out var item);
 
         // Assert
         result.ShouldBeFalse();

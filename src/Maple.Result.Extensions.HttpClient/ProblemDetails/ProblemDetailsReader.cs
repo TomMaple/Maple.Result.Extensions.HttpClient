@@ -40,7 +40,8 @@ namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 ///     <para>
 ///         A member that is not a standard one is dropped, unless it is <c>traceId</c>, a retry hint on a status code of
 ///         <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />, or accepted by one of these options. Every text that becomes a
-///         part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
+///         part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />). The
+///         escape of a lone surrogate, in a text or a name, is read as <c>U+FFFD</c> (<see cref="JsonEscapes" />).
 ///     </para>
 /// </remarks>
 internal static class ProblemDetailsReader
@@ -106,10 +107,12 @@ internal static class ProblemDetailsReader
     /// </param>
     internal static void Read(string text, ErrorBuilder builder, Uri? requestUri, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
     {
+        var json = JsonEscapes.ReplaceLoneSurrogates(text);
+
         JsonDocument document;
         try
         {
-            document = JsonDocument.Parse(text);
+            document = JsonDocument.Parse(json);
         }
         catch (JsonException)
         {
@@ -137,10 +140,12 @@ internal static class ProblemDetailsReader
     /// <remarks>The body is parsed again by <see cref="Read" /> or as the error body of the caller; this happens only for such a response.</remarks>
     internal static HttpStatusCode? ReadStatus(string text)
     {
+        var json = JsonEscapes.ReplaceLoneSurrogates(text);
+
         JsonDocument document;
         try
         {
-            document = JsonDocument.Parse(text);
+            document = JsonDocument.Parse(json);
         }
         catch (JsonException)
         {

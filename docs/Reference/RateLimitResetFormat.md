@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/RateLimitResetFormat.cs" target="_blank">RateLimitResetFormat.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/RateLimitResetFormat.cs" target="_blank">RateLimitResetFormat.cs</a>
 
 The format of the value of a reset header of a rate limit ([RateLimitResetCollection](RateLimitResetCollection/RateLimitResetCollection.md)): the same header name means different things in different APIs, so the options of a client name it.
 

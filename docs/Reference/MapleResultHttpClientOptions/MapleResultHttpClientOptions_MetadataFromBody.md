@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/MapleResultHttpClientOptions.cs#L391" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/MapleResultHttpClientOptions.cs#L391" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Gets the members of a problem details body that are kept as the metadata of its error, e.g., `orderId`.
 

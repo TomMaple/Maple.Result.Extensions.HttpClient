@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/RateLimitReset.cs#L50" target="_blank">RateLimitReset.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/RateLimitReset.cs#L50" target="_blank">RateLimitReset.cs</a>
 
 Gets the name of the header with what is left of the limit, e.g., `x-ratelimit-remaining`, or `null`.
 

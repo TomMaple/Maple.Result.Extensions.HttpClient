@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/RetryAfterStatusCodeCollection.cs" target="_blank">RetryAfterStatusCodeCollection.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/RetryAfterStatusCodeCollection.cs" target="_blank">RetryAfterStatusCodeCollection.cs</a>
 
 The status codes of an error response whose retry hint is read: its headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, the resets of [RateLimitResets](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RateLimitResets.md), and the members `retryAfter` and `retryable` of its body.
 

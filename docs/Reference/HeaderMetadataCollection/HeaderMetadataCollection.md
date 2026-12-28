@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HeaderMetadataCollection.cs" target="_blank">HeaderMetadataCollection.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/HeaderMetadataCollection.cs" target="_blank">HeaderMetadataCollection.cs</a>
 
 The headers of a response that are stored in the metadata of its error: each entry has the key of the metadata and the names of one or more headers.
 

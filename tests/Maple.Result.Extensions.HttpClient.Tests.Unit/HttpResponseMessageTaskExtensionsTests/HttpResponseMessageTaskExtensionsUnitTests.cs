@@ -11,7 +11,6 @@
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
-using Maple.Results.Http;
 using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageTaskExtensionsTests;
@@ -127,7 +126,7 @@ public class HttpResponseMessageTaskExtensionsUnitTests
         error.TypeUri.Value.ShouldBe("https://example.com/probs/out-of-stock");
         error.Title.ShouldBe("Out of stock.");
         error.Detail.ShouldBe("Only 2 left.");
-        error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(409);
+        error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     public static TheoryData<string, Func<Task<HttpResponseMessage>, Task<Error?>>> OverloadsWithAMapper
@@ -174,7 +173,7 @@ public class HttpResponseMessageTaskExtensionsUnitTests
         error.ShouldNotBeNull(overload);
         error.Category.ShouldBe(ErrorCategory.NotFound);
         error.Detail.ShouldBe("E42: Not here.");
-        error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
+        error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     #endregion

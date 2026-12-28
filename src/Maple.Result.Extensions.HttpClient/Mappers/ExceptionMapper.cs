@@ -9,7 +9,6 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Helpers;
-using Maple.Results.Http;
 using System;
 using System.Net;
 using System.Net.Http;
@@ -66,8 +65,10 @@ internal static class ExceptionMapper
         var category = options.GetCategory(statusCode);
         var title = HttpStatusPhrases.Get(statusCode);
 
+        var responseStatus = new HttpResponseStatus(statusCode, null);
+
         return new ErrorBuilder(category, ErrorUri.None, title)
-            .WithMetadata(HttpMetadataKeys.HttpStatusCode, (int)statusCode)
+            .Set(responseStatus)
             .WithException(exception, options.IncludeExceptionMessage);
     }
 

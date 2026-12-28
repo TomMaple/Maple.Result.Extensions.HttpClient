@@ -271,19 +271,13 @@ public class HeaderMetadataCollectionUnitTests
         sut.ShouldBeEmpty();
     }
 
-    // A header that an application names must not replace what the package stores itself, or the retry hint that a retry reads.
+    // A header that an application names must not pass for the retry hint, which a service that gets the error reads.
     [Theory]
-    [InlineData("httpStatusCode")]
-    [InlineData("exceptionType")]
-    [InlineData("exceptionMessage")]
-    [InlineData("httpRequestError")]
-    [InlineData("problemStatusCode")]
-    [InlineData("retryAfterSeconds")]
-    [InlineData("retryAfterDate")]
+    [InlineData("retryAfter")]
     [InlineData("retryable")]
-    [InlineData("HttpStatusCode")]
+    [InlineData("RetryAfter")]
     [InlineData("RETRYABLE")]
-    public void Add_KeyOfThisPackageOrOfTheRetryHint_ThrowsArgumentException(string key)
+    public void Add_KeyOfTheRetryHint_ThrowsArgumentException(string key)
     {
         // Arrange
         var sut = new HeaderMetadataCollection();
@@ -296,6 +290,27 @@ public class HeaderMetadataCollectionUnitTests
         argumentException.ParamName.ShouldBe("key");
         argumentException.Message.ShouldContain($"‘{key}’");
         sut.ShouldBeEmpty();
+    }
+
+    // What the package stores is in items of their own types, so these keys are free (#138).
+    [Theory]
+    [InlineData("httpStatusCode")]
+    [InlineData("exceptionType")]
+    [InlineData("exceptionMessage")]
+    [InlineData("httpRequestError")]
+    [InlineData("problemStatusCode")]
+    [InlineData("retryAfterSeconds")]
+    [InlineData("retryAfterDate")]
+    public void Add_KeyThatThePackageOnceKeptForItself_AddsIt(string key)
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+
+        // Act
+        sut.Add(key, HeaderName);
+
+        // Assert
+        sut.Count.ShouldBe(1);
     }
 
     // The keys of the metadata ignore the case, so two entries with keys that differ only in case would write the same entry.

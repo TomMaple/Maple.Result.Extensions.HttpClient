@@ -13,15 +13,14 @@ using Maple.Results.Extensions.HttpClient.Headers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.Resilience.Abstractions;
-using Maple.Results.Http;
 using System.Globalization;
 using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
 
 /// <summary>
-/// The Retry-After header of an error response becomes the retry hint of the error (Rules 10 and 11 of #31), in the metadata format
-/// of Maple.Result.Extensions.Resilience.Abstractions.
+/// The Retry-After header of an error response becomes the retry hint of the error (Rules 10 and 11 of #31), a RetryAfter
+/// item of Maple.Result.Extensions.Resilience.Abstractions.
 /// </summary>
 public class HttpResponseMessageExtensionsRetryAfterUnitTests
 {
@@ -30,7 +29,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     private const string DateHeader = "Wed, 21 Oct 2026 07:28:00 GMT";
     private const string DelayHeader = "120";
     private const string RetryAfterMsHeader = "retry-after-ms";
-    private const string RetryAt = "2026-10-21T07:28:00+00:00";
+    private const string RetryAtText = "2026-10-21T07:28:00+00:00";
 
     // The Date and the Retry-After of a server whose clock is an hour ahead: two minutes to wait.
     private const string ServerDate = "Wed, 21 Oct 2026 08:26:00 GMT";
@@ -39,6 +38,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     private const string XMsRetryAfterMsHeader = "x-ms-retry-after-ms";
 
     private static readonly DateTimeOffset ReceivedAt = new(2026, 10, 21, 7, 26, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset RetryAt = new(2026, 10, 21, 7, 28, 0, TimeSpan.Zero);
 
     #endregion
 
@@ -73,6 +73,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     [InlineData(HttpStatusCode.RequestTimeout)]
     [InlineData(HttpStatusCode.RequestEntityTooLarge)]
     [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.BadGateway)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     [InlineData(HttpStatusCode.GatewayTimeout)]
@@ -86,10 +87,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
     [Fact]
@@ -103,10 +102,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(0m);
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe("2026-10-21T07:26:00+00:00");
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.Zero);
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(new DateTimeOffset(2026, 10, 21, 7, 26, 0, TimeSpan.Zero));
     }
 
     [Fact]
@@ -138,8 +135,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         error.Title.ShouldBe("Try again later.");
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
     [Fact]
@@ -155,7 +151,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         // Assert
         var after = DateTimeOffset.UtcNow;
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetRetryAfter(out var retryAfter).ShouldBeTrue();
+        result.Error.TryGet<RetryAfter>(out var retryAfter).ShouldBeTrue();
         retryAfter.RetryAt.ShouldNotBeNull();
         retryAfter.RetryAt.Value.ShouldBeGreaterThanOrEqualTo(before.AddSeconds(120));
         retryAfter.RetryAt.Value.ShouldBeLessThanOrEqualTo(after.AddSeconds(121));
@@ -175,8 +171,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -187,8 +182,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     // retry-after-ms and x-ms-retry-after-ms (Azure.Core, the SDKs of OpenAI and Anthropic): a delay in milliseconds. The hint keeps the
     // fraction of a second, also in the date; only a part of a tick (100 ns) is rounded up, so the hint is never earlier than asked.
     [Theory]
-    [InlineData(RetryAfterMsHeader, "120000", "120", RetryAt)]
-    [InlineData(XMsRetryAfterMsHeader, "120000", "120", RetryAt)]
+    [InlineData(RetryAfterMsHeader, "120000", "120", RetryAtText)]
+    [InlineData(XMsRetryAfterMsHeader, "120000", "120", RetryAtText)]
     [InlineData(RetryAfterMsHeader, "1500", "1.5", "2026-10-21T07:26:01.5+00:00")]
     [InlineData(RetryAfterMsHeader, "1500.5", "1.5005", "2026-10-21T07:26:01.5005+00:00")]
     [InlineData(RetryAfterMsHeader, "0.5", "0.0005", "2026-10-21T07:26:00.0005+00:00")]
@@ -206,10 +201,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(decimal.Parse(expectedSeconds, CultureInfo.InvariantCulture));
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(expectedRetryAt);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromTicks((long)(decimal.Parse(expectedSeconds, CultureInfo.InvariantCulture) * TimeSpan.TicksPerSecond)));
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(DateTimeOffset.Parse(expectedRetryAt, CultureInfo.InvariantCulture));
         timeProvider.ReadCount.ShouldBe(1);
     }
 
@@ -217,6 +210,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     [InlineData(HttpStatusCode.RequestTimeout)]
     [InlineData(HttpStatusCode.RequestEntityTooLarge)]
     [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.BadGateway)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     [InlineData(HttpStatusCode.GatewayTimeout)]
@@ -230,15 +224,14 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
     [Theory]
     [InlineData(HttpStatusCode.MovedPermanently)]
     [InlineData(HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.Conflict)]
-    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.NotImplemented)]
     public async Task ToResultAsync_DelayInMillisecondsOnAnotherStatus_AddsNothing(HttpStatusCode statusCode)
     {
         // Arrange
@@ -249,8 +242,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+        error.Has<RetryAfter>().ShouldBeFalse();
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -265,8 +257,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
     [Fact]
@@ -283,8 +274,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         error.Title.ShouldBe("Try again later.");
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
     [Fact]
@@ -300,8 +290,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -309,17 +298,15 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_DelayInMillisecondsAndAHintInTheBody_KeepsOnlyTheHintOfTheHeader()
     {
         // Arrange
-        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, """{ "retryAfterSeconds": 5 }""", (RetryAfterMsHeader, "120000"));
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, """{ "retryAfter": { "seconds": 5 } }""", (RetryAfterMsHeader, "120000"));
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
         // Act
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
     [Fact]
@@ -336,12 +323,11 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
     [Fact]
-    public async Task ToResultAsync_DelayInMilliseconds_TryGetRetryAfterGivesTheTimeThatIsLeft()
+    public async Task ToResultAsync_DelayInMilliseconds_RetryAfterGivesTheTimeThatIsLeft()
     {
         // Arrange
         using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (RetryAfterMsHeader, "1500"));
@@ -350,7 +336,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         timeProvider.Advance(TimeSpan.FromSeconds(1));
 
         // Act
-        var isRead = error.TryGetRetryAfter(out var retryAfter, timeProvider);
+        var isRead = error.TryGet<RetryAfter>(out var retryAfter);
 
         // Assert
         isRead.ShouldBeTrue();
@@ -377,8 +363,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(1.5m);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(1.5));
     }
 
     [Theory]
@@ -395,10 +380,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(1.5m);
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe("2026-10-21T07:26:01.5+00:00");
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(1.5));
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(new DateTimeOffset(2026, 10, 21, 7, 26, 1, TimeSpan.Zero).AddMilliseconds(500));
     }
 
     // A value that gives no hint passes on to the next header; Azure.Core would skip x-ms-retry-after-ms here.
@@ -414,8 +397,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(1.5m);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(1.5));
     }
 
     [Theory]
@@ -430,8 +412,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
     [Theory]
@@ -446,8 +427,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+        error.Has<RetryAfter>().ShouldBeFalse();
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -463,8 +443,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
     #endregion
@@ -475,6 +454,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     [InlineData(HttpStatusCode.RequestTimeout)]
     [InlineData(HttpStatusCode.RequestEntityTooLarge)]
     [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.BadGateway)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     [InlineData(HttpStatusCode.GatewayTimeout)]
@@ -488,9 +468,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBeNull();
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -501,9 +480,9 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     // A date is on the clock of the server, and so is the Date header of the same response (RFC 9110, section 6.6.1): the date minus Date
     // needs no shared clock, and counts from when the response was received. Received at 07:26:00 here.
     [Theory]
-    [InlineData("Wed, 21 Oct 2026 07:28:00 GMT", "Wed, 21 Oct 2026 07:26:00 GMT", RetryAt)]
-    [InlineData(ServerRetryAfter, ServerDate, RetryAt)]
-    [InlineData("Wed, 21 Oct 2026 06:58:00 GMT", "Wed, 21 Oct 2026 06:56:00 GMT", RetryAt)]
+    [InlineData("Wed, 21 Oct 2026 07:28:00 GMT", "Wed, 21 Oct 2026 07:26:00 GMT", RetryAtText)]
+    [InlineData(ServerRetryAfter, ServerDate, RetryAtText)]
+    [InlineData("Wed, 21 Oct 2026 06:58:00 GMT", "Wed, 21 Oct 2026 06:56:00 GMT", RetryAtText)]
     [InlineData("Wed, 21 Oct 2026 07:28:00 GMT", "Wed, 21 Oct 2026 07:25:59 GMT", "2026-10-21T07:28:01+00:00")]
     [InlineData("Thu, 22 Oct 2026 07:26:00 GMT", "Wed, 21 Oct 2026 07:26:00 GMT", "2026-10-22T07:26:00+00:00")]
     public async Task ToResultAsync_DateAndTheDateOfTheServer_StoresTheDateOnTheClockOfThisMachine(string retryAfter, string date, string expectedRetryAt)
@@ -516,9 +495,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(expectedRetryAt);
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(DateTimeOffset.Parse(expectedRetryAt, CultureInfo.InvariantCulture));
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBeNull();
         timeProvider.ReadCount.ShouldBe(1);
     }
 
@@ -526,6 +504,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     [InlineData(HttpStatusCode.RequestTimeout)]
     [InlineData(HttpStatusCode.RequestEntityTooLarge)]
     [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.BadGateway)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     [InlineData(HttpStatusCode.GatewayTimeout)]
@@ -539,13 +518,12 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
     // The corrected date is still a date: a reader is not told that the server sent seconds.
     [Fact]
-    public async Task ToResultAsync_DateAndTheDateOfTheServer_TryGetRetryAfterGivesADate()
+    public async Task ToResultAsync_DateAndTheDateOfTheServer_RetryAfterGivesADate()
     {
         // Arrange
         using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, ("Retry-After", ServerRetryAfter), ("Date", ServerDate));
@@ -554,7 +532,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         timeProvider.Advance(TimeSpan.FromSeconds(30));
 
         // Act
-        var isRead = error.TryGetRetryAfter(out var retryAfter, timeProvider);
+        var isRead = error.TryGet<RetryAfter>(out var retryAfter);
 
         // Assert
         isRead.ShouldBeTrue();
@@ -578,8 +556,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -598,8 +575,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         error.Title.ShouldBe("Try again later.");
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
     // A Date that cannot be parsed, or two of them (which one counts is not said), is no Date: the date is stored as it is, without the
@@ -619,8 +595,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe("2026-10-21T08:28:00+00:00");
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(new DateTimeOffset(2026, 10, 21, 8, 28, 0, TimeSpan.Zero));
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -635,8 +610,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe("2026-10-21T08:28:00+00:00");
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(new DateTimeOffset(2026, 10, 21, 8, 28, 0, TimeSpan.Zero));
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -656,8 +630,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe("2026-10-21T08:28:00+00:00");
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(new DateTimeOffset(2026, 10, 21, 8, 28, 0, TimeSpan.Zero));
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -674,9 +647,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe("2026-10-21T07:24:00+00:00");
-        error.TryGetRetryAfter(out var retryAfter, timeProvider).ShouldBeTrue();
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(new DateTimeOffset(2026, 10, 21, 7, 24, 0, TimeSpan.Zero));
+        error.TryGet<RetryAfter>(out var retryAfter).ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
         retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.Zero);
         error.IsRetryable().ShouldBeTrue();
@@ -696,8 +668,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(expectedRetryAt);
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(DateTimeOffset.Parse(expectedRetryAt, CultureInfo.InvariantCulture));
     }
 
     // A delay needs no Date: it already counts from when the response was received.
@@ -712,10 +683,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
     // The body is not the header, and its server may not be the one that wrote Date.
@@ -723,15 +692,14 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_DateInTheBodyAndTheDateOfTheServer_StoresTheDateOfTheBodyAsItIs()
     {
         // Arrange
-        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, """{ "retryAfterDate": "2026-10-21T08:28:00+00:00" }""", ("Date", ServerDate));
+        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, """{ "retryAfter": { "at": "2026-10-21T08:28:00+00:00" } }""", ("Date", ServerDate));
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
         // Act
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe("2026-10-21T08:28:00+00:00");
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(new DateTimeOffset(2026, 10, 21, 8, 28, 0, TimeSpan.Zero));
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -751,7 +719,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     [InlineData(HttpStatusCode.ExpectationFailed)]
     [InlineData(HttpStatusCode.FailedDependency)]
     [InlineData((HttpStatusCode)425)]
-    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.NotImplemented)]
     public async Task ToResultAsync_DelayOnAnotherStatus_AddsNothing(HttpStatusCode statusCode)
     {
         // Arrange
@@ -762,8 +730,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+        error.Has<RetryAfter>().ShouldBeFalse();
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -783,8 +750,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+        error.Has<RetryAfter>().ShouldBeFalse();
     }
 
     [Fact]
@@ -798,8 +764,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+        error.Has<RetryAfter>().ShouldBeFalse();
         timeProvider.ReadCount.ShouldBe(0);
     }
 
@@ -807,15 +772,14 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_NoHeaderAndAHintInTheBody_KeepsTheHintOfTheBody()
     {
         // Arrange
-        using var response = CreateResponse(HttpStatusCode.ServiceUnavailable, null, """{ "retryAfterSeconds": 5 }""");
+        using var response = CreateResponse(HttpStatusCode.ServiceUnavailable, null, """{ "retryAfter": { "seconds": 5 } }""");
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
         // Act
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.TryGetMetadata<int>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(5);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(5));
     }
 
     #endregion
@@ -826,7 +790,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_DelayAndAHintInTheBodyInAnyCase_KeepsOnlyTheHintOfTheHeader()
     {
         // Arrange
-        const string Body = """{ "RetryAfterSeconds": 5, "RETRYAFTERDATE": "2020-01-01T00:00:00+00:00" }""";
+        const string Body = """{ "RETRYAFTER": { "seconds": 5, "at": "2020-01-01T00:00:00+00:00" } }""";
         using var response = CreateResponse(HttpStatusCode.TooManyRequests, DelayHeader, Body);
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
@@ -834,31 +798,24 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        var hintKeys = error.Metadata.Keys
-            .Where(key => key.StartsWith("retryAfter", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
-        hintKeys.ShouldBe([ResilienceMetadataKeys.RetryAfterSeconds, ResilienceMetadataKeys.RetryAfterDate], ignoreOrder: true);
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.Extensions.RawMembers.ShouldBeEmpty();
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
     [Fact]
     public async Task ToResultAsync_DateAndADelayInTheBody_KeepsOnlyTheDateOfTheHeader()
     {
         // Arrange
-        using var response = CreateResponse(HttpStatusCode.TooManyRequests, DateHeader, """{ "retryAfterSeconds": 5 }""");
+        using var response = CreateResponse(HttpStatusCode.TooManyRequests, DateHeader, """{ "retryAfter": { "seconds": 5 } }""");
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
         // Act
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBeNull();
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
     [Fact]
@@ -887,15 +844,14 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var result = await response.ToResultAsync<object>(
             (_, context) => ErrorBuilder
                 .Unavailable(ErrorUri.None, context.DefaultTitle)
-                .WithRetryAfter(TimeSpan.FromSeconds(5))
+                .Set(new RetryAfter(TimeSpan.FromSeconds(5)))
                 .Build(),
             options,
             CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
+        result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
     [Fact]
@@ -906,12 +862,11 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt) };
 
         // Act
-        var result = await response.ToResultAsync<object>((_, _, builder) => builder.WithRetryAfter(TimeSpan.FromSeconds(5)), options, CancellationToken);
+        var result = await response.ToResultAsync<object>((_, _, builder) => builder.Set(new RetryAfter(TimeSpan.FromSeconds(5))), options, CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
+        result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
     // ConfigureError runs last, so the caller can still change the hint.
@@ -923,7 +878,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var options = new MapleResultHttpClientOptions
         {
             TimeProvider = new FakeTimeProvider(ReceivedAt),
-            ConfigureError = (_, builder) => builder.WithRetryAfter(TimeSpan.FromSeconds(5))
+            ConfigureError = (_, builder) => builder.Set(new RetryAfter(TimeSpan.FromSeconds(5)))
         };
 
         // Act
@@ -931,9 +886,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(5m);
-        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+        result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(5));
+        result.Error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBeNull();
     }
 
     #endregion
@@ -955,10 +909,8 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
         // Assert
         error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
-        error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe(RetryAt);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
+        error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
     #endregion
@@ -976,8 +928,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
         error.IsRetryable().ShouldBeTrue();
     }
 
@@ -985,11 +936,11 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     [Theory]
     [InlineData(HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.Conflict)]
-    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.NotImplemented)]
     public async Task ToResultAsync_HintInTheBodyOnAnotherStatus_IsDropped(HttpStatusCode statusCode)
     {
         // Arrange
-        const string Body = """{ "retryable": true, "retryAfterSeconds": 5, "retryAfterDate": "2026-10-21T07:28:00+00:00" }""";
+        const string Body = """{ "retryable": true, "retryAfter": { "seconds": 5, "at": "2026-10-21T07:28:00+00:00" } }""";
         using var response = CreateResponse(statusCode, null, Body);
         var options = new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt) };
         options.MetadataFromBody.Add(_ => true);
@@ -998,7 +949,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldBe([HttpMetadataKeys.HttpStatusCode]);
+        error.GetMetadata().ShouldBeEmpty();
         error.IsRetryable().ShouldBeFalse();
     }
 
@@ -1020,8 +971,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.TryGetMetadata<bool>(ResilienceMetadataKeys.Retryable, out var value).ShouldBeTrue();
-        value.ShouldBe(retryable);
+        error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBe(retryable);
         error.IsRetryable().ShouldBe(retryable);
     }
 
@@ -1030,7 +980,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     #region round trip with the readers of the Resilience abstractions
 
     [Fact]
-    public async Task ToResultAsync_Delay_TryGetRetryAfterGivesTheTimeThatIsLeft()
+    public async Task ToResultAsync_Delay_RetryAfterGivesTheTimeThatIsLeft()
     {
         // Arrange
         using var response = CreateResponse(HttpStatusCode.TooManyRequests, DelayHeader);
@@ -1039,7 +989,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         timeProvider.Advance(TimeSpan.FromSeconds(30));
 
         // Act
-        var isRead = error.TryGetRetryAfter(out var retryAfter, timeProvider);
+        var isRead = error.TryGet<RetryAfter>(out var retryAfter);
 
         // Assert
         isRead.ShouldBeTrue();
@@ -1051,7 +1001,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
     }
 
     [Fact]
-    public async Task ToResultAsync_Date_TryGetRetryAfterGivesTheTimeThatIsLeft()
+    public async Task ToResultAsync_Date_RetryAfterGivesTheTimeThatIsLeft()
     {
         // Arrange
         using var response = CreateResponse(HttpStatusCode.ServiceUnavailable, DateHeader);
@@ -1059,7 +1009,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Act
-        var isRead = error.TryGetRetryAfter(out var retryAfter, timeProvider);
+        var isRead = error.TryGet<RetryAfter>(out var retryAfter);
 
         // Assert
         isRead.ShouldBeTrue();
@@ -1087,8 +1037,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.TryGetMetadata<bool>(ResilienceMetadataKeys.Retryable, out var retryable).ShouldBeTrue();
-        retryable.ShouldBe(expected);
+        error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBe(expected);
         error.IsRetryable().ShouldBe(expected);
     }
 
@@ -1108,7 +1057,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.Retryable);
+        error.Has<Retryable>().ShouldBeFalse();
         error.IsRetryable().ShouldBeTrue();
     }
 
@@ -1135,8 +1084,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         limit.ShouldBe("60");
         error.TryGetMetadata<string>("rateLimitRemaining", out var remaining).ShouldBeTrue();
         remaining.ShouldBe("0");
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
-        error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+        error.Has<RetryAfter>().ShouldBeFalse();
     }
 
     #endregion
@@ -1156,7 +1104,7 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
                 if (context.Response.Headers.TryGetValues("x-should-retry", out var values)
                     && bool.TryParse(values.SingleOrDefault(), out var shouldRetry))
                 {
-                    builder.WithRetryable(shouldRetry);
+                    builder.Set(new Retryable(shouldRetry));
                 }
             }
         };

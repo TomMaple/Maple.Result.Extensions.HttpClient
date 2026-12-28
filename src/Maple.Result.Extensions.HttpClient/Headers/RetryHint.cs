@@ -83,8 +83,8 @@ internal readonly struct RetryHint
     /// </param>
     /// <returns>
     ///     The hint, or <see langword="null" /> if the status code is not one of
-    ///     <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (408, 413, 429, 502, 503 and 504 by default), or no header
-    ///     gives one.
+    ///     <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (408, 413, 429, 500, 502, 503 and 504 by default), or no
+    ///     header gives one.
     /// </returns>
     /// <remarks>
     ///     <para>

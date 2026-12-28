@@ -10,7 +10,6 @@
 
 using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Extensions.Resilience.Abstractions;
-using Maple.Results.Http;
 using System;
 using System.Globalization;
 using System.Net.Http;
@@ -32,11 +31,11 @@ namespace Maple.Results.Extensions.HttpClient;
 ///     <para>
 ///         The types are <i>URI Tags</i> (<i>RFC 4151</i>) and a contract, so they never change. The title of a type is the same for
 ///         every occurrence (<i>RFC 9457</i>, section 3.1.3); what differs is in <see cref="Error.Detail" /> and
-///         <see cref="Error.Metadata" />.
+///         <see cref="Error.Extensions" />.
 ///     </para>
 ///     <para>
 ///         Like every error that a method of <see cref="HttpResponseMessageExtensions" /> returns for a response, the errors of the content
-///         get the entries about the response (<see cref="HttpErrorMetadataKeys" />) and the changes of
+///         get the items about the response (e.g., <see cref="HttpResponseStatus" />) and the changes of
 ///         <see cref="MapleResultHttpClientOptions.ConfigureError" />. The errors of a request without a response
 ///         (<see cref="RequestFailed" /> and <see cref="RequestTimedOut" />, from the methods of
 ///         <see cref="HttpResponseMessageTaskExtensions" />) have no response, so they get neither.
@@ -57,9 +56,8 @@ public static class HttpClientErrors
     ///     <para>
     ///         The detail is a fixed text for each case; for content that cannot be deserialized, it has the position where the reading
     ///         stopped, counted from 1 (e.g., “The content is not valid JSON for the expected type (line 1, byte 21).”). The message of the
-    ///         exception is not the detail, as it names the expected type and can repeat a part of the content: it is stored under
-    ///         <see cref="HttpErrorMetadataKeys.ExceptionMessage" /> only with
-    ///         <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
+    ///         exception is not the detail, as it names the expected type and can repeat a part of the content: it is stored in the
+    ///         <see cref="ExceptionInfo" /> only with <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
     ///     </para>
     ///     <para>
     ///         A <c>ToResultFromJsonAsync&lt;T&gt;</c> method returns it for a response without content and for the <i>JSON</i> value
@@ -153,17 +151,16 @@ public static class HttpClientErrors
     ///     <para>
     ///         The error has the category <see cref="ErrorCategory.Unavailable" />: the failure is transient, as
     ///         <i>Microsoft.Extensions.Http.Resilience</i> treats every <see cref="HttpRequestException" />. Three kinds that .NET reports
-    ///         only for a cause that the same request meets again are not retryable (<see cref="ResilienceMetadataKeys.Retryable" /> is
-    ///         <see langword="false" />): <see cref="HttpRequestError.ConfigurationLimitExceeded" />,
-    ///         <see cref="HttpRequestError.VersionNegotiationError" /> and <see cref="HttpRequestError.ExtendedConnectNotSupported" />.
+    ///         only for a cause that the same request meets again are not retryable (they have a <see cref="Retryable" /> item that says no):
+    ///         <see cref="HttpRequestError.ConfigurationLimitExceeded" />, <see cref="HttpRequestError.VersionNegotiationError" /> and
+    ///         <see cref="HttpRequestError.ExtendedConnectNotSupported" />.
     ///     </para>
     ///     <para>
     ///         The detail is a fixed text for the <see cref="HttpRequestError" /> of the exception (e.g., “The name of the host could not be
-    ///         resolved.” for <see cref="HttpRequestError.NameResolutionError" />), whose name is stored under
-    ///         <see cref="HttpMetadataKeys.HttpRequestError" />; <see cref="HttpRequestError.Unknown" /> gives no detail. The message of the
-    ///         exception is not the detail, as it can name the host and the port: it is stored under
-    ///         <see cref="HttpErrorMetadataKeys.ExceptionMessage" /> only with
-    ///         <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
+    ///         resolved.” for <see cref="HttpRequestError.NameResolutionError" />), which is stored as an
+    ///         <see cref="HttpRequestFailure" />; <see cref="HttpRequestError.Unknown" /> gives neither. The message of the
+    ///         exception is not the detail, as it can name the host and the port: it is stored in the
+    ///         <see cref="ExceptionInfo" /> only with <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
     ///     </para>
     ///     <para>
     ///         An <see cref="HttpRequestException" /> with a status code and <see cref="HttpRequestError.Unknown" /> (e.g., of
@@ -195,7 +192,7 @@ public static class HttpClientErrors
             WithHttpRequestError(builder, requestError);
 
             return IsMetAgainByARetry(requestError)
-                ? builder.WithRetryable(false)
+                ? builder.Set(new Retryable(false))
                 : builder;
         }
 
@@ -227,7 +224,7 @@ public static class HttpClientErrors
     ///     </para>
     ///     <para>
     ///         The error has the category <see cref="ErrorCategory.Timeout" /> and no detail. The message of the exception (which has the
-    ///         value of the timeout) is stored under <see cref="HttpErrorMetadataKeys.ExceptionMessage" /> only with
+    ///         value of the timeout) is stored in the <see cref="ExceptionInfo" /> only with
     ///         <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
     ///     </para>
     /// </remarks>
@@ -261,11 +258,10 @@ public static class HttpClientErrors
     ///     <para>The error has the category <see cref="ErrorCategory.Unavailable" />: the failure is transient.</para>
     ///     <para>
     ///         The detail is a fixed text for the <see cref="HttpRequestError" /> of the exception (e.g., “The response ended before it was
-    ///         complete.” for <see cref="HttpRequestError.ResponseEnded" />), whose name is stored under
-    ///         <see cref="HttpMetadataKeys.HttpRequestError" />; an exception without one gives no detail. The message of the
-    ///         exception is not the detail, as it can name the host and the port: it is stored under
-    ///         <see cref="HttpErrorMetadataKeys.ExceptionMessage" /> only with
-    ///         <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
+    ///         complete.” for <see cref="HttpRequestError.ResponseEnded" />), which is stored as an
+    ///         <see cref="HttpRequestFailure" />; an exception without one gives neither. The message of the
+    ///         exception is not the detail, as it can name the host and the port: it is stored in the
+    ///         <see cref="ExceptionInfo" /> only with <see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" />.
     ///     </para>
     /// </remarks>
     public static class UnreadableContent
@@ -307,20 +303,20 @@ public static class HttpClientErrors
     }
 
     /// <summary>
-    ///     Stores the fixed detail of the <paramref name="requestError" /> and its name under <see cref="HttpMetadataKeys.HttpRequestError" />;
-    ///     nothing for <see cref="HttpRequestError.Unknown" />. A value that is not a member has no detail.
+    ///     Stores the fixed detail of the <paramref name="requestError" /> and the <see cref="HttpRequestFailure" /> item; nothing for
+    ///     <see cref="HttpRequestError.Unknown" />. A value that is not a member has no detail.
     /// </summary>
     private static ErrorBuilder WithHttpRequestError(ErrorBuilder builder, HttpRequestError requestError)
     {
         if (requestError == HttpRequestError.Unknown)
             return builder;
 
-        var requestErrorName = requestError.ToString();
         var detail = HttpRequestErrorDetails.Get(requestError);
+        var requestFailure = new HttpRequestFailure(requestError);
 
         return builder
             .WithDetail(detail)
-            .WithMetadata(HttpMetadataKeys.HttpRequestError, requestErrorName);
+            .Set(requestFailure);
     }
 
     #endregion

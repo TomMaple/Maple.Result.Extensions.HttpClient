@@ -10,7 +10,6 @@
 
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
-using Maple.Results.Http;
 using System.Net;
 using System.Text.Json;
 
@@ -66,9 +65,8 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         result.Error.TypeUri.ShouldBe(ErrorUri.None);
         result.Error.Title.ShouldBe("Not Found");
         result.Error.Detail.ShouldBeNull();
-        result.Error.Metadata.Count.ShouldBe(1);
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.GetMetadata().ShouldBeEmpty();
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -90,10 +88,9 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         result.Error.Category.ShouldBe(ErrorCategory.NotFound);
         result.Error.TypeUri.ShouldBe(OrderNotFound);
         result.Error.Title.ShouldBe("The order is not here.");
-        result.Error.Metadata.Keys.ShouldContain("code");
-        result.Error.Metadata["code"].ShouldBe("E42");
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.GetMetadata().Keys.ShouldContain("code");
+        result.Error.GetMetadata()["code"].ShouldBe("E42");
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -243,24 +240,19 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         notSupportedException.Message.ShouldContain(nameof(OtherError));
     }
 
-    // The entries about the response are stored after the function, so they replace what the function (or the body) stored under their keys.
-    [Theory]
-    [InlineData("httpStatusCode")]
-    [InlineData("HttpStatusCode")]
-    [InlineData("HTTPSTATUSCODE")]
-    public async Task ToResultAsync_BuilderFunctionStoresTheKeyOfTheStatusCode_TheStatusCodeOfTheResponseReplacesIt(string key)
+    // The item about the response is stored after the function, so it replaces one that the function stored.
+    [Fact]
+    public async Task ToResultAsync_BuilderFunctionStoresAResponseStatus_TheStatusCodeOfTheResponseReplacesIt()
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, ErrorJson);
 
         // Act
-        var result = await response.ToResultAsync<ApiError>((_, _, builder) => builder.WithMetadata(key, 200), cancellationToken: CancellationToken);
+        var result = await response.ToResultAsync<ApiError>((_, _, builder) => builder.Set(new HttpResponseStatus(HttpStatusCode.OK, null)), cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Count.ShouldBe(1);
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -340,7 +332,7 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.NotFound);
         result.Error.Title.ShouldBe("The order is not here.");
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -381,9 +373,8 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         result.Error.TypeUri.ShouldBe(OrderNotFound);
         result.Error.Title.ShouldBe("The order is not here.");
         result.Error.Detail.ShouldBe("Order 42.");
-        result.Error.Metadata.Count.ShouldBe(1);
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.GetMetadata().ShouldBeEmpty();
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     // The category of the returned error is kept: the function decides everything but the entries about the response.
@@ -467,16 +458,15 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         var result = await response.ToResultAsync<ApiError>(
             (body, context) => Error
                 .NotFound(OrderNotFound, context.DefaultTitle)
-                .WithMetadata(("code", body?.Code), ("httpStatusCode", 200)),
+                .WithMetadata(("code", body?.Code), ("httpStatusCode", 200))
+                .With(new HttpResponseStatus(HttpStatusCode.OK, null)),
             cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Count.ShouldBe(2);
-        result.Error.Metadata.Keys.ShouldContain("code");
-        result.Error.Metadata["code"].ShouldBe("E42");
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.GetMetadata().Keys.ShouldBe(["code", "httpStatusCode"], ignoreOrder: true);
+        result.Error.GetMetadata()["code"].ShouldBe("E42");
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -495,8 +485,8 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(OrderNotFound);
-        result.Error.Metadata.Keys.ShouldContain("traceId");
-        result.Error.Metadata["traceId"].ShouldBe("abc");
+        result.Error.GetMetadata().Keys.ShouldContain("traceId");
+        result.Error.GetMetadata()["traceId"].ShouldBe("abc");
     }
 
     // A function that returns no error has a bug; the message names the function, as the core does.
@@ -567,7 +557,7 @@ public class HttpResponseMessageExtensionsMapperUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(OrderNotFound);
         result.Error.Title.ShouldBe("The order is not here.");
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]

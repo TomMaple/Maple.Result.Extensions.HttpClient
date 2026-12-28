@@ -16,7 +16,7 @@ namespace Maple.Results.Extensions.HttpClient.Mappers;
 ///     Turns the body of an error response into the builder of its error.
 /// </summary>
 /// <remarks>
-///     The entries about the response (<see cref="HttpErrorMetadataKeys" />) and <see cref="MapleResultHttpClientOptions.ConfigureError" /> are
+///     The items about the response (e.g., <see cref="HttpResponseStatus" />) and <see cref="MapleResultHttpClientOptions.ConfigureError" /> are
 ///     applied to the builder afterwards, so they win over what a mapper stores.
 /// </remarks>
 internal abstract class ErrorMapper

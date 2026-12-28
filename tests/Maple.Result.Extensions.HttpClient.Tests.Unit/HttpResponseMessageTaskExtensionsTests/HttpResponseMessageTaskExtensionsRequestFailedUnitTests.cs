@@ -8,9 +8,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
 using Maple.Results.Extensions.Resilience.Abstractions;
-using Maple.Results.Http;
 using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageTaskExtensionsTests;
@@ -66,10 +66,10 @@ public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
         result.Error.Title.ShouldBe(HttpClientErrors.RequestFailed.Title);
         result.Error.Detail.ShouldBe(detail);
         result.Error.InstanceUri.ShouldBeNull();
-        result.Error.ErrorDetails.ShouldBeEmpty();
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe("System.Net.Http.HttpRequestException");
-        result.Error.Metadata[HttpMetadataKeys.HttpRequestError].ShouldBe(requestError.ToString());
-        result.Error.Metadata.Keys.ShouldNotContain(HttpMetadataKeys.HttpStatusCode);
+        result.Error.GetErrorDetails().ShouldBeEmpty();
+        result.Error.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldBe("System.Net.Http.HttpRequestException");
+        result.Error.ShouldHaveItem<HttpRequestFailure>().RequestError.ShouldBe(requestError);
+        result.Error.Has<HttpResponseStatus>().ShouldBeFalse();
     }
 
     [Theory]
@@ -101,7 +101,7 @@ public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldBe([HttpErrorMetadataKeys.ExceptionType]);
+        result.Error.GetMetadata().ShouldBeEmpty();
     }
 
     // The message of the exception names the host and the port; the detail does not.
@@ -117,7 +117,8 @@ public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Detail.ShouldBe("The name of the host could not be resolved.");
-        result.Error.Metadata.Values.ShouldNotContain(value => value!.ToString()!.Contains("orders.internal"));
+        result.Error.Extensions.ShouldNotBeEmpty();
+        result.Error.Extensions.ShouldNotContain(item => (item.Write() ?? "").Contains("orders.internal"));
     }
 
     // Every overload maps the failure; a mapError function gets no call, as there is no response and no body.
@@ -195,8 +196,7 @@ public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<bool>(ResilienceMetadataKeys.Retryable, out var retryable).ShouldBeTrue();
-        retryable.ShouldBeFalse();
+        result.Error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBeFalse();
         result.Error.IsRetryable().ShouldBeFalse();
     }
 
@@ -220,7 +220,7 @@ public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.Retryable);
+        result.Error.Has<Retryable>().ShouldBeFalse();
         result.Error.IsRetryable().ShouldBeTrue();
     }
 
@@ -247,9 +247,9 @@ public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
         result.Error.TypeUri.ShouldBe(ErrorUri.None);
         result.Error.Title.ShouldBe(title);
         result.Error.Detail.ShouldBeNull();
-        result.Error.Metadata.Count.ShouldBe(2);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(code);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe("System.Net.Http.HttpRequestException");
+        result.Error.GetMetadata().ShouldBeEmpty();
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe((HttpStatusCode)code);
+        result.Error.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldBe("System.Net.Http.HttpRequestException");
     }
 
     [Fact]
@@ -298,7 +298,7 @@ public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(HttpClientErrors.RequestFailed.Uri);
-        result.Error.Metadata.Keys.ShouldNotContain(HttpMetadataKeys.HttpStatusCode);
+        result.Error.Has<HttpResponseStatus>().ShouldBeFalse();
     }
 
     #endregion

@@ -45,7 +45,7 @@ public class HttpResponseMessageExtensionsCategoryRecipesUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Failure);
-        result.Error.ErrorDetails.ShouldBe([new ErrorDetail("/quantity", "Must be positive.")]);
+        result.Error.GetErrorDetails().ShouldBe([new ErrorDetail("/quantity", "Must be positive.")]);
     }
 
     #endregion
@@ -68,7 +68,7 @@ public class HttpResponseMessageExtensionsCategoryRecipesUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Validation);
         result.Error.Title.ShouldBe(expectedTitle);
-        result.Error.ErrorDetails.Count.ShouldBe(expectedErrorDetails);
+        result.Error.GetErrorDetails().Count.ShouldBe(expectedErrorDetails);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class HttpResponseMessageExtensionsCategoryRecipesUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Validation);
         result.Error.Title.ShouldBe("Invalid order");
-        result.Error.ErrorDetails.Count.ShouldBe(1);
+        result.Error.GetErrorDetails().Count.ShouldBe(1);
     }
 
     [Theory]
@@ -216,7 +216,7 @@ public class HttpResponseMessageExtensionsCategoryRecipesUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Failure);
         result.Error.Title.ShouldBe("Unprocessable Content");
-        result.Error.ErrorDetails.ShouldBeEmpty();
+        result.Error.GetErrorDetails().ShouldBeEmpty();
     }
 
     #endregion

@@ -11,7 +11,6 @@
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
-using Maple.Results.Http;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -432,7 +431,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         result.Error.Detail.ShouldBe("The response has no content.");
         result.Error.InstanceUri.ShouldBeNull();
         result.Error.DetailTemplated.ShouldBeNull();
-        result.Error.ErrorDetails.ShouldBeEmpty();
+        result.Error.GetErrorDetails().ShouldBeEmpty();
     }
 
     // No exception is thrown for an empty body, so there is no type of an exception to store.
@@ -447,9 +446,8 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Count.ShouldBe(1);
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(204);
+        result.Error.GetMetadata().ShouldBeEmpty();
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
     // The body of a chunked response: that it is empty is known only after it is read, and it is no content as for Content-Length: 0 (#53).
@@ -469,7 +467,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         result.Error.Category.ShouldBe(ErrorCategory.Critical);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
         result.Error.Detail.ShouldBe("The response has no content.");
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionType);
+        result.Error.Has<ExceptionInfo>().ShouldBeFalse();
     }
 
     // Neither status has content (RFC 9110, sections 15.3.5 and 15.3.6), so a body that a server sends all the same is not read (#53).
@@ -508,7 +506,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         result.Error.Category.ShouldBe(ErrorCategory.Critical);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
         result.Error.Detail.ShouldBe("The content of the response is the JSON value ‘null’.");
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionType);
+        result.Error.Has<ExceptionInfo>().ShouldBeFalse();
     }
 
     // A successful result has a value, also when T is nullable.
@@ -560,11 +558,9 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Count.ShouldBe(2);
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe("System.Text.Json.JsonException");
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(201);
+        result.Error.GetMetadata().ShouldBeEmpty();
+        result.Error.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldBe("System.Text.Json.JsonException");
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.Created);
     }
 
     // The message of the JsonException names the type of the caller and can echo the payload: the detail is a fixed text with the
@@ -598,7 +594,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBeNull();
         result.Error.Detail.ShouldNotBeNull();
         result.Error.Detail.ShouldNotContain(nameof(Order));
     }
@@ -618,8 +614,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         // Assert
         expected.ShouldNotBeNull();
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionMessage);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe(expected.Message);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe(expected.Message);
         result.Error.Detail.ShouldBe("The content is not valid JSON for the expected type (line 1, byte 2).");
     }
 
@@ -638,7 +633,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldNotBeNull();
     }
 
     // No exception, so no message, also with the option.
@@ -654,7 +649,7 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.Has<ExceptionInfo>().ShouldBeFalse();
     }
 
     // 2.x read an enum name without quotes; it is not JSON.
@@ -699,8 +694,8 @@ public class HttpResponseMessageExtensionsSuccessUnitTests
         received.DefaultCategory.ShouldBe(ErrorCategory.Failure);
         received.DefaultTitle.ShouldBe("OK");
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldContain("traceId");
-        result.Error.Metadata["traceId"].ShouldBe("abc");
+        result.Error.GetMetadata().Keys.ShouldContain("traceId");
+        result.Error.GetMetadata()["traceId"].ShouldBe("abc");
     }
 
     // A success status code never reaches the status map.

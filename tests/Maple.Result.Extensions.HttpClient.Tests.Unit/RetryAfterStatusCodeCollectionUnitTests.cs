@@ -14,8 +14,8 @@ using System.Net;
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 
 /// <summary>
-/// The status codes on which the retry hint of an error response is read (#55): 408, 413, 429, 502, 503 and 504 by default, and the codes
-/// that the options add.
+/// The status codes on which the retry hint of an error response is read (#55): 408, 413, 429, 500, 502, 503 and 504 by default, and the
+/// codes that the options add.
 /// </summary>
 public class RetryAfterStatusCodeCollectionUnitTests
 {
@@ -26,6 +26,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
         HttpStatusCode.RequestTimeout,
         HttpStatusCode.RequestEntityTooLarge,
         HttpStatusCode.TooManyRequests,
+        HttpStatusCode.InternalServerError,
         HttpStatusCode.BadGateway,
         HttpStatusCode.ServiceUnavailable,
         HttpStatusCode.GatewayTimeout
@@ -43,7 +44,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
 
         // Assert
         sut.ShouldBe(DefaultStatusCodes);
-        sut.Count.ShouldBe(6);
+        sut.Count.ShouldBe(7);
     }
 
     #endregion
@@ -53,7 +54,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     [Theory]
     [InlineData(HttpStatusCode.Conflict)]
     [InlineData(HttpStatusCode.BadRequest)]
-    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.NotImplemented)]
     [InlineData((HttpStatusCode)599)]
     [InlineData((HttpStatusCode)600)]
     public void Add_StatusCodeOf400OrGreater_AddsIt(HttpStatusCode statusCode)
@@ -66,7 +67,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
 
         // Assert
         sut.Contains(statusCode).ShouldBeTrue();
-        sut.Count.ShouldBe(7);
+        sut.Count.ShouldBe(8);
     }
 
     [Fact]
@@ -76,7 +77,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
         var sut = new RetryAfterStatusCodeCollection();
 
         // Act
-        sut.Add(HttpStatusCode.InternalServerError);
+        sut.Add(HttpStatusCode.NotImplemented);
         sut.Add(HttpStatusCode.Conflict);
 
         // Assert
@@ -87,6 +88,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
             HttpStatusCode.RequestEntityTooLarge,
             HttpStatusCode.TooManyRequests,
             HttpStatusCode.InternalServerError,
+            HttpStatusCode.NotImplemented,
             HttpStatusCode.BadGateway,
             HttpStatusCode.ServiceUnavailable,
             HttpStatusCode.GatewayTimeout
@@ -103,7 +105,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
         sut.Add(HttpStatusCode.ServiceUnavailable);
 
         // Assert
-        sut.Count.ShouldBe(6);
+        sut.Count.ShouldBe(7);
     }
 
     // A success has no retry hint, and on a 3xx Retry-After times a redirect (RFC 9110, section 10.2.3).
@@ -125,7 +127,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
 
         // Assert
         exception.ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("statusCode");
-        sut.Count.ShouldBe(6);
+        sut.Count.ShouldBe(7);
     }
 
     [Fact]
@@ -171,7 +173,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
     [InlineData(HttpStatusCode.MovedPermanently)]
     [InlineData(HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.Conflict)]
-    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.NotImplemented)]
     public void Contains_OtherStatusCode_ReturnsFalse(HttpStatusCode statusCode)
     {
         // Arrange
@@ -219,7 +221,7 @@ public class RetryAfterStatusCodeCollectionUnitTests
         sut.MakeReadOnly();
 
         // Assert
-        sut.Count.ShouldBe(7);
+        sut.Count.ShouldBe(8);
     }
 
     #endregion

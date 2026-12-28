@@ -9,9 +9,9 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
+using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
 using Maple.Results.Extensions.Resilience.Abstractions;
-using Maple.Results.Http;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageTaskExtensionsTests;
 
@@ -50,9 +50,9 @@ public class HttpResponseMessageTaskExtensionsTimeoutUnitTests
         result.Error.Title.ShouldBe(HttpClientErrors.RequestTimedOut.Title);
         result.Error.Detail.ShouldBeNull();
         result.Error.InstanceUri.ShouldBeNull();
-        result.Error.ErrorDetails.ShouldBeEmpty();
-        result.Error.Metadata.Keys.ShouldBe([HttpErrorMetadataKeys.ExceptionType]);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe("System.Threading.Tasks.TaskCanceledException");
+        result.Error.GetErrorDetails().ShouldBeEmpty();
+        result.Error.GetMetadata().ShouldBeEmpty();
+        result.Error.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldBe("System.Threading.Tasks.TaskCanceledException");
     }
 
     // SocketsHttpHandler.ConnectTimeout has the same shape, without the task.
@@ -68,7 +68,7 @@ public class HttpResponseMessageTaskExtensionsTimeoutUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(HttpClientErrors.RequestTimedOut.Uri);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe("System.OperationCanceledException");
+        result.Error.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldBe("System.OperationCanceledException");
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public class HttpResponseMessageTaskExtensionsTimeoutUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.Retryable);
+        result.Error.Has<Retryable>().ShouldBeFalse();
         result.Error.IsRetryable().ShouldBeTrue();
     }
 

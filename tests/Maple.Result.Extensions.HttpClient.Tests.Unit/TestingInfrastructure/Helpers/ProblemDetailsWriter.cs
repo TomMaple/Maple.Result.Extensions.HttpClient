@@ -35,10 +35,10 @@ internal static class ProblemDetailsWriter
             if (error.InstanceUri is { } instanceUri)
                 writer.WriteString(ProblemDetailsMembers.Instance, instanceUri.Value);
 
-            if (error.ErrorDetails.Count > 0)
+            if (error.GetErrorDetails().Count > 0)
             {
                 writer.WriteStartArray(ProblemDetailsMembers.Errors);
-                foreach (var errorDetail in error.ErrorDetails)
+                foreach (var errorDetail in error.GetErrorDetails())
                     WriteErrorDetail(writer, errorDetail);
 
                 writer.WriteEndArray();
@@ -47,7 +47,7 @@ internal static class ProblemDetailsWriter
             if (error.DetailTemplated is not null)
                 WriteTemplatedMessage(writer, ProblemDetailsMembers.DetailTemplated, error.DetailTemplated);
 
-            foreach (var (key, value) in error.Metadata)
+            foreach (var (key, value) in error.GetMetadata())
             {
                 writer.WritePropertyName(key);
                 WriteValue(writer, value);

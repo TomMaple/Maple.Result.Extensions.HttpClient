@@ -10,7 +10,6 @@
 
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
-using Maple.Results.Http;
 using System.Net;
 using System.Text.Json;
 
@@ -59,7 +58,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
         result.Error.Detail.ShouldBeNull();
         result.Error.DetailTemplated.ShouldBeNull();
         result.Error.InstanceUri.ShouldBeNull();
-        result.Error.ErrorDetails.ShouldBeEmpty();
+        result.Error.GetErrorDetails().ShouldBeEmpty();
     }
 
     // A redirect that was not followed and a code that is not registered are errors too: every status code that is not a success one is.
@@ -96,9 +95,8 @@ public class HttpResponseMessageExtensionsErrorUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Count.ShouldBe(1);
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(404);
+        result.Error.GetMetadata().ShouldBeEmpty();
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.NotFound);
         result.Error.TryGetHttpStatusCode(out var statusCode).ShouldBeTrue();
         statusCode.ShouldBe(HttpStatusCode.NotFound);
     }
@@ -118,8 +116,7 @@ public class HttpResponseMessageExtensionsErrorUnitTests
         result.Error.Category.ShouldBe(ErrorCategory.Unavailable);
         result.Error.Title.ShouldBe("Service Unavailable");
         result.Error.TypeUri.ShouldBe(ErrorUri.None);
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(503);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
     }
 
     // The metadata of T is needed only for a value: an error response is mapped also when the options do not have it.
@@ -342,9 +339,9 @@ public class HttpResponseMessageExtensionsErrorUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Detail.ShouldBe("See the correlation identifier.");
-        result.Error.Metadata.Keys.ShouldContain("correlationId");
-        result.Error.Metadata["correlationId"].ShouldBe("c-123");
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
+        result.Error.GetMetadata().Keys.ShouldContain("correlationId");
+        result.Error.GetMetadata()["correlationId"].ShouldBe("c-123");
+        result.Error.Has<HttpResponseStatus>().ShouldBeTrue();
     }
 
     // It runs last: the status code is there already, and what the function sets is kept.
@@ -352,14 +349,14 @@ public class HttpResponseMessageExtensionsErrorUnitTests
     public async Task ToResultAsync_ConfigureError_RunsAfterTheStatusCodeIsStored()
     {
         // Arrange
-        object? statusWhenConfigured = null;
+        var statusWhenConfigured = default(HttpStatusCode);
         var options = new MapleResultHttpClientOptions
         {
             ConfigureError = (_, builder) =>
             {
                 var error = builder.Build();
-                error.Metadata.TryGetValue(HttpMetadataKeys.HttpStatusCode, out statusWhenConfigured);
-                builder.WithMetadata(HttpMetadataKeys.HttpStatusCode, 418);
+                error.TryGetHttpStatusCode(out statusWhenConfigured);
+                builder.Set(new HttpResponseStatus((HttpStatusCode)418, null));
             }
         };
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
@@ -368,9 +365,9 @@ public class HttpResponseMessageExtensionsErrorUnitTests
         var result = await response.ToResultAsync(options, CancellationToken);
 
         // Assert
-        statusWhenConfigured.ShouldBe(404);
+        statusWhenConfigured.ShouldBe(HttpStatusCode.NotFound);
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(418);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe((HttpStatusCode)418);
     }
 
     [Fact]
@@ -385,8 +382,8 @@ public class HttpResponseMessageExtensionsErrorUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldContain("traceId");
-        result.Error.Metadata["traceId"].ShouldBe("abc");
+        result.Error.GetMetadata().Keys.ShouldContain("traceId");
+        result.Error.GetMetadata()["traceId"].ShouldBe("abc");
     }
 
     // A function of the caller that throws has a bug: the exception is not turned into an error.

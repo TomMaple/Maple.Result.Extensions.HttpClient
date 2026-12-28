@@ -17,24 +17,26 @@ namespace Maple.Results.Extensions.HttpClient;
 
 /// <summary>
 ///     The status codes of an error response whose retry hint is read: its headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and
-///     <c>Retry-After</c>, the resets of <see cref="MapleResultHttpClientOptions.RateLimitResets" />, and the members <c>retryable</c>,
-///     <c>retryAfterSeconds</c> and <c>retryAfterDate</c> of its body.
+///     <c>Retry-After</c>, the resets of <see cref="MapleResultHttpClientOptions.RateLimitResets" />, and the members <c>retryAfter</c> and
+///     <c>retryable</c> of its body.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         It is the <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> of the options. It starts with 408, 413, 429, 502,
-///         503 and 504: 413 (<i>RFC 9110</i>, section 15.5.14), 429 (<i>RFC 6585</i>, section 4) and 503 (<i>RFC 9110</i>, section 15.6.4),
-///         where <c>Retry-After</c> times a retry, and 408, 502 and 504, whose errors are retryable by their category anyway (the hint adds
-///         only when).
+///         It is the <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> of the options. It starts with 408, 413, 429, 500,
+///         502, 503 and 504: 413 (<i>RFC 9110</i>, section 15.5.14), 429 (<i>RFC 6585</i>, section 4) and 503 (<i>RFC 9110</i>, section 15.6.4),
+///         where <c>Retry-After</c> times a retry; 408, 502 and 504, whose errors are retryable by their category anyway (the hint adds
+///         only when); and 500, which is not retryable by its category (<see cref="ErrorCategory.Critical" />), so that a server that sends
+///         a hint with it says that a retry can help.
 ///     </para>
 ///     <para>
 ///         A hint makes any error retryable (<c>IsRetryable</c> of <i>Maple.Result.Extensions.Resilience.Abstractions</i>), so a code is
 ///         added only for a server that sends a hint on it on purpose, e.g., 409 for a resource that is locked for a while. On any other
-///         code the headers and the three members are not read, also when <see cref="MapleResultHttpClientOptions.MetadataFromBody" />
+///         code the headers are not read and the two members are dropped, also when <see cref="MapleResultHttpClientOptions.MetadataFromBody" />
 ///         accepts every member. GitHub answers its primary rate limit with a 403 too, so its recipe adds 403.
 ///     </para>
 ///     <para>
-///         A code cannot be removed. The collection becomes read-only together with its options; after that, <see cref="Add" /> throws an
+///         A code cannot be removed; <see cref="MapleResultHttpClientOptions.ConfigureError" /> can remove the hint of an error with
+///         <c>builder.Remove&lt;RetryAfter&gt;()</c>. The collection becomes read-only together with its options; after that, <see cref="Add" /> throws an
 ///         <see cref="InvalidOperationException" />.
 ///     </para>
 /// </remarks>
@@ -47,21 +49,22 @@ public sealed class RetryAfterStatusCodeCollection : IReadOnlyCollection<HttpSta
 
     #endregion
 
-    #region read-only fields
+    #region fields
 
     private readonly SortedSet<HttpStatusCode> _statusCodes =
     [
         HttpStatusCode.RequestTimeout,
         HttpStatusCode.RequestEntityTooLarge,
         HttpStatusCode.TooManyRequests,
+        HttpStatusCode.InternalServerError,
         HttpStatusCode.BadGateway,
         HttpStatusCode.ServiceUnavailable,
         HttpStatusCode.GatewayTimeout
     ];
 
-    #endregion
-
     private volatile bool _isReadOnly;
+
+    #endregion
 
     #region constructors
 

@@ -17,8 +17,8 @@ namespace Maple.Results.Extensions.HttpClient.Helpers;
 /// </summary>
 /// <remarks>
 ///     The detail of an error travels (into the logs, and into the problem details that a service passes on), and the message of an
-///     exception of <see cref="System.Net.Http.HttpClient" /> can name the host and the port: the message is stored only on request, under
-///     <see cref="HttpErrorMetadataKeys.ExceptionMessage" />.
+///     exception of <see cref="System.Net.Http.HttpClient" /> can name the host and the port: the message is stored only on request, in the
+///     internal item <see cref="ExceptionInfo" />.
 /// </remarks>
 internal static class HttpRequestErrorDetails
 {

@@ -11,7 +11,6 @@
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
-using Maple.Results.Http;
 using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
@@ -51,7 +50,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         result.Error.Detail.ShouldBe("The response ended before it was complete.");
         result.Error.InstanceUri.ShouldBeNull();
         result.Error.DetailTemplated.ShouldBeNull();
-        result.Error.ErrorDetails.ShouldBeEmpty();
+        result.Error.GetErrorDetails().ShouldBeEmpty();
     }
 
     // Read as a stream, the content throws the exception of the connection as it is.
@@ -67,13 +66,10 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Count.ShouldBe(3);
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe("System.Net.Http.HttpIOException");
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpRequestError);
-        result.Error.Metadata[HttpMetadataKeys.HttpRequestError].ShouldBe("ResponseEnded");
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(200);
+        result.Error.GetMetadata().ShouldBeEmpty();
+        result.Error.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldBe("System.Net.Http.HttpIOException");
+        result.Error.ShouldHaveItem<HttpRequestFailure>().RequestError.ShouldBe(HttpRequestError.ResponseEnded);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -109,13 +105,10 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Count.ShouldBe(3);
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe("System.Net.Http.HttpIOException");
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpRequestError);
-        result.Error.Metadata[HttpMetadataKeys.HttpRequestError].ShouldBe("ResponseEnded");
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpStatusCode);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(502);
+        result.Error.GetMetadata().ShouldBeEmpty();
+        result.Error.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldBe("System.Net.Http.HttpIOException");
+        result.Error.ShouldHaveItem<HttpRequestFailure>().RequestError.ShouldBe(HttpRequestError.ResponseEnded);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.BadGateway);
     }
 
     [Fact]
@@ -133,7 +126,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Unavailable);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(500);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
     }
 
     #endregion
@@ -164,10 +157,9 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
-        result.Error.Metadata.Count.ShouldBe(2);
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionType].ShouldBe(expectedType);
-        result.Error.Metadata.Keys.ShouldNotContain(HttpMetadataKeys.HttpRequestError);
+        result.Error.GetMetadata().ShouldBeEmpty();
+        result.Error.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldBe(expectedType);
+        result.Error.Has<HttpRequestFailure>().ShouldBeFalse();
     }
 
     [Fact]
@@ -183,8 +175,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldContain(HttpMetadataKeys.HttpRequestError);
-        result.Error.Metadata[HttpMetadataKeys.HttpRequestError].ShouldBe("InvalidResponse");
+        result.Error.ShouldHaveItem<HttpRequestFailure>().RequestError.ShouldBe(HttpRequestError.InvalidResponse);
     }
 
     // The message can name the host and the port, and the detail travels: it is not the detail, and it is stored only on request.
@@ -201,7 +192,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Detail.ShouldBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBeNull();
     }
 
     [Fact]
@@ -217,8 +208,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionMessage);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe("The connection was reset (orders.internal:443).");
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe("The connection was reset (orders.internal:443).");
         result.Error.Detail.ShouldBeNull();
     }
 
@@ -238,8 +228,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionMessage);
-        result.Error.Metadata[HttpErrorMetadataKeys.ExceptionMessage].ShouldBe("Error while copying content to a stream.");
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe("Error while copying content to a stream.");
     }
 
     // An empty message says nothing, so it is not stored.
@@ -260,7 +249,7 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
         result.Error.Detail.ShouldBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ExceptionMessage);
+        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBeNull();
     }
 
     // Only a failure of the read is an error; any other exception is a bug or a cancellation. It is thrown as it is:
@@ -398,8 +387,8 @@ public class HttpResponseMessageExtensionsContentFailureUnitTests
         received.DefaultTitle.ShouldBe("Too Many Requests");
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Unavailable);
-        result.Error.Metadata.Keys.ShouldContain("traceId");
-        result.Error.Metadata["traceId"].ShouldBe("abc");
+        result.Error.GetMetadata().Keys.ShouldContain("traceId");
+        result.Error.GetMetadata()["traceId"].ShouldBe("abc");
     }
 
     [Fact]

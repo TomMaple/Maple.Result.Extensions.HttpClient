@@ -9,11 +9,9 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Headers;
-using Maple.Results.Extensions.Resilience.Abstractions;
-using Maple.Results.Http;
+using Maple.Results.Extensions.HttpClient.Helpers;
 using System;
 using System.Collections;
-using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -55,27 +53,14 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     private const string ReadOnlyMessage =
         "The headers are read-only, because their options were used or MakeReadOnly was called; create new options to add an entry.";
 
-    private static readonly FrozenSet<string> PackageKeys = new[]
-    {
-        HttpErrorMetadataKeys.ExceptionMessage,
-        HttpErrorMetadataKeys.ExceptionType,
-        HttpErrorMetadataKeys.ProblemStatusCode,
-        HttpMetadataKeys.HttpRequestError,
-        HttpMetadataKeys.HttpStatusCode,
-        ResilienceMetadataKeys.RetryAfterDate,
-        ResilienceMetadataKeys.RetryAfterSeconds,
-        ResilienceMetadataKeys.Retryable
-    }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
-
     #endregion
 
-    #region read-only fields
+    #region fields
 
     private readonly List<KeyValuePair<string, IReadOnlyList<string>>> _entries = [];
+    private volatile bool _isReadOnly;
 
     #endregion
-
-    private volatile bool _isReadOnly;
 
     #region constructors
 
@@ -110,8 +95,8 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     /// <exception cref="ArgumentException">
     ///     <para>
     ///         If <paramref name="key" /> is empty or white space, starts or ends with white space, or matches (in any case) a member of
-    ///         problem details (e.g., <c>type</c>, <c>title</c>, <c>status</c>), a key of <see cref="HttpErrorMetadataKeys" />, a key of
-    ///         the retry hint (<c>retryAfterSeconds</c>, <c>retryAfterDate</c>, <c>retryable</c>) or the key of another entry.
+    ///         problem details (e.g., <c>type</c>, <c>title</c>, <c>status</c>), a member of the retry hint (<c>retryAfter</c>,
+    ///         <c>retryable</c>) or the key of another entry.
     ///     </para>
     ///     <para>
     ///         If <paramref name="headerNames" /> is empty, or one of the names is not a field name (a token of <i>RFC 9110</i>,
@@ -210,7 +195,7 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
                 nameof(key));
         }
 
-        if (!Error.IsValidMetadataKey(key))
+        if (ExtensionMemberNames.IsStandard(key))
         {
             throw new ArgumentException(
                 $"The metadata key ‘{key}’ is reserved. It matches (case-insensitively) a member of problem details, which is a field "
@@ -218,12 +203,11 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
                 nameof(key));
         }
 
-        if (PackageKeys.Contains(key))
+        if (ExtensionMemberNames.IsRetryHint(key))
         {
             throw new ArgumentException(
-                $"The metadata key ‘{key}’ is reserved. It matches (case-insensitively) a key that this package or the retry hint "
-                + "writes: ‘httpStatusCode’, ‘problemStatusCode’, ‘exceptionType’, ‘exceptionMessage’, ‘httpRequestError’, ‘retryAfterSeconds’, "
-                + "‘retryAfterDate’, ‘retryable’.",
+                $"The metadata key ‘{key}’ is reserved. It matches (case-insensitively) a member of the retry hint (‘retryAfter’, ‘retryable’), "
+                + "which this package reads from the headers and the body.",
                 nameof(key));
         }
 

@@ -9,6 +9,7 @@
  */
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
@@ -56,5 +57,33 @@ internal static class JsonReader
         {
             return default;
         }
+    }
+
+    /// <summary>
+    ///     Reads the element as a <typeparamref name="T" />.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <param name="jsonSerializerOptions">The options that have the metadata of <typeparamref name="T" />.</param>
+    /// <param name="value">The value; the default value when it was not read.</param>
+    /// <returns>
+    ///     <see langword="true" /> if the value was read; <see langword="false" /> if the element is not a <typeparamref name="T" />, or its
+    ///     value is <see langword="null" />.
+    /// </returns>
+    /// <exception cref="NotSupportedException">If the options have no metadata of <typeparamref name="T" />.</exception>
+    internal static bool TryRead<T>(JsonElement element, JsonSerializerOptions jsonSerializerOptions, [NotNullWhen(true)] out T? value)
+    {
+        var jsonTypeInfo = GetTypeInfo<T>(jsonSerializerOptions);
+
+        try
+        {
+            value = element.Deserialize(jsonTypeInfo);
+        }
+        catch (JsonException)
+        {
+            value = default;
+            return false;
+        }
+
+        return value is not null;
     }
 }

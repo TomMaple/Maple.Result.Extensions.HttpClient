@@ -11,7 +11,6 @@
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
-using Maple.Results.Http;
 using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
@@ -277,8 +276,8 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Critical);
         result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
-        result.Error.Metadata.Keys.ShouldContain(HttpErrorMetadataKeys.ExceptionType);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(200);
+        result.Error.ShouldHaveItem<ExceptionInfo>().TypeName.ShouldNotBeEmpty();
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -316,7 +315,7 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(category);
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe((int)statusCode);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(statusCode);
     }
 
     [Fact]
@@ -348,7 +347,7 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Conflict);
-        result.Error.Metadata[HttpErrorMetadataKeys.ProblemStatusCode].ShouldBe(409);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().ProblemStatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     [Fact]
@@ -435,7 +434,7 @@ public class HttpResponseMessageExtensionsOrDefaultUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Conflict);
         result.Error.Title.ShouldBe("Taken.");
-        result.Error.Metadata[HttpMetadataKeys.HttpStatusCode].ShouldBe(409);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     [Fact]

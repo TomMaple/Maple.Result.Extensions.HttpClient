@@ -12,7 +12,6 @@ using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
 using Maple.Results.Extensions.Resilience.Abstractions;
-using Maple.Results.Http;
 using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
@@ -139,8 +138,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Conflict);
-        result.Error.TryGetMetadata<int>(HttpMetadataKeys.HttpStatusCode, out var httpStatusCode).ShouldBeTrue();
-        httpStatusCode.ShouldBe((int)statusCode);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(statusCode);
     }
 
     #endregion
@@ -322,8 +320,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Conflict);
-        result.Error.TryGetMetadata<int>(HttpErrorMetadataKeys.ProblemStatusCode, out var problemStatusCode).ShouldBeTrue();
-        problemStatusCode.ShouldBe(409);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().ProblemStatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     #endregion
@@ -341,10 +338,8 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<int>(HttpMetadataKeys.HttpStatusCode, out var httpStatusCode).ShouldBeTrue();
-        httpStatusCode.ShouldBe(200);
-        result.Error.TryGetMetadata<int>(HttpErrorMetadataKeys.ProblemStatusCode, out var problemStatusCode).ShouldBeTrue();
-        problemStatusCode.ShouldBe(409);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.OK);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().ProblemStatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     // Any status code is stored, so that a body that contradicts the status line shows; only an error code maps to a category.
@@ -364,8 +359,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<int>(HttpErrorMetadataKeys.ProblemStatusCode, out var problemStatusCode).ShouldBeTrue();
-        problemStatusCode.ShouldBe(status);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().ProblemStatusCode.ShouldBe((HttpStatusCode)status);
     }
 
     [Theory]
@@ -385,25 +379,25 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ProblemStatusCode);
-        result.Error.TryGetMetadata<int>(HttpMetadataKeys.HttpStatusCode, out var httpStatusCode).ShouldBeTrue();
-        httpStatusCode.ShouldBe(200);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().ProblemStatusCode.ShouldBeNull();
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    // The entry describes the response, so it replaces one that ConfigureError or a function of the caller adds.
+    // The item describes the response, so it replaces one that a function of the caller adds.
     [Fact]
-    public async Task ToResultAsync_MapErrorAddsTheKey_StoresTheStatusOfTheBody()
+    public async Task ToResultAsync_MapErrorAddsTheItem_StoresTheStatusOfTheBody()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, Problem);
 
         // Act
-        var result = await response.ToResultAsync<ApiError>((_, _, builder) => builder.WithMetadata(HttpErrorMetadataKeys.ProblemStatusCode, 500), cancellationToken: CancellationToken);
+        var result = await response.ToResultAsync<ApiError>(
+            (_, _, builder) => builder.Set(new HttpResponseStatus(HttpStatusCode.OK, HttpStatusCode.InternalServerError)),
+            cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<int>(HttpErrorMetadataKeys.ProblemStatusCode, out var problemStatusCode).ShouldBeTrue();
-        problemStatusCode.ShouldBe(409);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().ProblemStatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     // The status line of an error response decides, as before #56: the status of its body is neither used nor stored.
@@ -419,7 +413,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Conflict);
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ProblemStatusCode);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().ProblemStatusCode.ShouldBeNull();
     }
 
     #endregion
@@ -448,7 +442,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         result.Error.Category.ShouldBe(ErrorCategory.Failure);
         result.Error.Title.ShouldBe(FixedTitle);
         result.Error.TypeUri.ShouldBe(ErrorUri.None);
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ProblemStatusCode);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().ProblemStatusCode.ShouldBeNull();
     }
 
     [Fact]
@@ -466,7 +460,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Failure);
         result.Error.Title.ShouldBe(FixedTitle);
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ProblemStatusCode);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().ProblemStatusCode.ShouldBeNull();
         received.ShouldNotBeNull();
         received.IsContentTruncated.ShouldBeTrue();
         received.ProblemStatusCode.ShouldBeNull();
@@ -486,7 +480,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
         result.Error.Category.ShouldBe(ErrorCategory.Unavailable);
-        result.Error.Metadata.Keys.ShouldNotContain(HttpErrorMetadataKeys.ProblemStatusCode);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().ProblemStatusCode.ShouldBeNull();
     }
 
     #endregion
@@ -504,8 +498,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
+        result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
     [Fact]
@@ -520,8 +513,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(1.5m);
+        result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(1.5));
     }
 
     [Fact]
@@ -537,8 +529,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<string>(ResilienceMetadataKeys.RetryAfterDate, out var retryAt).ShouldBeTrue();
-        retryAt.ShouldBe("2026-10-21T07:28:00+00:00");
+        result.Error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero));
     }
 
     [Theory]
@@ -556,8 +547,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
-        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+        result.Error.Has<RetryAfter>().ShouldBeFalse();
     }
 
     [Theory]
@@ -574,30 +564,27 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
-        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterDate);
+        result.Error.Has<RetryAfter>().ShouldBeFalse();
     }
 
     [Fact]
     public async Task ToResultAsync_RetryStatusInTheBody_ReadsTheRetryHintOfTheBody()
     {
         // Arrange
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":503,"retryable":true,"retryAfterSeconds":30}""");
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":503,"retryable":true,"retryAfter":{"seconds":30}}""");
 
         // Act
         var result = await response.ToResultAsync(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<bool>(ResilienceMetadataKeys.Retryable, out var retryable).ShouldBeTrue();
-        retryable.ShouldBeTrue();
-        result.Error.TryGetMetadata<int>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(30);
+        result.Error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBeTrue();
+        result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(30));
     }
 
     [Theory]
-    [InlineData("""{"status":409,"retryable":true,"retryAfterSeconds":30}""")]
-    [InlineData("""{"retryable":true,"retryAfterSeconds":30}""")]
+    [InlineData("""{"status":409,"retryable":true,"retryAfter":{"seconds":30}}""")]
+    [InlineData("""{"retryable":true,"retryAfter":{"seconds":30}}""")]
     public async Task ToResultAsync_NoRetryStatusInTheBody_IgnoresTheRetryHintOfTheBody(string body)
     {
         // Arrange
@@ -608,8 +595,8 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.Retryable);
-        result.Error.Metadata.Keys.ShouldNotContain(ResilienceMetadataKeys.RetryAfterSeconds);
+        result.Error.Has<Retryable>().ShouldBeFalse();
+        result.Error.Has<RetryAfter>().ShouldBeFalse();
     }
 
     // The status codes are those of the options: 409 is not one by default.
@@ -626,8 +613,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.TryGetMetadata<decimal>(ResilienceMetadataKeys.RetryAfterSeconds, out var seconds).ShouldBeTrue();
-        seconds.ShouldBe(120m);
+        result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
     #endregion
@@ -732,8 +718,7 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         result.Error.ShouldNotBeNull();
         result.Error.Category.ShouldBe(ErrorCategory.Conflict);
         result.Error.Title.ShouldBe("out-of-stock");
-        result.Error.TryGetMetadata<int>(HttpErrorMetadataKeys.ProblemStatusCode, out var problemStatusCode).ShouldBeTrue();
-        problemStatusCode.ShouldBe(409);
+        result.Error.ShouldHaveItem<HttpResponseStatus>().ProblemStatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     [Fact]

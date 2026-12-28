@@ -13,7 +13,6 @@ using Maple.Results.Extensions.HttpClient.Headers;
 using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Extensions.HttpClient.Mappers;
 using Maple.Results.Extensions.HttpClient.ProblemDetails;
-using Maple.Results.Http;
 using System;
 using System.IO;
 using System.Net;
@@ -129,21 +128,23 @@ public static class HttpResponseMessageExtensions
         ///         </item>
         ///         <item>
         ///             <description>
-        ///                 Every other member: an entry of the metadata under its own name, only for <c>traceId</c>, for the retry hint
-        ///                 (<c>retryable</c>, <c>retryAfterSeconds</c>, <c>retryAfterDate</c>) on the status codes of
-        ///                 <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />, and for a member that
-        ///                 <see cref="MapleResultHttpClientOptions.MetadataFromBody" /> accepts; the keys of <see cref="HttpErrorMetadataKeys" />
-        ///                 are never read from a body. The value is a plain one: a <see cref="string" />, a <see cref="bool" />,
-        ///                 <see langword="null" />, an <see cref="int" />, a <see cref="long" />, a <see cref="decimal" /> or a
-        ///                 <see cref="double" />, an <see cref="object" /> array, or a <see cref="System.Collections.Generic.Dictionary{TKey,TValue}" />
-        ///                 of <see cref="string" /> and <see cref="object" />. A key that the core rejects (e.g., <c>Title</c>) is dropped, and of
-        ///                 two keys that differ only in case the last one is kept.
+        ///                 <c>retryAfter</c> and <c>retryable</c>: the items <c>RetryAfter</c> and <c>Retryable</c> of
+        ///                 <i>Maple.Result.Extensions.Resilience.Abstractions</i>, on the status codes of
+        ///                 <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />; on any other they are dropped.
+        ///             </description>
+        ///         </item>
+        ///         <item>
+        ///             <description>
+        ///                 Every other member: the extension item that <see cref="MapleResultHttpClientOptions.ExtensionsFromBody" /> has for it,
+        ///                 or metadata when <see cref="MapleResultHttpClientOptions.MetadataFromBody" /> accepts it, as <c>traceId</c> always is;
+        ///                 otherwise, it is dropped. A name that is a standard member in another case (e.g., <c>Title</c>) is dropped too, and of
+        ///                 two names that differ only in case the last one is read.
         ///             </description>
         ///         </item>
         ///     </list>
         ///     <para>
         ///         Every text that becomes a part of the error (the <c>title</c>, the <c>detail</c>, the details of <c>errors</c>, the
-        ///         parameters of a template and the texts in the metadata) is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" />
+        ///         parameters of a template and the texts of the other members) is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" />
         ///         characters, 2048 by default.
         ///     </para>
         ///     <para>
@@ -151,18 +152,17 @@ public static class HttpResponseMessageExtensions
         ///         part of it, stays. To read an error body in another format, use an overload with a <c>mapError</c> function.
         ///     </para>
         ///     <para>
-        ///         Every error has the status code of the response in its metadata (<see cref="HttpMetadataKeys.HttpStatusCode" />, read with
+        ///         Every error has the status code of the response in its <see cref="HttpResponseStatus" /> item (read with
         ///         <see cref="ErrorHttpExtensions.TryGetHttpStatusCode" />). On the status codes of
-        ///         <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (408, 413, 429, 502, 503 and 504 by default), the
+        ///         <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (408, 413, 429, 500, 502, 503 and 504 by default), the
         ///         first of the headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> (a delay in milliseconds) and <c>Retry-After</c>
-        ///         that can be parsed becomes the retry hint of the error, in the format of
-        ///         <i>Maple.Result.Extensions.Resilience.Abstractions</i> (read with <c>TryGetRetryAfter</c>): a delay (e.g., <c>120</c>) is
-        ///         stored in seconds, with its fraction (e.g., <c>1.5</c> for <c>retry-after-ms: 1500</c>), with when the wait ends, counted
-        ///         from when the response was received (see <see cref="MapleResultHttpClientOptions.TimeProvider" />), and a date on the clock
-        ///         of this machine: the date minus the <c>Date</c> header of the response, counted from the same moment. It replaces a hint
-        ///         of the body in any case of its keys. On any other status code the headers add nothing, as a hint makes an error
-        ///         retryable: e.g., on 409 or 412 the same request fails again, and on 3xx <c>Retry-After</c> times a redirect. A header
-        ///         that cannot be parsed adds nothing either. <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs last.
+        ///         that can be parsed becomes the retry hint of the error, its <c>RetryAfter</c> item: a delay (e.g., <c>120</c>) is
+        ///         stored with when the wait ends, counted from when the response was received (see
+        ///         <see cref="MapleResultHttpClientOptions.TimeProvider" />), and a date on the clock of this machine: the date minus the
+        ///         <c>Date</c> header of the response, counted from the same moment. It replaces the <c>retryAfter</c> of the body, but not a
+        ///         <c>retryable</c> that says no. On any other status code the headers add nothing, as a hint makes an error retryable: e.g.,
+        ///         on 409 or 412 the same request fails again, and on 3xx <c>Retry-After</c> times a redirect. A header that cannot be parsed
+        ///         adds nothing either. <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs last.
         ///     </para>
         ///     <para>
         ///         When the content of an error response cannot be read (e.g., the connection drops after the headers), the result is the
@@ -206,7 +206,7 @@ public static class HttpResponseMessageExtensions
         ///         <c>null</c> or cannot be read as a <typeparamref name="T" />, the result is the error
         ///         <see cref="HttpClientErrors.InvalidSuccessContent" /> of the category <see cref="ErrorCategory.Critical" />; when the
         ///         content could not be deserialized, its detail has the position where the reading stopped, and the type of the exception
-        ///         is in its metadata (<see cref="HttpErrorMetadataKeys.ExceptionType" />). When the content cannot be read at all, it is the error
+        ///         is in its <see cref="ExceptionInfo" /> item. When the content cannot be read at all, it is the error
         ///         <see cref="HttpClientErrors.UnreadableContent" />. A response without content is a 204 (No Content) or a 205 (Reset
         ///         Content), whose content is not read, or one whose content has no bytes. To read such a response as a success without a
         ///         value, call <see cref="ToResultFromJsonOrDefaultAsync{T}(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)" />.
@@ -259,10 +259,10 @@ public static class HttpResponseMessageExtensions
         ///         a value type) and can read the text in <see cref="HttpErrorContext.Content" />.
         ///     </para>
         ///     <para>
-        ///         After the function, the status code of the response is stored in the metadata
-        ///         (<see cref="HttpMetadataKeys.HttpStatusCode" />), and the retry hint of the headers (e.g., <c>Retry-After</c>) on the
+        ///         After the function, the status code of the response is stored as an
+        ///         <see cref="HttpResponseStatus" /> item, and the retry hint of the headers (e.g., <c>Retry-After</c>) on the
         ///         status codes of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (as for the overload without a function); they replace
-        ///         what the function stored under those keys. Then <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs.
+        ///         the items of the same types that the function stored. Then <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs.
         ///     </para>
         ///     <para>
         ///         An exception that the function throws is not caught. The function is not called for a success status code, nor when the
@@ -356,10 +356,10 @@ public static class HttpResponseMessageExtensions
         ///         a value type) and can read the text in <see cref="HttpErrorContext.Content" />.
         ///     </para>
         ///     <para>
-        ///         The result has a copy of the returned error with the status code of the response in its metadata
-        ///         (<see cref="HttpMetadataKeys.HttpStatusCode" />) and the retry hint of the headers (e.g., <c>Retry-After</c>) on the
+        ///         The result has a copy of the returned error with the status code of the response, as an
+        ///         <see cref="HttpResponseStatus" /> item, and the retry hint of the headers (e.g., <c>Retry-After</c>) on the
         ///         status codes of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (as for the overload without a function), which
-        ///         replace entries of those keys, changed by <see cref="MapleResultHttpClientOptions.ConfigureError" />. The category is the
+        ///         replace the items of the same types, changed by <see cref="MapleResultHttpClientOptions.ConfigureError" />. The category is the
         ///         one of the returned error.
         ///     </para>
         ///     <para>
@@ -596,20 +596,14 @@ public static class HttpResponseMessageExtensions
     #region helper methods
 
     /// <summary>
-    ///     Builds the error after it was mapped, with what every error of a response gets: the entries about the response (the status
-    ///     code, the status of problem details of a success and the retry hint of the headers), which replace entries of the same
-    ///     keys, and then
+    ///     Builds the error after it was mapped, with what every error of a response gets: the <see cref="HttpResponseStatus" />, the retry
+    ///     hint of the headers, which replaces that of the body, the metadata from the headers, and then
     ///     <see cref="MapleResultHttpClientOptions.ConfigureError" />.
     /// </summary>
     private static Error BuildError(ErrorBuilder builder, HttpErrorContext context, MapleResultHttpClientOptions options, RetryHint? retryHint)
     {
-        var statusCode = (int)context.StatusCode;
-        builder.WithMetadata(HttpMetadataKeys.HttpStatusCode, statusCode);
-        if (context.ProblemStatusCode is { } problemStatusCode)
-        {
-            var problemStatus = (int)problemStatusCode;
-            builder.WithMetadata(HttpErrorMetadataKeys.ProblemStatusCode, problemStatus);
-        }
+        var responseStatus = new HttpResponseStatus(context.StatusCode, context.ProblemStatusCode);
+        builder.Set(responseStatus);
 
         if (retryHint is { } hint)
             builder.WithRetryAfter(hint);

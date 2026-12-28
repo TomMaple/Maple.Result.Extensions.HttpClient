@@ -24,9 +24,8 @@ internal static class ErrorBuilderExceptionExtensions
     extension(ErrorBuilder builder)
     {
         /// <summary>
-        ///     Stores the type of the <paramref name="exception" /> under <see cref="HttpErrorMetadataKeys.ExceptionType" />, and its message
-        ///     under <see cref="HttpErrorMetadataKeys.ExceptionMessage" /> when <paramref name="includeExceptionMessage" /> is set and the
-        ///     message is not blank. The message of an inner exception is not stored.
+        ///     Stores the type of the <paramref name="exception" /> as an <see cref="ExceptionInfo" />, with its message when
+        ///     <paramref name="includeExceptionMessage" /> is set and the message is not blank. The message of an inner exception is not stored.
         /// </summary>
         /// <param name="exception">The exception that the error was created from.</param>
         /// <param name="includeExceptionMessage"><see cref="MapleResultHttpClientOptions.IncludeExceptionMessage" /> of the options.</param>
@@ -34,16 +33,16 @@ internal static class ErrorBuilderExceptionExtensions
         internal ErrorBuilder WithException(Exception exception, bool includeExceptionMessage)
         {
             var exceptionTypeName = exception.GetType().ToString();
-            builder.WithMetadata(HttpErrorMetadataKeys.ExceptionType, exceptionTypeName);
+            var hasMessage = includeExceptionMessage
+                && !string.IsNullOrWhiteSpace(exception.Message);
 
-            var message = exception.Message;
-            if (!includeExceptionMessage
-                || string.IsNullOrWhiteSpace(message))
-            {
-                return builder;
-            }
+            var message = hasMessage
+                ? exception.Message
+                : null;
 
-            return builder.WithMetadata(HttpErrorMetadataKeys.ExceptionMessage, message);
+            var exceptionInfo = new ExceptionInfo(exceptionTypeName, message);
+
+            return builder.Set(exceptionInfo);
         }
     }
 }

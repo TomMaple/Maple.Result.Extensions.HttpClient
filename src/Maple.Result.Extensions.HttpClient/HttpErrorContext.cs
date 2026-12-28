@@ -122,8 +122,8 @@ public sealed class HttpErrorContext
     ///     <see langword="null" />.
     /// </value>
     /// <remarks>
-    ///     <see cref="StatusCode" /> is still the success status code that was received. The error stores this one under
-    ///     <see cref="HttpErrorMetadataKeys.ProblemStatusCode" />; when it is an error code (400 to 599), it gives
+    ///     <see cref="StatusCode" /> is still the success status code that was received. The error stores both in its
+    ///     <see cref="HttpResponseStatus" /> item; when it is an error code (400 to 599), it gives
     ///     <see cref="DefaultCategory" /> and <see cref="DefaultTitle" /> and decides whether the retry hint is read.
     /// </remarks>
     public HttpStatusCode? ProblemStatusCode { get; }

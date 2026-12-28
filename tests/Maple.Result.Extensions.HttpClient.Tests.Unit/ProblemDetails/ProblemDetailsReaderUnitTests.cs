@@ -52,5 +52,40 @@ public class ProblemDetailsReaderUnitTests
         error.DetailTemplated.ShouldBeNull();
     }
 
+    // A body can have any number of them, and an exception for each one would make it slow to read.
+    [Fact]
+    public void Read_LoneSurrogates_ThrowsNoExceptionInside()
+    {
+        // Arrange
+        const string Body = """
+            {
+              "title\ud800": "T",
+              "title": "\ud800",
+              "type": "\ud800",
+              "errors": [{ "pointer": "\ud800", "detail": "Required.", "detail\ud800": 1 }, { "detail": "\udc00" }],
+              "detailTemplated": { "templateId": "id", "params": { "a\ud800": 1, "b": "\ud800" } },
+              "retryAfter": { "seconds\ud800": 1 },
+              "traceId": "\ud800",
+              "plan": { "name": "\ud800" }
+            }
+            """;
+
+        var builder = ErrorBuilder.Failure(ErrorUri.None, "Title");
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add(_ => true);
+
+        // Act
+        var result = FirstChanceExceptionHelper.CountThrown(
+            () => ProblemDetailsReader.Read(Body, builder, null, HttpStatusCode.ServiceUnavailable, options));
+
+        // Assert
+        result.ShouldBe(0);
+
+        var error = builder.Build();
+        error.Title.ShouldBe("Title");
+        error.Extensions.RawMembers.ShouldBeEmpty();
+        error.GetErrorDetails().ShouldBe([new ErrorDetail(null, "Required.")]);
+    }
+
     #endregion
 }

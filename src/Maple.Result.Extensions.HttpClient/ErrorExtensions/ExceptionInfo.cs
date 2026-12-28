@@ -98,23 +98,17 @@ public sealed record ExceptionInfo(string TypeName, string? Message) : IErrorExt
     /// <summary>
     ///     Reads a text; a member that is missing or <c>null</c> is <see langword="null" />.
     /// </summary>
-    /// <returns><see langword="false" /> if the member is not a text.</returns>
+    /// <returns><see langword="false" /> if the member is not a text, or a text that is not valid Unicode.</returns>
     private static bool TryReadText(JsonElement element, string memberName, out string? text)
     {
         text = null;
 
-        if (!element.TryGetProperty(memberName, out var textElement)
-            || textElement.ValueKind == JsonValueKind.Null)
-        {
+        if (JsonElementReader.GetMember(element, memberName) is not { ValueKind: not JsonValueKind.Null } textElement)
             return true;
-        }
 
-        if (textElement.ValueKind != JsonValueKind.String)
-            return false;
+        text = JsonElementReader.GetText(textElement);
 
-        text = textElement.GetString();
-
-        return true;
+        return text is not null;
     }
 
     #endregion

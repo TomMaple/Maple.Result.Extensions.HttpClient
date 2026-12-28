@@ -40,8 +40,11 @@ namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 ///     <para>
 ///         A member that is not a standard one is dropped, unless it is <c>traceId</c>, a retry hint on a status code of
 ///         <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />, or accepted by one of these options. Every text that becomes a
-///         part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />). The
-///         escape of a lone surrogate, in a text or a name, is read as <c>U+FFFD</c> (<see cref="JsonEscapes" />).
+///         part of the error is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
+///     </para>
+///     <para>
+///         A text with the escape of a lone surrogate is a value that cannot be read, and a member with such a name is ignored
+///         (<see cref="JsonElementReader" />).
 ///     </para>
 /// </remarks>
 internal static class ProblemDetailsReader
@@ -107,12 +110,10 @@ internal static class ProblemDetailsReader
     /// </param>
     internal static void Read(string text, ErrorBuilder builder, Uri? requestUri, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
     {
-        var json = JsonEscapes.ReplaceLoneSurrogates(text);
-
         JsonDocument document;
         try
         {
-            document = JsonDocument.Parse(json);
+            document = JsonDocument.Parse(text);
         }
         catch (JsonException)
         {
@@ -140,12 +141,10 @@ internal static class ProblemDetailsReader
     /// <remarks>The body is parsed again by <see cref="Read" /> or as the error body of the caller; this happens only for such a response.</remarks>
     internal static HttpStatusCode? ReadStatus(string text)
     {
-        var json = JsonEscapes.ReplaceLoneSurrogates(text);
-
         JsonDocument document;
         try
         {
-            document = JsonDocument.Parse(json);
+            document = JsonDocument.Parse(text);
         }
         catch (JsonException)
         {
@@ -162,7 +161,7 @@ internal static class ProblemDetailsReader
             int? status = null;
             foreach (var member in root.EnumerateObject())
             {
-                if (member.NameEquals(ProblemDetailsMembers.Status))
+                if (JsonElementReader.HasName(member, ProblemDetailsMembers.Status))
                     status = ReadWholeNumber(member.Value);
             }
 
@@ -177,16 +176,16 @@ internal static class ProblemDetailsReader
 
     /// <summary>
     ///     Returns the text of a string, cut to the <paramref name="maxLength" />, or <see langword="null" /> if the element is missing, not a
-    ///     string, or blank (also after the cut).
+    ///     string that can be read, or blank (also after the cut).
     /// </summary>
     private static string? GetText(JsonElement? element, int? maxLength)
     {
-        if (element is not { ValueKind: JsonValueKind.String } textElement)
+        if (element is not { } textElement)
             return null;
 
-        var text = textElement
-            .GetString()!
-            .Truncate(maxLength);
+        var text = JsonElementReader
+            .GetText(textElement)
+            ?.Truncate(maxLength);
 
         return string.IsNullOrWhiteSpace(text)
             ? null
@@ -282,7 +281,10 @@ internal static class ProblemDetailsReader
                 || string.Equals(name, ExtensionMemberNames.TraceId, StringComparison.OrdinalIgnoreCase)
                 || options.MetadataFromBody.Accepts(name);
 
-            if (!isKept)
+            var isRead = isKept
+                && !JsonElementReader.HasLoneSurrogate(member.Value);
+
+            if (!isRead)
                 continue;
 
             var value = JsonValueConverter.CutTexts(member.Value, options.MaxErrorTextLength);
@@ -318,7 +320,10 @@ internal static class ProblemDetailsReader
 
         foreach (var member in root.EnumerateObject())
         {
-            switch (member.Name)
+            if (!JsonElementReader.TryGetName(member, out var name))
+                continue;
+
+            switch (name)
             {
                 case ProblemDetailsMembers.Type:
                     typeElement = member.Value;
@@ -351,8 +356,8 @@ internal static class ProblemDetailsReader
 
                 default:
                     // Removed first, so that the last one is also the last in the order.
-                    extensionMembers.Remove(member.Name);
-                    extensionMembers.Add(member.Name, member);
+                    extensionMembers.Remove(name);
+                    extensionMembers.Add(name, member);
                     break;
             }
         }

@@ -8,7 +8,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-using Maple.Results.Extensions.HttpClient.Helpers;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
@@ -38,7 +37,7 @@ internal static class JsonReader
 
     /// <summary>
     ///     Reads the text as a <typeparamref name="T" />; the default value when the text is blank, not <i>JSON</i> or not a
-    ///     <typeparamref name="T" />. The escape of a lone surrogate is read as <c>U+FFFD</c> (<see cref="JsonEscapes" />).
+    ///     <typeparamref name="T" />.
     /// </summary>
     /// <exception cref="NotSupportedException">
     ///     If the text is not blank and the options have no metadata of <typeparamref name="T" />.
@@ -49,11 +48,10 @@ internal static class JsonReader
             return default;
 
         var jsonTypeInfo = GetTypeInfo<T>(jsonSerializerOptions);
-        var json = JsonEscapes.ReplaceLoneSurrogates(text);
 
         try
         {
-            return JsonSerializer.Deserialize(json, jsonTypeInfo);
+            return JsonSerializer.Deserialize(text, jsonTypeInfo);
         }
         catch (JsonException)
         {

@@ -13,14 +13,14 @@ using Maple.Results.Extensions.HttpClient.Options;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
+using Maple.Results.Extensions.Resilience.Abstractions;
 using System.Net;
-using System.Text.Json;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
 
 /// <summary>
-/// An error body with the escape of a lone surrogate (e.g., <c>\ud800</c>), which is valid <i>JSON</i> but not valid Unicode: it is read
-/// as <c>U+FFFD</c>, and the rest of the body as usual (#143).
+/// An error body with the escape of a lone surrogate (e.g., <c>\ud800</c>), which is valid <i>JSON</i> but not valid Unicode: such a text
+/// counts as a value that is not valid, a member with such a name is ignored, and the rest of the body is read as usual (#143).
 /// </summary>
 public sealed class HttpResponseMessageExtensionsLoneSurrogateUnitTests
 {
@@ -29,109 +29,42 @@ public sealed class HttpResponseMessageExtensionsLoneSurrogateUnitTests
     #region problem details
 
     [Theory]
-    [InlineData(@"a\ud800b", "a\uFFFDb")] // a high one
-    [InlineData(@"a\udc00b", "a\uFFFDb")] // a low one
-    [InlineData(@"a\udc00\ud800b", "a\uFFFD\uFFFDb")] // a pair in the wrong order
-    [InlineData(@"a\ud83d\ude00b", "a😀b")] // a valid pair
-    public async Task ToResultAsync_SurrogatesInATitleAndADetail_ReplacesOnlyLoneOnes(string text, string expected)
+    [InlineData(@"a\ud800b")] // a high one
+    [InlineData(@"a\udc00b")] // a low one
+    [InlineData(@"a\udc00\ud800b")] // a pair in the wrong order
+    public async Task ToResultAsync_LoneSurrogateInATitle_KeepsTheTitleOfTheStatusCode(string title)
     {
         // Arrange
-        var body = $$"""{"title":"{{text}}","detail":"{{text}}"}""";
+        var errorWithoutBody = await ReadErrorAsync("{}");
 
         // Act
-        var error = await ReadErrorAsync(body);
+        var error = await ReadErrorAsync($$"""{"title":"{{title}}","detail":"D"}""");
 
         // Assert
-        error.Title.ShouldBe(expected);
-        error.Detail.ShouldBe(expected);
+        error.Title.ShouldBe(errorWithoutBody.Title);
+        error.Detail.ShouldBe("D");
     }
 
     [Fact]
-    public async Task ToResultAsync_LoneSurrogateInErrors_ReplacesIt()
+    public async Task ToResultAsync_LoneSurrogateInADetail_LeavesItOut()
     {
-        // Arrange
-        const string Body = """{"errors":[{"pointer":"/\ud800","detail":"D\udc00"},{"pointer":"/name","detail":"Required."}]}""";
-
         // Act
-        var error = await ReadErrorAsync(Body);
+        var error = await ReadErrorAsync("""{"title":"T","detail":"a\ud800b"}""");
 
         // Assert
-        error.GetErrorDetails().ShouldBe([new ErrorDetail("/\uFFFD", "D\uFFFD"), new ErrorDetail("/name", "Required.")]);
+        error.Title.ShouldBe("T");
+        error.Detail.ShouldBeNull();
     }
 
     [Fact]
-    public async Task ToResultAsync_LoneSurrogateInTheErrorsOfAspNetCore_ReplacesIt()
+    public async Task ToResultAsync_SurrogatePair_ReadsTheCharacter()
     {
         // Act
-        var error = await ReadErrorAsync("""{"errors":{"Name\ud800":["Required\udc00"]}}""");
+        var error = await ReadErrorAsync("""{"title":"a\ud83d\ude00b","detail":"\\ud800"}""");
 
         // Assert
-        error.GetErrorDetails().ShouldBe([new ErrorDetail("/Name\uFFFD", "Required\uFFFD")]);
-    }
-
-    [Fact]
-    public async Task ToResultAsync_LoneSurrogateInATemplate_ReplacesIt()
-    {
-        // Arrange
-        const string Body = """{"detailTemplated":{"templateId":"id\ud800","params":{"name\ud800":"value\udc00"}}}""";
-
-        // Act
-        var error = await ReadErrorAsync(Body);
-
-        // Assert
-        error.DetailTemplated.ShouldNotBeNull();
-        error.DetailTemplated.TemplateId.ShouldBe("id\uFFFD");
-        error.DetailTemplated.Parameters.ShouldNotBeNull();
-        error.DetailTemplated.Parameters["name\uFFFD"].ShouldBe("value\uFFFD");
-    }
-
-    [Fact]
-    public async Task ToResultAsync_LoneSurrogateInAnyOtherMember_ReplacesItInTheNameAndTheValue()
-    {
-        // Arrange
-        var options = new MapleResultHttpClientOptions();
-        options.MetadataFromBody.Add(_ => true);
-
-        // Act
-        var error = await ReadErrorAsync("""{"traceId":"t\ud800","plan\udc00":"p\ud800"}""", options);
-
-        // Assert
-        var metadata = error.GetMetadata();
-        metadata["traceId"].ShouldBe("t\uFFFD");
-        metadata["plan\uFFFD"].ShouldBe("p\uFFFD");
-    }
-
-    // An object stays a JsonElement, which the core reads later: a damaged one could not be read or written.
-    [Fact]
-    public async Task ToResultAsync_LoneSurrogateInsideAnObject_KeepsAnElementThatCanBeRead()
-    {
-        // Arrange
-        var options = new MapleResultHttpClientOptions();
-        options.MetadataFromBody.Add("plan");
-
-        // Act
-        var error = await ReadErrorAsync("""{"plan":{"name\ud800":"basic\udc00"}}""", options);
-
-        // Assert
-        var element = error.Extensions.RawMembers["plan"].ShouldBeOfType<JsonElement>();
-        element.GetProperty("name\uFFFD").GetString().ShouldBe("basic\uFFFD");
-    }
-
-    [Fact]
-    public async Task ToResultAsync_LoneSurrogateInAnItemAndInATypedValue_ReadsBoth()
-    {
-        // Arrange
-        var options = new MapleResultHttpClientOptions();
-        options.ExtensionsFromBody.Add<BillingPlan>("plan");
-        options.MetadataFromBody.Add<string>("region");
-
-        // Act
-        var error = await ReadErrorAsync("""{"plan":{"name":"basic\ud800"},"region":"eu\udc00"}""", options);
-
-        // Assert
-        error.TryGet<BillingPlan>(out var plan).ShouldBeTrue();
-        plan.ShouldBe(new BillingPlan("basic\uFFFD"));
-        error.GetMetadata()["region"].ShouldBe("eu\uFFFD");
+        error.Title.ShouldBe("a😀b");
+        error.Detail.ShouldBe(@"\ud800");
     }
 
     [Fact]
@@ -146,7 +79,134 @@ public sealed class HttpResponseMessageExtensionsLoneSurrogateUnitTests
         error.Title.ShouldBe("No credit.");
     }
 
-    // The name starts as the one that the package looks for, so the parser compares the damaged part too.
+    // The name starts as the one that the package looks for, so the parser would compare the damaged part too.
+    [Fact]
+    public async Task ToResultAsync_LoneSurrogateInANameOfAMember_IgnoresTheMember()
+    {
+        // Arrange
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add(_ => true);
+
+        // Act
+        var error = await ReadErrorAsync("""{"title":"T","title\ud800":"X","\udc00":1,"plan":"basic"}""", options);
+
+        // Assert
+        error.Title.ShouldBe("T");
+        error.Extensions.RawMembers.Keys.ShouldBe(["plan"]);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_LoneSurrogateInErrors_KeepsWhatIsValid()
+    {
+        // Arrange
+        const string Body =
+            """{"errors":[{"pointer":"/a","detail":"D\udc00"},{"pointer":"/\ud800","detail":"No pointer."},{"x\ud800":1,"detail":"Required."}]}""";
+
+        // Act
+        var error = await ReadErrorAsync(Body);
+
+        // Assert
+        error.GetErrorDetails().ShouldBe([new ErrorDetail(null, "No pointer."), new ErrorDetail(null, "Required.")]);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_LoneSurrogateInTheErrorsOfAspNetCore_KeepsWhatIsValid()
+    {
+        // Arrange
+        const string Body = """{"errors":{"Name":["Too short.","\udc00"],"A\ud800":["No pointer."],"B\ud800":"One message."}}""";
+
+        // Act
+        var error = await ReadErrorAsync(Body);
+
+        // Assert
+        error.GetErrorDetails().ShouldBe(
+        [
+            new ErrorDetail("/Name", "Too short."),
+            new ErrorDetail(null, "No pointer."),
+            new ErrorDetail(null, "One message.")
+        ]);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_LoneSurrogateInAParameterOfATemplate_LeavesTheParameterOut()
+    {
+        // Arrange
+        const string Body = """{"detailTemplated":{"templateId":"id","x\ud800":1,"params":{"a":1,"b":"\udc00","c":["\ud800"],"d\ud800":2}}}""";
+
+        // Act
+        var error = await ReadErrorAsync(Body);
+
+        // Assert
+        error.DetailTemplated.ShouldNotBeNull();
+        error.DetailTemplated.TemplateId.ShouldBe("id");
+        error.DetailTemplated.Parameters.ShouldNotBeNull();
+        error.DetailTemplated.Parameters.Keys.ShouldBe(["a"]);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_LoneSurrogateInTheIdentifierOfATemplate_LeavesTheTemplateOut()
+    {
+        // Act
+        var error = await ReadErrorAsync("""{"detailTemplated":{"templateId":"id\ud800"},"detail":"D"}""");
+
+        // Assert
+        error.DetailTemplated.ShouldBeNull();
+        error.Detail.ShouldBe("D");
+    }
+
+    [Theory]
+    [InlineData("""{"plan":"\ud800","traceId":"\udc00","region":"eu"}""")]
+    [InlineData("""{"plan":{"name":"basic\ud800"},"region":"eu"}""")]
+    [InlineData("""{"plan":{"name\ud800":"basic"},"region":"eu"}""")]
+    [InlineData("""{"plan":["basic",["\ud800"]],"region":"eu"}""")]
+    [InlineData("""{"plan":"basic","Plan":"\ud800","region":"eu"}""")] // the last one of a name counts, also when it is not valid
+    public async Task ToResultAsync_LoneSurrogateInTheValueOfAnotherMember_LeavesTheMemberOut(string body)
+    {
+        // Arrange
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add(_ => true);
+
+        // Act
+        var error = await ReadErrorAsync(body, options);
+
+        // Assert
+        error.Extensions.RawMembers.Keys.ShouldBe(["region"]);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_LoneSurrogateInAnItemAndInATypedValue_LeavesBothOut()
+    {
+        // Arrange
+        var options = new MapleResultHttpClientOptions();
+        options.ExtensionsFromBody.Add<BillingPlan>("plan");
+        options.MetadataFromBody.Add<string>("region");
+
+        // Act
+        var error = await ReadErrorAsync("""{"plan":{"name":"basic\ud800"},"region":"eu\udc00","title":"T"}""", options);
+
+        // Assert
+        error.TryGet<BillingPlan>(out _).ShouldBeFalse();
+        error.GetMetadata().ShouldBeEmpty();
+        error.Extensions.RawMembers.ShouldBeEmpty();
+        error.Title.ShouldBe("T");
+    }
+
+    // The item of Maple.Result.Extensions.Resilience.Abstractions keeps the valid part of its value.
+    [Fact]
+    public async Task ToResultAsync_LoneSurrogateInAPartOfARetryHint_ReadsTheOtherPart()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.ServiceUnavailable, """{"retryAfter":{"seconds":120,"at":"\ud800"}}""");
+
+        // Act
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.TryGet<RetryAfter>(out var retryAfter).ShouldBeTrue();
+        retryAfter.Delay.ShouldBe(TimeSpan.FromSeconds(120));
+    }
+
     [Fact]
     public async Task ToResultAsync_LoneSurrogateInANameOfAProblemOfASuccess_ReadsTheStatus()
     {
@@ -166,11 +226,11 @@ public sealed class HttpResponseMessageExtensionsLoneSurrogateUnitTests
     #region other content
 
     [Fact]
-    public async Task ToResultAsync_LoneSurrogateInABodyOfTheCaller_ReplacesItAndKeepsTheContentAsSent()
+    public async Task ToResultAsync_LoneSurrogateInABodyOfTheCaller_PassesNoBodyAndTheContentAsSent()
     {
         // Arrange
         const string Body = """{"code":"c","message":"m\ud800"}""";
-        ApiError? apiError = null;
+        var apiError = new ApiError("x", "x");
         string? content = null;
         using var response = ResponseFactory.CreateJson(HttpStatusCode.BadRequest, Body);
 
@@ -184,11 +244,10 @@ public sealed class HttpResponseMessageExtensionsLoneSurrogateUnitTests
             cancellationToken: CancellationToken);
 
         // Assert
-        apiError.ShouldBe(new ApiError("c", "m\uFFFD"));
+        apiError.ShouldBeNull();
         content.ShouldBe(Body);
     }
 
-    // The value of a success is not repaired: a changed value would look like the one that was sent.
     [Fact]
     public async Task ToResultFromJsonAsync_LoneSurrogateInAValue_ReturnsInvalidSuccessContent()
     {

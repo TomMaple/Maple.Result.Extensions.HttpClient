@@ -65,7 +65,7 @@ public sealed class ExceptionInfoUnitTests
     [InlineData("""{"message":"The connection was reset."}""")]
     [InlineData("""{"typeName":"System.IO.IOException","message":1}""")]
     [InlineData("""{"typeName":"\ud800"}""")]
-    [InlineData("""{"typeName":"T","type\ud800":1}""")]
+    [InlineData("""{"typeName":"T","message":"\ud800"}""")]
     public void TryRead_TextThatIsNotAnException_ReturnsFalse(string? value)
     {
         // Act
@@ -86,5 +86,17 @@ public sealed class ExceptionInfoUnitTests
         // Assert
         result.ShouldBeFalse();
         item.ShouldBeNull();
+    }
+
+    // The name starts as the one of the item, so the parser would compare the damaged part too.
+    [Fact]
+    public void TryRead_LoneSurrogateInAnUnknownMember_IgnoresTheMember()
+    {
+        // Act
+        var result = ExceptionInfo.TryRead("""{"typeName":"T","type\ud800":1,"version":"\udc00"}""", out var item);
+
+        // Assert
+        result.ShouldBeTrue();
+        item.ShouldBe(new ExceptionInfo("T", null));
     }
 }

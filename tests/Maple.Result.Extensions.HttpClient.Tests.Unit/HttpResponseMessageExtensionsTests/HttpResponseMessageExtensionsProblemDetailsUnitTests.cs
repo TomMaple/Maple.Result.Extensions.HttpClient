@@ -25,7 +25,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// An error response with an RFC 9457 problem details body, mapped without a function of the caller: the body is read as
 /// <i>Reading problem details</i> of docs/problem-details.md of the core describes.
 /// </summary>
-public class HttpResponseMessageExtensionsProblemDetailsUnitTests
+public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
 {
     #region consts
 

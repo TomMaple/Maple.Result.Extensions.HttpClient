@@ -20,7 +20,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageTask
 /// The task of a request ends with the timeout of the client: an OperationCanceledException whose inner exception is a
 /// TimeoutException, as HttpClient documents it. The result is the error RequestTimedOut; any other cancellation propagates.
 /// </summary>
-public class HttpResponseMessageTaskExtensionsTimeoutUnitTests
+public sealed class HttpResponseMessageTaskExtensionsTimeoutUnitTests
 {
     #region consts
 

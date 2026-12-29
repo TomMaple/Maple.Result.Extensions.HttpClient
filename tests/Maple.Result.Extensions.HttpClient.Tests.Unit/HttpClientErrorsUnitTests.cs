@@ -14,7 +14,7 @@ using System.Text.Json;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 
-public class HttpClientErrorsUnitTests
+public sealed class HttpClientErrorsUnitTests
 {
     #region consts
 

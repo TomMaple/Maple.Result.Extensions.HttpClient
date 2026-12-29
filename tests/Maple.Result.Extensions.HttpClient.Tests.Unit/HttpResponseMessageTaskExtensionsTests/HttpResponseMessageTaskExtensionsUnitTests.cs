@@ -20,7 +20,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageTask
 /// What every overload of ToResultAsync on the task of a request does: a response is mapped as by the overload for the response and
 /// then disposed; the arguments, the exceptions that propagate and the synchronization context.
 /// </summary>
-public class HttpResponseMessageTaskExtensionsUnitTests
+public sealed class HttpResponseMessageTaskExtensionsUnitTests
 {
     #region consts
 

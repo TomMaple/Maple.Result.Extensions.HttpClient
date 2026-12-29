@@ -15,7 +15,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Helpers;
 /// <summary>
 /// Cuts a text of an error body to MaxErrorTextLength (#55).
 /// </summary>
-public class StringExtensionsUnitTests
+public sealed class StringExtensionsUnitTests
 {
     #region Truncate
 

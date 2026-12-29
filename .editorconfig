@@ -60,6 +60,13 @@ csharp_preferred_modifier_order = public, private, protected, internal, file, co
 dotnet_diagnostic.IDE0036.severity = warning
 
 #
+# Sealed types: an internal type that nothing derives from is sealed, also in an assembly that shows its internals to the
+# tests. The rule does not check public types.
+#
+dotnet_diagnostic.CA1852.severity = warning
+dotnet_code_quality.CA1852.ignore_internalsvisibleto = true
+
+#
 # Code style
 #
 csharp_style_namespace_declarations = file_scoped

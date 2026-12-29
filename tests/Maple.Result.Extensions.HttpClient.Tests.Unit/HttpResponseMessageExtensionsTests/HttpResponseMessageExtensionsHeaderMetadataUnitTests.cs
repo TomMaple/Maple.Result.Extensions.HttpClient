@@ -18,7 +18,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// <summary>
 /// The headers of a response that the options name become metadata of the error, each under the key of its entry (the rules of #58).
 /// </summary>
-public class HttpResponseMessageExtensionsHeaderMetadataUnitTests
+public sealed class HttpResponseMessageExtensionsHeaderMetadataUnitTests
 {
     #region consts
 

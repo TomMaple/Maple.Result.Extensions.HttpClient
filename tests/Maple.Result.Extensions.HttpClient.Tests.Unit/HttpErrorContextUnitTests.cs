@@ -12,7 +12,7 @@ using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 
-public class HttpErrorContextUnitTests
+public sealed class HttpErrorContextUnitTests
 {
     #region consts
 

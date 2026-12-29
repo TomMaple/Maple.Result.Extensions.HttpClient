@@ -12,7 +12,7 @@ using Maple.Results.Extensions.HttpClient.Helpers;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Helpers;
 
-public class HttpRequestErrorDetailsUnitTests
+public sealed class HttpRequestErrorDetailsUnitTests
 {
     #region Get
 

@@ -22,7 +22,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 /// <summary>
 /// A client of IHttpClientFactory with AddMapleResult, with a fake primary handler: its options travel with every request.
 /// </summary>
-public class MapleResultHttpClientBuilderExtensionsUnitTests
+public sealed class MapleResultHttpClientBuilderExtensionsUnitTests
 {
     #region consts
 

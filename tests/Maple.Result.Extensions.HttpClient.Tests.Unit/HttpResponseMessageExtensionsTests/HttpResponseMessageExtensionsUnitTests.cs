@@ -19,7 +19,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// <summary>
 /// What every overload of ToResultAsync does: the arguments, the options, the cancellation and the response after the call.
 /// </summary>
-public class HttpResponseMessageExtensionsUnitTests
+public sealed class HttpResponseMessageExtensionsUnitTests
 {
     #region consts
 

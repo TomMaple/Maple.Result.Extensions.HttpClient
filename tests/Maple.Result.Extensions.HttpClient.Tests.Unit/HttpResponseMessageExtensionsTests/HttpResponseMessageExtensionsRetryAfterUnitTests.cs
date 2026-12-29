@@ -24,7 +24,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// The Retry-After header of an error response becomes the retry hint of the error (Rules 10 and 11 of #31), a RetryAfter
 /// item of Maple.Result.Extensions.Resilience.Abstractions.
 /// </summary>
-public class HttpResponseMessageExtensionsRetryAfterUnitTests
+public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
 {
     #region consts
 

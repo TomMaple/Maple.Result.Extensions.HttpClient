@@ -17,7 +17,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.ProblemDetails;
 /// The errors member of problem details on its own; the rules of each shape are tested through ToResultAsync
 /// (HttpResponseMessageExtensionsProblemDetailsUnitTests).
 /// </summary>
-public class ErrorDetailsReaderUnitTests
+public sealed class ErrorDetailsReaderUnitTests
 {
     #region Read
 

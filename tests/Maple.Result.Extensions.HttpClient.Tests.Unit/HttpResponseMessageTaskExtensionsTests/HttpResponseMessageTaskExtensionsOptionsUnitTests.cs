@@ -22,7 +22,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageTask
 /// The options of an error without a response: the argument, else the options of the request that the handler of AddMapleResult
 /// remembered for the exception, else Default; and the message of the exception, which only IncludeExceptionMessage stores.
 /// </summary>
-public class HttpResponseMessageTaskExtensionsOptionsUnitTests
+public sealed class HttpResponseMessageTaskExtensionsOptionsUnitTests
 {
     #region consts
 

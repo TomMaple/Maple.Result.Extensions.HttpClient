@@ -20,7 +20,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// <summary>
 /// ToResultFromJsonOrDefaultAsync: a response without a value is a success with the default value of T (#53).
 /// </summary>
-public class HttpResponseMessageExtensionsOrDefaultUnitTests
+public sealed class HttpResponseMessageExtensionsOrDefaultUnitTests
 {
     #region consts
 

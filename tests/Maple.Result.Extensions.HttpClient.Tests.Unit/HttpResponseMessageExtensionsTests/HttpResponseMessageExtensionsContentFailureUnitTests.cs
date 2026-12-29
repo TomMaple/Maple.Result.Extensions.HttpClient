@@ -21,7 +21,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// The status code and the headers have arrived, but reading the content fails (e.g., the connection drops): the result is an
 /// Unavailable error, for a success and for an error status code alike.
 /// </summary>
-public class HttpResponseMessageExtensionsContentFailureUnitTests
+public sealed class HttpResponseMessageExtensionsContentFailureUnitTests
 {
     #region consts
 

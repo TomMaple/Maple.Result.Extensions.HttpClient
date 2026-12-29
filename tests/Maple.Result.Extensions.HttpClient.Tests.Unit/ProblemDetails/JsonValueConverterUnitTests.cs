@@ -17,7 +17,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.ProblemDetails;
 /// The values of the extension members and of the template parameters: plain .NET values, because <c>TryGetMetadata&lt;T&gt;</c> does
 /// not convert and a <see cref="JsonElement" /> cannot be stored by the serializer packages.
 /// </summary>
-public class JsonValueConverterUnitTests
+public sealed class JsonValueConverterUnitTests
 {
     #region ConvertToValue
 

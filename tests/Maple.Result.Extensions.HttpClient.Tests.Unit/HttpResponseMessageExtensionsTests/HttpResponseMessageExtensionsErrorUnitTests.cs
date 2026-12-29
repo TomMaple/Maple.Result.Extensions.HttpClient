@@ -20,7 +20,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// <summary>
 /// A response with an error status code, mapped without a function of the caller: the status code decides the category and the title.
 /// </summary>
-public class HttpResponseMessageExtensionsErrorUnitTests
+public sealed class HttpResponseMessageExtensionsErrorUnitTests
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

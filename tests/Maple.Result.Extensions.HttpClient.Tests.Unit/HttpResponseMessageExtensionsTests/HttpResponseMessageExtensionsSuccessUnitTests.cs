@@ -282,12 +282,13 @@ public sealed class HttpResponseMessageExtensionsSuccessUnitTests
         result.Value.ShouldBe(new Order(42, "Zoë"));
     }
 
-    // A character set that the runtime does not know (the misspelt "utf8", or windows-1252 without its provider) must not throw;
-    // JSON is UTF-8 unless stated otherwise (RFC 8259).
+    // A character set that the runtime does not know (the misspelt "utf8", or windows-1252 without its provider), or that it does not
+    // support (UTF-7), must not throw; JSON is UTF-8 unless stated otherwise (RFC 8259).
     [Theory]
     [InlineData("application/json; charset=utf8")]
     [InlineData("application/json; charset=windows-1252")]
     [InlineData("application/json; charset=bogus")]
+    [InlineData("application/json; charset=utf-7")]
     public async Task ToResultFromJsonAsync_JsonWithAnUnknownCharacterSet_IsReadAsUtf8(string contentType)
     {
         // Arrange

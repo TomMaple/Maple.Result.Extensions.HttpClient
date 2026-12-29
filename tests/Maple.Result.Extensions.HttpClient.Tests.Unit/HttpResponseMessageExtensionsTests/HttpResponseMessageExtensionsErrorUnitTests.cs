@@ -185,11 +185,14 @@ public sealed class HttpResponseMessageExtensionsErrorUnitTests
 
     #region content
 
-    // An error page of a proxy in a character set that the runtime does not know must not make the call throw.
+    // An error page of a proxy in a character set that the runtime does not know, or knows but does not support (UTF-7), must not make
+    // the call throw.
     [Theory]
     [InlineData("text/html; charset=windows-1252")]
     [InlineData("text/html; charset=utf8")]
     [InlineData("application/json; charset=bogus")]
+    [InlineData("text/html; charset=utf-7")]
+    [InlineData("application/json; charset=\"unicode-1-1-utf-7\"")]
     public async Task ToResultAsync_ErrorBodyWithAnUnknownCharacterSet_ReturnsTheErrorOfTheStatusCode(string contentType)
     {
         // Arrange

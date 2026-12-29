@@ -24,9 +24,10 @@ namespace Maple.Results.Extensions.HttpClient.Content;
 ///     Reads the content of a response as text or as <i>JSON</i>, in the character set that its <c>Content-Type</c> header names.
 /// </summary>
 /// <remarks>
-///     A character set that the runtime does not know (e.g., <c>windows-1252</c> without its provider, or the misspelt <c>utf8</c>) counts
-///     as none: the text is read in the encoding of a byte order mark, else as UTF-8. <see cref="HttpContent.ReadAsStringAsync(CancellationToken)" />
-///     throws an <see cref="InvalidOperationException" /> for it, which would turn the error page of a proxy into an exception.
+///     A character set that the runtime does not know (e.g., <c>windows-1252</c> without its provider, or the misspelt <c>utf8</c>) or does
+///     not support (<c>utf-7</c>) counts as none: the text is read in the encoding of a byte order mark, else as UTF-8.
+///     <see cref="HttpContent.ReadAsStringAsync(CancellationToken)" /> throws for it, which would turn the error page of a proxy into an
+///     exception.
 /// </remarks>
 internal static class HttpContentReader
 {
@@ -204,7 +205,7 @@ internal static class HttpContentReader
     }
 
     /// <summary>
-    ///     Returns the encoding of the character set, or <see langword="null" /> when the runtime does not know it.
+    ///     Returns the encoding of the character set, or <see langword="null" /> when the runtime does not know or support it.
     /// </summary>
     private static Encoding? FindEncoding(string charSet)
     {
@@ -212,8 +213,9 @@ internal static class HttpContentReader
         {
             return Encoding.GetEncoding(charSet);
         }
-        catch (ArgumentException)
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
         {
+            // A NotSupportedException: UTF-7, which the runtime knows but does not decode, as it is not secure.
             return null;
         }
     }

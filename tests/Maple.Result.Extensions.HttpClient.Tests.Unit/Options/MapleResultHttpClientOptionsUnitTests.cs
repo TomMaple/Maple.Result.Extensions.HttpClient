@@ -17,7 +17,7 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 
-public class MapleResultHttpClientOptionsUnitTests
+public sealed class MapleResultHttpClientOptionsUnitTests
 {
     #region constructor
 

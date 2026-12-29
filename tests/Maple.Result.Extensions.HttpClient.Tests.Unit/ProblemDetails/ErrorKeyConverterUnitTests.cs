@@ -16,7 +16,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.ProblemDetails;
 /// <summary>
 /// The keys of the errors of an ASP.NET Core ValidationProblemDetails body, converted to JSON Pointers (RFC 6901).
 /// </summary>
-public class ErrorKeyConverterUnitTests
+public sealed class ErrorKeyConverterUnitTests
 {
     #region ConvertToPointer
 

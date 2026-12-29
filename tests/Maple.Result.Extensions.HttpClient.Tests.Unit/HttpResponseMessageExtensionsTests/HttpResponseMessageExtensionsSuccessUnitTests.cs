@@ -22,7 +22,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// <summary>
 /// A response with a success status code: Result ignores the body, and Result&lt;T&gt; reads it as T.
 /// </summary>
-public class HttpResponseMessageExtensionsSuccessUnitTests
+public sealed class HttpResponseMessageExtensionsSuccessUnitTests
 {
     #region consts
 

@@ -14,7 +14,7 @@ using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Helpers;
 
-public class HttpStatusPhrasesUnitTests
+public sealed class HttpStatusPhrasesUnitTests
 {
     #region Get
 

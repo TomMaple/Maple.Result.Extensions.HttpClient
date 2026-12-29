@@ -20,7 +20,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// The recipes of the guides (Mapping Responses, A 422: Failure or Validation) that choose the category of a 422 (#85). Each test
 /// runs a recipe as the guide writes it.
 /// </summary>
-public class HttpResponseMessageExtensionsCategoryRecipesUnitTests
+public sealed class HttpResponseMessageExtensionsCategoryRecipesUnitTests
 {
     #region consts
 

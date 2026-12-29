@@ -21,7 +21,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageTask
 /// The task of a request fails with an HttpRequestException (e.g., no connection): the result is the error RequestFailed, or the error
 /// of a status code when the exception has one of a response.
 /// </summary>
-public class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
+public sealed class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
 {
     #region consts
 

@@ -21,7 +21,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// A response with an error status code whose body is read as a type of the caller and mapped by a function of the caller:
 /// one that changes a builder, or one that returns the error.
 /// </summary>
-public class HttpResponseMessageExtensionsMapperUnitTests
+public sealed class HttpResponseMessageExtensionsMapperUnitTests
 {
     #region consts
 

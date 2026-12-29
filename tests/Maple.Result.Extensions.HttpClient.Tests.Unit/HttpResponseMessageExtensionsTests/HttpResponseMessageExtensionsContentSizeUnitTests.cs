@@ -23,7 +23,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// <summary>
 /// The size of the body of an error that is read: <see cref="MapleResultHttpClientOptions.MaxErrorContentSize" /> (#54).
 /// </summary>
-public class HttpResponseMessageExtensionsContentSizeUnitTests
+public sealed class HttpResponseMessageExtensionsContentSizeUnitTests
 {
     #region consts
 

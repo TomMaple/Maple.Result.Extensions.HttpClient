@@ -22,7 +22,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// The reset headers of a rate limit that the options name (#120) become the retry hint of an error, when no other header gave one
 /// and the remaining quota is used up.
 /// </summary>
-public class HttpResponseMessageExtensionsRateLimitResetUnitTests
+public sealed class HttpResponseMessageExtensionsRateLimitResetUnitTests
 {
     #region consts
 

@@ -21,7 +21,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExte
 /// <summary>
 /// Problem details of a response with a success status: <see cref="MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError" />, on by default (#56).
 /// </summary>
-public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
+public sealed class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
 {
     #region consts
 

@@ -17,7 +17,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.ProblemDetails;
 /// <summary>
 /// The reader on its own; the rules of each member are tested through ToResultAsync (HttpResponseMessageExtensionsProblemDetailsUnitTests).
 /// </summary>
-public class ProblemDetailsReaderUnitTests
+public sealed class ProblemDetailsReaderUnitTests
 {
     #region Read
 

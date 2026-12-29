@@ -15,7 +15,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit;
 
 // The package ID and the assembly name are Maple.Result.Extensions.HttpClient; the namespaces are Maple.Results.*,
 // as in the core.
-public class NamespaceUnitTests
+public sealed class NamespaceUnitTests
 {
     [Fact]
     public void AssemblyName_Library_IsPackageId()

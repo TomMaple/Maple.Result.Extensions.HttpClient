@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient.ErrorExtensions](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorExtensions/HttpRequestFailure.cs#L69" target="_blank">HttpRequestFailure.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/ErrorExtensions/HttpRequestFailure.cs#L71" target="_blank">HttpRequestFailure.cs</a>
 
 Writes the item as a text: the name of its [RequestError](HttpRequestFailure_RequestError.md), e.g., `NameResolutionError`.
 

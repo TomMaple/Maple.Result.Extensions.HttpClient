@@ -26,13 +26,30 @@ and wins over both; a shared rule is changed there, not here.
 	* A value of a response is untrusted and never throws: what cannot be read is dropped, or stays a raw member of the error
 	  when the options name it, and the error keeps what the status code gives it. Only an invalid argument of the caller
 	  is rejected with an exception.
+	* Formatting: the rules are in `.editorconfig` and in the shared conventions. The job `build` checks them in three steps,
+	  which also run before opening a pull request:
+
+	  | Command | Checks |
+	  | --- | --- |
+	  | `dotnet format --verify-no-changes` | Indentation, spaces, `using` directives and the code style rules of .NET |
+	  | `python .github/scripts/check_formatting.py` | What no tool knows: lines up to 160 characters; `&&`, `\|\|`, a `??` chain and `?? throw` at the start of a line; the `=>` of a method on a new line; no `(await …).Member`; in `src`, simple arguments and initializer values |
+	  | `dotnet jb cleanupcode` (see below) | What ReSharper applies: the wrapping (e.g., one operand of `?:` per line), and the empty line after a statement that spans several lines |
+
+	  ReSharper reformats the files, so commit first and look at the difference. Its version is in `.config/dotnet-tools.json`;
+	  `dotnet tool restore` installs it:
+
+	  ```shell
+	  dotnet jb cleanupcode Maple.Result.Extensions.HttpClient.slnx --profile="Built-in: Reformat Code" --include="**/*.cs"
+	  ```
+
+	  The profile is *Reformat Code*, not *Full Cleanup*, which reorders the members against the shared conventions.
+	* Left to the review, as no step checks them: the chained calls in `src`, the empty line before a control-flow statement
+	  and after the guards, and the regions with the order of the members.
 1. Tests
 	* One unit test project, `tests/Maple.Result.Extensions.HttpClient.Tests.Unit`, and the Native AOT test application,
 	  `tests/Maple.Result.Extensions.HttpClient.Tests.Aot`: a console application without a test framework that runs the
 	  public API as a published Native AOT binary (CI runs it; `dotnet run` runs it without AOT). A new public member
 	  that needs metadata or reflection gets a scenario there.
-	* Formatting of tests: a chain of two or more calls goes one call per line, with the receiver on its own line; any
-	  other statement stays on one line up to 200 characters (160 in the shared conventions).
 	* Each step is asserted explicitly, without the null-forgiving operator `!`: e.g., `result.Error.ShouldNotBeNull()`
 	  before `result.Error.Category.ShouldBe(…)`.
 	* The `TimeProvider` of a test that depends on the time is `FakeTimeProvider`, which a test moves.

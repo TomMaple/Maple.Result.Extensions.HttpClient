@@ -32,7 +32,7 @@ and wins over both; a shared rule is changed there, not here.
 	  | Command | Checks |
 	  | --- | --- |
 	  | `dotnet format --verify-no-changes` | Indentation, spaces, `using` directives and the code style rules of .NET |
-	  | `python .github/scripts/check_formatting.py` | What no tool knows: lines up to 160 characters; `&&`, `\|\|`, a `??` chain and `?? throw` at the start of a line; the `=>` of a method on a new line; no `(await …).Member`; in `src`, simple arguments and initializer values |
+	  | `python .github/scripts/check_formatting.py` | What no tool knows: lines up to 160 characters; `&&`, `\|\|`, a `??` chain and `?? throw` at the start of a line; the `=>` of a method on a new line; no empty line before the `return` of a block of two one-line statements; no `(await …).Member`; in `src`, simple arguments and initializer values |
 	  | `dotnet jb cleanupcode` (see below) | What ReSharper applies: the wrapping (e.g., one operand of `?:` per line), and the empty line after a statement that spans several lines |
 
 	  ReSharper reformats the files, so commit first and look at the difference. Its version is in `.config/dotnet-tools.json`;
@@ -43,8 +43,8 @@ and wins over both; a shared rule is changed there, not here.
 	  ```
 
 	  The profile is *Reformat Code*, not *Full Cleanup*, which reorders the members against the shared conventions.
-	* Left to the review, as no step checks them: the chained calls in `src`, the empty line before a control-flow statement
-	  and after the guards, and the regions with the order of the members.
+	* Left to the review, as no step checks them: the chained calls in `src`, the empty line before the control-flow statement
+	  of a longer block and after the guards, and the regions with the order of the members.
 1. Tests
 	* One unit test project, `tests/Maple.Result.Extensions.HttpClient.Tests.Unit`, and the Native AOT test application,
 	  `tests/Maple.Result.Extensions.HttpClient.Tests.Aot`: a console application without a test framework that runs the

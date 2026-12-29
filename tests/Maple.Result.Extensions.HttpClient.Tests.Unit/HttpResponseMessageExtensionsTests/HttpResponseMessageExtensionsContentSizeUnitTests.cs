@@ -414,7 +414,6 @@ public sealed class HttpResponseMessageExtensionsContentSizeUnitTests
     private static string PadTo(string json, int size)
     {
         var padding = size - Encoding.UTF8.GetByteCount(json);
-
         return string.Concat(json.AsSpan(0, json.Length - 1), new string(' ', padding), "}");
     }
 

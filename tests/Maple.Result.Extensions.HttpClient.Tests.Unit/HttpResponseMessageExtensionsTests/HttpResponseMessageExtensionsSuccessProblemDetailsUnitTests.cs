@@ -235,7 +235,6 @@ public sealed class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
             MapStatus = statusCode =>
             {
                 received.Add(statusCode);
-
                 return ErrorCategory.Validation;
             }
         };
@@ -292,7 +291,6 @@ public sealed class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
             MapStatus = _ =>
             {
                 mapStatusCalls++;
-
                 return null;
             }
         };

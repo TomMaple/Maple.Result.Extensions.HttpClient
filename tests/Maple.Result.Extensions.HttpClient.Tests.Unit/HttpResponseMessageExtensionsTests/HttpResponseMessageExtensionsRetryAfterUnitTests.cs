@@ -1230,7 +1230,6 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
     private static Task<Error> ReadErrorAsync(HttpResponseMessage response, TimeProvider timeProvider)
     {
         var options = new MapleResultHttpClientOptions { TimeProvider = timeProvider };
-
         return ReadErrorAsync(response, options);
     }
 

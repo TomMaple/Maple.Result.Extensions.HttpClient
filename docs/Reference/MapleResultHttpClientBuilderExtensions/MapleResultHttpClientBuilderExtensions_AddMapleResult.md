@@ -43,7 +43,7 @@ The `builder` or the `configure` function is `null`.
 ### Remarks
 The function runs when a client is created, not here: an exception that it throws is thrown then, and so is an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) if the options cannot be made read-only (see [MakeReadOnly()](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MakeReadOnly.md)).
 
-The last call for a client wins, also over a call in `ConfigureHttpClientDefaults`: its handler replaces the one of an earlier call, where the last call adds it. The function starts from a copy of the options of the earlier call (or from new options), so it sets only what differs, adds to the collections, and can call a function of the earlier options (e.g., [MapStatus](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md)). The options of the earlier call stay unchanged.
+The last call for a client wins, also over a call in `ConfigureHttpClientDefaults`: its handler replaces the one of an earlier call, where the last call adds it. The function starts from a copy of the options of the earlier call (or from new options), so it sets only what differs, changes the entries of the collections, and can call a function of the earlier options (e.g., [MapStatus](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md)). The options of the earlier call stay unchanged.
 
 ### Examples
 ```csharp

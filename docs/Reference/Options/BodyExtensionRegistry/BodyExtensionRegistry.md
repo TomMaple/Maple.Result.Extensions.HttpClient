@@ -19,7 +19,7 @@ The names ignore the case. A value that cannot be read as the item (e.g., anothe
 
 The retry hint (`retryAfter` and `retryable`) is read by the package itself; adding its items changes nothing.
 
-An instance is created by its options, and it becomes read-only together with them; after that, [Add](BodyExtensionRegistry_Add.md) throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception).
+An instance is created by its options, and it becomes read-only together with them; after that, the methods that change it throw an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception).
 
 ## Methods
 | Name | Description |
@@ -27,6 +27,8 @@ An instance is created by its options, and it becomes read-only together with th
 | [Add&lt;T&gt;()](BodyExtensionRegistry_Add.md#addt) | Adds a public item, which is read from the member that has its name, with its own method. |
 | [Add&lt;T&gt;(String, Func&lt;JsonElement, T&gt;)](BodyExtensionRegistry_Add.md#addtstring-funcjsonelement-t) | Adds an item that a function creates from a member. |
 | [Add&lt;T&gt;(String)](BodyExtensionRegistry_Add.md#addtstring) | Adds an item that is deserialized from a member. |
+| [Clear()](BodyExtensionRegistry_Clear.md) | Removes every item, so that no member is read as one. |
+| [Remove(String)](BodyExtensionRegistry_Remove.md) | Removes the item of a member, which is then read as any other member. |
 
 ## Examples
 ```csharp

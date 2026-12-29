@@ -133,7 +133,8 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 `OrdersClient` maps a 404 to `Failure` and a 422 to `Validation`, as the defaults do, and keeps their naming policy and their header. Every other client has the options of the defaults, which the function of a client does not change.
 
 * **A setting** replaces the one of the defaults. **A function** of the defaults (`MapStatus`, `ConfigureError`) runs only if the new one calls it, as above.
-* **The collections** (`ExtensionsFromBody`, `MetadataFromBody`, `MetadataFromHeaders`, `RateLimitResets`, `RateLimitResetStatusCodes`) keep the entries of the defaults, and the function adds to them. An entry cannot be removed: a client that needs fewer starts again with `AddMapleResult()` or with a function that returns the options, which replace those of the defaults as a whole.
+* **The collections** (`ExtensionsFromBody`, `MetadataFromBody`, `MetadataFromHeaders`, `RateLimitResets`, `RateLimitResetStatusCodes`) keep the entries of the defaults, and the function adds to them, or removes entries with `Remove` and `Clear`, e.g., `options.MetadataFromHeaders.Remove("requestId")`. To change an entry, remove it and add it again; it is the last one then. A function of `MetadataFromBody` has no name, so only `Clear` removes it.
+* **To start again** without the options of the defaults, use `AddMapleResult()` or a function that returns the options: they replace those of the defaults as a whole.
 * **The `JsonSerializerOptions`** of the defaults are read-only: assign new ones to change them, e.g., `new JsonSerializerOptions(options.JsonSerializerOptions) { … }`.
 
 ## Asking for problem details

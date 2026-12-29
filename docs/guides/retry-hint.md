@@ -222,7 +222,7 @@ See [Response Headers](response-headers.md) for the rules of `MetadataFromHeader
 ### The status codes of a reset
 APIs send the headers of their rate limits on every response, so a reset is read only where the status code can mean that a limit is used up: 408, 413, 429, 502, 503 and 504. When the last allowed request gets a 404, nothing remains of the limit, but the 404 is no reason to repeat the request. The same holds for a 500.
 
-An API that answers a used up limit with another status code (e.g., GitHub with a 403) gets its resets read once the code is added to `MapleResultHttpClientOptions.RateLimitResetStatusCodes`, as in the example above. A code below 400 throws an `ArgumentOutOfRangeException`: a success and a redirect have no retry hint. A code cannot be removed, and the collection becomes read-only with its options.
+An API that answers a used up limit with another status code (e.g., GitHub with a 403) gets its resets read once the code is added to `MapleResultHttpClientOptions.RateLimitResetStatusCodes`, as in the example above. A code below 400 throws an `ArgumentOutOfRangeException`: a success and a redirect have no retry hint. `Remove` takes a code off the list, also one of the six above, and `Clear` takes all of them, so that no reset is read. The collection becomes read-only with its options.
 
 The list is only for the resets: `Retry-After` and its kin in milliseconds are read on every 4xx and 5xx.
 

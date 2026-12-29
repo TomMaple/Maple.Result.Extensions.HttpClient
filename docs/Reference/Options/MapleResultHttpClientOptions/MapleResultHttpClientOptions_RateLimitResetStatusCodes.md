@@ -18,7 +18,7 @@ The status codes; 408, 413, 429, 502, 503 and 504 by default.
 ## Remarks
 APIs send the headers of their rate limits on every response, so a reset is read only where the status code can mean that a limit is used up. Add a code for an API that answers a used up limit with it, e.g., 403 for GitHub; [RateLimitResetStatusCodeCollection](../RateLimitResetStatusCodeCollection/RateLimitResetStatusCodeCollection.md#remarks) has the rules. The headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After` do not depend on it: they are read on every 4xx and 5xx.
 
-The collection becomes read-only together with this instance: [Add(HttpStatusCode)](../RateLimitResetStatusCodeCollection/RateLimitResetStatusCodeCollection_Add.md) then throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). The collection of [Default](MapleResultHttpClientOptions_Default.md) cannot be changed.
+The collection becomes read-only together with this instance: [Add(HttpStatusCode)](../RateLimitResetStatusCodeCollection/RateLimitResetStatusCodeCollection_Add.md), [Clear()](../RateLimitResetStatusCodeCollection/RateLimitResetStatusCodeCollection_Clear.md) and [Remove(HttpStatusCode)](../RateLimitResetStatusCodeCollection/RateLimitResetStatusCodeCollection_Remove.md) then throw an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). The collection of [Default](MapleResultHttpClientOptions_Default.md) cannot be changed.
 
 ## Examples
 ```csharp

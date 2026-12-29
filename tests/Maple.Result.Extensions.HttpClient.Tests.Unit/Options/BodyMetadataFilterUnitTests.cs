@@ -493,6 +493,44 @@ public sealed class BodyMetadataFilterUnitTests
 
     #endregion
 
+    #region Clear
+
+    [Fact]
+    public void Clear_NameTypeAndFunction_RemovesAll()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+        sut.Add("orderId");
+        sut.Add<int[]>("scores");
+        sut.Add(_ => true);
+
+        // Act
+        sut.Clear();
+
+        // Assert
+        sut.Accepts("orderId").ShouldBeFalse();
+        sut.Accepts("scores").ShouldBeFalse();
+        sut.FindValueReader("scores").ShouldBeNull();
+    }
+
+    [Fact]
+    public void Clear_ReadOnlyFilter_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+        sut.Add("orderId");
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(sut.Clear);
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.Accepts("orderId").ShouldBeTrue();
+    }
+
+    #endregion
+
     #region MakeReadOnly
 
     [Fact]
@@ -507,6 +545,140 @@ public sealed class BodyMetadataFilterUnitTests
         sut.MakeReadOnly();
 
         // Assert
+        sut.Accepts("orderId").ShouldBeTrue();
+    }
+
+    #endregion
+
+    #region Remove
+
+    [Theory]
+    [InlineData("orderId")]
+    [InlineData("ORDERID")]
+    public void Remove_NameInAnyCase_RemovesItAndReturnsTrue(string memberName)
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+        sut.Add("orderId", "balance");
+
+        // Act
+        var result = sut.Remove(memberName);
+
+        // Assert
+        result.ShouldBeTrue();
+        sut.Accepts("orderId").ShouldBeFalse();
+        sut.Accepts("balance").ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Remove_NameWithAType_RemovesItAndReturnsTrue()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+        sut.Add<int[]>("scores");
+
+        // Act
+        var result = sut.Remove("SCORES");
+
+        // Assert
+        result.ShouldBeTrue();
+        sut.FindValueReader("scores").ShouldBeNull();
+    }
+
+    // Both entries accept the member, so removing one would leave it in the metadata.
+    [Fact]
+    public void Remove_NameAddedWithAndWithoutAType_RemovesBoth()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+        sut.Add("scores");
+        sut.Add<int[]>("scores");
+
+        // Act
+        var result = sut.Remove("scores");
+
+        // Assert
+        result.ShouldBeTrue();
+        sut.Accepts("scores").ShouldBeFalse();
+        sut.FindValueReader("scores").ShouldBeNull();
+    }
+
+    // A function has no name, so only Clear removes it.
+    [Fact]
+    public void Remove_NameThatAFunctionAcceptsToo_IsStillAccepted()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+        sut.Add("orderId");
+        sut.Add(name => name.StartsWith("order", StringComparison.Ordinal));
+
+        // Act
+        var result = sut.Remove("orderId");
+
+        // Assert
+        result.ShouldBeTrue();
+        sut.Accepts("orderId").ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("balance")]
+    [InlineData("traceId")]
+    [InlineData("")]
+    public void Remove_NameThatIsNotThere_ReturnsFalse(string memberName)
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+        sut.Add("orderId");
+
+        // Act
+        var result = sut.Remove(memberName);
+
+        // Assert
+        result.ShouldBeFalse();
+        sut.Accepts("orderId").ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Remove_ThenAddOfT_ChangesTheType()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+        sut.Add<string>("scores");
+
+        // Act
+        sut.Remove("scores");
+        sut.Add<int[]>("scores");
+
+        // Assert
+        ReadValue(sut, "scores", "[1,2]").ShouldBe(new[] { 1, 2 });
+    }
+
+    [Fact]
+    public void Remove_NullName_ThrowsArgumentNullException()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+
+        // Act
+        var exception = Record.Exception(() => sut.Remove(null!));
+
+        // Assert
+        exception.ShouldBeOfType<ArgumentNullException>().ParamName.ShouldBe("memberName");
+    }
+
+    [Fact]
+    public void Remove_ReadOnlyFilter_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new BodyMetadataFilter();
+        sut.Add("orderId");
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.Remove("orderId"));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
         sut.Accepts("orderId").ShouldBeTrue();
     }
 

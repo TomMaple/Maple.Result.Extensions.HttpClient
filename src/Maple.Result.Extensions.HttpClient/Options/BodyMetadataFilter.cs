@@ -41,7 +41,7 @@ namespace Maple.Results.Extensions.HttpClient.Options;
 ///         <c>exception</c> of the developer exception page of ASP.NET Core, with the headers of the request) is therefore dropped.
 ///     </para>
 ///     <para>
-///         The filter becomes read-only together with its options; after that, its <c>Add</c> methods throw an
+///         The filter becomes read-only together with its options; after that, the methods that change it throw an
 ///         <see cref="InvalidOperationException" />.
 ///     </para>
 /// </remarks>
@@ -50,7 +50,7 @@ public sealed class BodyMetadataFilter
     #region consts
 
     private const string ReadOnlyMessage =
-        "The members of the body are read-only, because their options were used or MakeReadOnly was called; create new options to add an entry.";
+        "The members of the body are read-only, because their options were used or MakeReadOnly was called; create new options to change them.";
 
     #endregion
 
@@ -148,6 +148,43 @@ public sealed class BodyMetadataFilter
                 $"The member ‘{memberName}’ was added with a type already; the names ignore the case.",
                 nameof(memberName));
         }
+    }
+
+    /// <summary>
+    ///     Removes every entry: the names, the types and the functions.
+    /// </summary>
+    /// <remarks><c>traceId</c> is not an entry: it is still kept.</remarks>
+    /// <exception cref="InvalidOperationException">If the options of the filter are read-only.</exception>
+    public void Clear()
+    {
+        EnsureMutable();
+
+        _names.Clear();
+        _predicates.Clear();
+        _valueReaders.Clear();
+    }
+
+    /// <summary>
+    ///     Removes the name of a member, whether it was added with a type, without one, or both.
+    /// </summary>
+    /// <param name="memberName">The name of the member, e.g., <c>orderId</c>; it ignores the case.</param>
+    /// <returns><see langword="true" /> if the name was removed; <see langword="false" /> if it was not added.</returns>
+    /// <remarks>
+    ///     A function has no name, so only <see cref="Clear" /> removes it: a member that a function accepts is still kept.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">If <paramref name="memberName" /> is <see langword="null" />.</exception>
+    /// <exception cref="InvalidOperationException">If the options of the filter are read-only.</exception>
+    public bool Remove(string memberName)
+    {
+        ArgumentNullException.ThrowIfNull(memberName);
+        EnsureMutable();
+
+        // Both, as a member can be added with a type and without one.
+        var isNameRemoved = _names.Remove(memberName);
+        var isTypeRemoved = _valueReaders.Remove(memberName);
+
+        return isNameRemoved
+            || isTypeRemoved;
     }
 
     #region internal methods

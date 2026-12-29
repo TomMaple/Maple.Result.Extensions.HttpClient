@@ -17,7 +17,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 /// The reset headers of the rate limits of an API, which the options of a client name with their format (#120): a mistake in the
 /// configuration is found when an entry is added, not when a response is mapped.
 /// </summary>
-public class RateLimitResetCollectionUnitTests
+public sealed class RateLimitResetCollectionUnitTests
 {
     #region consts
 
@@ -296,6 +296,41 @@ public class RateLimitResetCollectionUnitTests
 
     #endregion
 
+    #region Clear
+
+    [Fact]
+    public void Clear_SeveralEntries_RemovesAll()
+    {
+        // Arrange
+        var sut = new RateLimitResetCollection();
+        sut.Add(HeaderName, RateLimitResetFormat.UnixTime);
+        sut.Add("ratelimit-reset", RateLimitResetFormat.Seconds);
+
+        // Act
+        sut.Clear();
+
+        // Assert
+        sut.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Clear_ReadOnlyCollection_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new RateLimitResetCollection();
+        sut.Add(HeaderName, RateLimitResetFormat.UnixTime);
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(sut.Clear);
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.Count.ShouldBe(1);
+    }
+
+    #endregion
+
     #region Count
 
     [Fact]
@@ -392,6 +427,94 @@ public class RateLimitResetCollectionUnitTests
 
         // Assert
         sut.ShouldHaveSingleItem().HeaderName.ShouldBe(HeaderName);
+    }
+
+    #endregion
+
+    #region Remove
+
+    [Theory]
+    [InlineData("x-ratelimit-reset")]
+    [InlineData("X-RateLimit-Reset")]
+    public void Remove_HeaderInAnyCase_RemovesTheEntryAndReturnsTrue(string headerName)
+    {
+        // Arrange
+        var sut = new RateLimitResetCollection();
+        sut.Add(HeaderName, RateLimitResetFormat.UnixTime, RemainingHeaderName);
+        sut.Add("ratelimit-reset", RateLimitResetFormat.Seconds);
+
+        // Act
+        var result = sut.Remove(headerName);
+
+        // Assert
+        result.ShouldBeTrue();
+        sut.ShouldHaveSingleItem().HeaderName.ShouldBe("ratelimit-reset");
+    }
+
+    // The remaining header is a part of an entry, not its name.
+    [Theory]
+    [InlineData("ratelimit-reset")]
+    [InlineData(RemainingHeaderName)]
+    [InlineData("")]
+    public void Remove_HeaderThatIsNotThere_ReturnsFalse(string headerName)
+    {
+        // Arrange
+        var sut = new RateLimitResetCollection();
+        sut.Add(HeaderName, RateLimitResetFormat.UnixTime, RemainingHeaderName);
+
+        // Act
+        var result = sut.Remove(headerName);
+
+        // Assert
+        result.ShouldBeFalse();
+        sut.Count.ShouldBe(1);
+    }
+
+    // The first reset that counts is the hint, so the order matters.
+    [Fact]
+    public void Remove_ThenAdd_ChangesTheFormatAndMakesItTheLastEntry()
+    {
+        // Arrange
+        var sut = new RateLimitResetCollection();
+        sut.Add(HeaderName, RateLimitResetFormat.UnixTime);
+        sut.Add("ratelimit-reset", RateLimitResetFormat.Seconds);
+
+        // Act
+        sut.Remove(HeaderName);
+        sut.Add(HeaderName, RateLimitResetFormat.Date);
+
+        // Assert
+        sut.Select(entry => entry.HeaderName).ShouldBe(["ratelimit-reset", HeaderName]);
+        sut.GetEntry(1).Format.ShouldBe(RateLimitResetFormat.Date);
+    }
+
+    [Fact]
+    public void Remove_NullHeaderName_ThrowsArgumentNullException()
+    {
+        // Arrange
+        var sut = new RateLimitResetCollection();
+
+        // Act
+        var exception = Record.Exception(() => sut.Remove(null!));
+
+        // Assert
+        exception.ShouldBeOfType<ArgumentNullException>().ParamName.ShouldBe("headerName");
+    }
+
+    [Fact]
+    public void Remove_ReadOnlyCollection_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new RateLimitResetCollection();
+        sut.Add(HeaderName, RateLimitResetFormat.UnixTime);
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.Remove(HeaderName));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.Count.ShouldBe(1);
     }
 
     #endregion

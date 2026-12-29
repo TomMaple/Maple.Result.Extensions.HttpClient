@@ -51,7 +51,7 @@ public sealed class BodyExtensionRegistry
     #region consts
 
     private const string ReadOnlyMessage =
-        "The items of the body are read-only, because their options were used or MakeReadOnly was called; create new options to add an item.";
+        "The items of the body are read-only, because their options were used or MakeReadOnly was called; create new options to change them.";
 
     #endregion
 
@@ -145,6 +145,35 @@ public sealed class BodyExtensionRegistry
         });
     }
 
+    /// <summary>
+    ///     Removes every item, so that no member is read as one.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">If the options of the registry are read-only.</exception>
+    public void Clear()
+    {
+        EnsureMutable();
+
+        _readers.Clear();
+    }
+
+    /// <summary>
+    ///     Removes the item of a member, which is then read as any other member.
+    /// </summary>
+    /// <param name="memberName">
+    ///     The name of the member, e.g., <c>plan</c>; it ignores the case. A public item that was added without a name has the one of
+    ///     <see cref="IPublicErrorExtension{TSelf}.MemberName" />.
+    /// </param>
+    /// <returns><see langword="true" /> if the item was removed; <see langword="false" /> if the member was not read as one.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="memberName" /> is <see langword="null" />.</exception>
+    /// <exception cref="InvalidOperationException">If the options of the registry are read-only.</exception>
+    public bool Remove(string memberName)
+    {
+        ArgumentNullException.ThrowIfNull(memberName);
+        EnsureMutable();
+
+        return _readers.Remove(memberName);
+    }
+
     #region internal methods
 
     /// <summary>
@@ -180,9 +209,7 @@ public sealed class BodyExtensionRegistry
     private void AddReader<T>(string memberName, string parameterName, BodyExtensionReader reader)
         where T : class, IErrorExtension<T>
     {
-        if (_isReadOnly)
-            throw new InvalidOperationException(ReadOnlyMessage);
-
+        EnsureMutable();
         ExtensionMemberNames.Validate(memberName, parameterName);
 
         // A Metadata item hides the raw members (e.g., traceId) from the metadata of the error.
@@ -195,6 +222,12 @@ public sealed class BodyExtensionRegistry
 
         if (!_readers.TryAdd(memberName, reader))
             throw new ArgumentException($"The member ‘{memberName}’ is read as an item already; the names ignore the case.", parameterName);
+    }
+
+    private void EnsureMutable()
+    {
+        if (_isReadOnly)
+            throw new InvalidOperationException(ReadOnlyMessage);
     }
 
     private static bool TrySetItem<T>(ErrorBuilder builder, T? item)

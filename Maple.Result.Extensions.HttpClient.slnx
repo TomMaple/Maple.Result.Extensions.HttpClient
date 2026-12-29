@@ -1,10 +1,14 @@
 <Solution>
+  <Folder Name="/.config/">
+    <File Path=".config/dotnet-tools.json" />
+  </Folder>
   <Folder Name="/.github/">
     <File Path=".github/CODEOWNERS" />
     <File Path=".github/dependabot.yml" />
   </Folder>
   <Folder Name="/.github/scripts/">
     <File Path=".github/scripts/changes.py" />
+    <File Path=".github/scripts/check_formatting.py" />
     <File Path=".github/scripts/check_reference_docs.py" />
     <File Path=".github/scripts/conventional_commit.py" />
     <File Path=".github/scripts/filter_sarif.py" />

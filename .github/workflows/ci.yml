@@ -7,8 +7,8 @@
 # Jobs:
 #   - "changes": classifies the changed files (.github/scripts/changes.py); never a required check.
 #   - "reference": checks docs/Reference against the sources, and the links of README.md and docs/.
-#   - "build": restore (locked), format check, build (warnings are errors), test with coverage, the Native AOT test
-#     application, pack.
+#   - "build": restore (locked), format checks (dotnet format, ReSharper and .github/scripts/check_formatting.py), build
+#     (warnings are errors), test with coverage, the Native AOT test application, pack.
 #
 # For more information, see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
 
@@ -149,6 +149,22 @@ jobs:
 
     - name: Check formatting
       run: dotnet format --verify-no-changes --no-restore
+
+    # The rules of the conventions that no tool knows (e.g., one operand of && and || per line).
+    - name: Check the formatting rules of the conventions
+      run: python3 -I .github/scripts/check_formatting.py
+
+    # ReSharper applies more of .editorconfig than dotnet format (e.g., the wrapping, and the empty line after a statement that
+    # spans several lines). It has no option to only check, so it reformats the files, and a difference fails the job.
+    # The version is in .config/dotnet-tools.json.
+    - name: Check the formatting of ReSharper
+      run: |
+        dotnet tool restore
+        dotnet jb cleanupcode Maple.Result.Extensions.HttpClient.slnx --profile="Built-in: Reformat Code" --include="**/*.cs" --no-build --no-updates --verbosity=WARN
+        if ! git diff --exit-code; then
+          echo "::error::ReSharper formats the code differently; see the difference above, and docs/conventions.md for the command."
+          exit 1
+        fi
 
     # Directory.Build.props turns warnings into errors on GitHub Actions.
     - name: Build

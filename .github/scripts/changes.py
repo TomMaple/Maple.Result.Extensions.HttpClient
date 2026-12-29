@@ -28,6 +28,7 @@ CODE = [
     "*.slnx",
     "global.json",
     "nuget.config",
+    ".config/*",
     ".editorconfig",
     ".gitattributes",
     "cliff.toml",

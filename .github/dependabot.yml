@@ -8,7 +8,8 @@
 
 version: 2
 updates:
-  # NuGet packages across src/ and tests/ project files, including the runtime dependency Maple.Result.
+  # NuGet packages across src/ and tests/ project files, including the runtime dependency Maple.Result, and the tools of
+  # .config/dotnet-tools.json.
   - package-ecosystem: "nuget"
     directory: "/"
     schedule:

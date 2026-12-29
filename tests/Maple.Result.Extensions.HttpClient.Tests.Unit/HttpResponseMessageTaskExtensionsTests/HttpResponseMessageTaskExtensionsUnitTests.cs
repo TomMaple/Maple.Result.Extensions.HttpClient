@@ -472,14 +472,12 @@ public sealed class HttpResponseMessageTaskExtensionsUnitTests
     private static async Task<HttpResponseMessage> FailLaterAsync()
     {
         await Task.Delay(10).ConfigureAwait(false);
-
         throw new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused (orders.internal:443)");
     }
 
     private static async Task<HttpResponseMessage> ReceiveLaterAsync(HttpResponseMessage response)
     {
         await Task.Delay(10).ConfigureAwait(false);
-
         return response;
     }
 

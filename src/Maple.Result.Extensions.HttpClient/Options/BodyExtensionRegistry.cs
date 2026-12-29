@@ -140,7 +140,6 @@ public sealed class BodyExtensionRegistry
         AddReader<T>(memberName, nameof(memberName), (value, builder, _) =>
         {
             var item = map(value);
-
             return TrySetItem(builder, item);
         });
     }

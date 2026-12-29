@@ -835,7 +835,6 @@ public sealed class HttpResponseMessageExtensionsSuccessUnitTests
     private static MapleResultHttpClientOptions CreateSourceGeneratedOptions()
     {
         var jsonSerializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web) { TypeInfoResolver = TestJsonContext.Default };
-
         return new MapleResultHttpClientOptions { JsonSerializerOptions = jsonSerializerOptions };
     }
 

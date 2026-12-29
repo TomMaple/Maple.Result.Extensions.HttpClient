@@ -20,7 +20,6 @@ internal static class ResultTaskExtensions
         internal async Task<Error?> GetErrorAsync()
         {
             var result = await resultTask;
-
             return result.Error;
         }
     }
@@ -30,7 +29,6 @@ internal static class ResultTaskExtensions
         internal async Task<Error?> GetErrorAsync()
         {
             var result = await resultTask;
-
             return result.Error;
         }
     }

@@ -56,7 +56,6 @@ internal static class ExceptionOptions
     internal static bool Remember(Exception exception, MapleResultHttpClientOptions options)
     {
         OptionsByException.AddOrUpdate(exception, options);
-
         return false;
     }
 }

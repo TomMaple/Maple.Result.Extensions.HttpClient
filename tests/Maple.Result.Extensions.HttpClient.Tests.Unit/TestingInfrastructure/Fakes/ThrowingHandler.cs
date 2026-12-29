@@ -25,7 +25,6 @@ internal sealed class ThrowingHandler(Func<Exception> createException) : HttpMes
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         await Task.Yield();
-
         throw createException();
     }
 }

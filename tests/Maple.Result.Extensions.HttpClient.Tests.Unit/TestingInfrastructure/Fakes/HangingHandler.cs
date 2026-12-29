@@ -19,7 +19,6 @@ internal sealed class HangingHandler : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         await Task.Delay(Timeout.Infinite, cancellationToken);
-
         throw new InvalidOperationException("The delay ended without a cancellation.");
     }
 }

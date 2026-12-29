@@ -51,8 +51,10 @@ public sealed record HttpRequestFailure(HttpRequestError RequestError) : IErrorE
     public static bool TryRead(string? value, [NotNullWhen(true)] out HttpRequestFailure? item)
     {
         // The parser also accepts other texts (e.g., a number for a member that has a name, or white space), which Write never returns.
-        var isWritten = Enum.TryParse<HttpRequestError>(value, out var requestError)
-            && string.Equals(requestError.ToString(), value, StringComparison.Ordinal);
+        var isParsed = Enum.TryParse<HttpRequestError>(value, out var requestError);
+        var writtenValue = requestError.ToString();
+        var isWritten = isParsed
+            && string.Equals(writtenValue, value, StringComparison.Ordinal);
 
         item = isWritten
             ? new HttpRequestFailure(requestError)

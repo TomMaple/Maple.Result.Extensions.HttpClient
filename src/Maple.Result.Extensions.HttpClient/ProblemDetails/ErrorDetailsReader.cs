@@ -57,8 +57,11 @@ internal static class ErrorDetailsReader
     private static void AddMessage(string? pointer, JsonElement element, int? maxLength, List<ErrorDetail> errorDetails)
     {
         var message = GetMessage(element, maxLength);
-        if (message is not null)
-            errorDetails.Add(new ErrorDetail(pointer, message));
+        if (message is null)
+            return;
+
+        var errorDetail = new ErrorDetail(pointer, message);
+        errorDetails.Add(errorDetail);
     }
 
     /// <summary>

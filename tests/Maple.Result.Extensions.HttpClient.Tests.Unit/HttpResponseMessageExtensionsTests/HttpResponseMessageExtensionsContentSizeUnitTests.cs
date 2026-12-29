@@ -133,7 +133,12 @@ public sealed class HttpResponseMessageExtensionsContentSizeUnitTests
         // Arrange
         var body = new string('é', 200);
         bool? isContentTruncated = null;
-        var options = new MapleResultHttpClientOptions { MaxErrorContentSize = 300, ConfigureError = (context, _) => isContentTruncated = context.IsContentTruncated };
+        var options = new MapleResultHttpClientOptions
+        {
+            MaxErrorContentSize = 300,
+            ConfigureError = (context, _) => isContentTruncated = context.IsContentTruncated
+        };
+
         using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, body, "text/plain; charset=utf-8");
 
         // Act
@@ -231,6 +236,7 @@ public sealed class HttpResponseMessageExtensionsContentSizeUnitTests
                     ? "The body was cut."
                     : "The body was read.")
         };
+
         using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, new string('x', 17), "text/html");
 
         // Act
@@ -299,7 +305,9 @@ public sealed class HttpResponseMessageExtensionsContentSizeUnitTests
     {
         // Arrange
         var options = new MapleResultHttpClientOptions { MaxErrorContentSize = 256 };
-        using var httpClient = new System.Net.Http.HttpClient(new StaticResponseHandler(() => ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, PadTo(ProblemDetails, 257))));
+        var body = PadTo(ProblemDetails, 257);
+        using var handler = new StaticResponseHandler(() => ResponseFactory.CreateProblemDetails(HttpStatusCode.Conflict, body));
+        using var httpClient = new System.Net.Http.HttpClient(handler);
 
         // Act
         var result = await httpClient.GetAsync(new Uri("https://example.com/orders/1"), CancellationToken).ToResultAsync(options, CancellationToken);
@@ -392,7 +400,8 @@ public sealed class HttpResponseMessageExtensionsContentSizeUnitTests
 
         // Assert
         using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(CancellationToken));
-        (await reader.ReadToEndAsync(CancellationToken)).ShouldBe(body);
+        var text = await reader.ReadToEndAsync(CancellationToken);
+        text.ShouldBe(body);
     }
 
     #endregion

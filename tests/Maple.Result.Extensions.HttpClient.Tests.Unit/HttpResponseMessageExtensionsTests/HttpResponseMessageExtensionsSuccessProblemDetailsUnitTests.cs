@@ -472,7 +472,9 @@ public sealed class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
     public async Task ToResultAsync_BodyThatCannotBeRead_ReturnsUnreadableContent()
     {
         // Arrange
-        using var content = new ThrowingHttpContent(new HttpIOException(HttpRequestError.ResponseEnded, "The response ended prematurely."), "application/problem+json");
+        using var content = new ThrowingHttpContent(new HttpIOException(HttpRequestError.ResponseEnded, "The response ended prematurely."),
+            "application/problem+json");
+
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 
         // Act
@@ -692,7 +694,8 @@ public sealed class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         // Arrange
         ApiError? receivedBody = null;
         HttpErrorContext? receivedContext = null;
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":409,"code":"out-of-stock","message":"Item 7 is not in stock."}""");
+        using var response =
+            ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":409,"code":"out-of-stock","message":"Item 7 is not in stock."}""");
 
         // Act
         var result = await response.ToResultFromJsonAsync<Order, ApiError>(
@@ -722,7 +725,8 @@ public sealed class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":409,"code":"out-of-stock"}""");
 
         // Act
-        var result = await response.ToResultAsync<ApiError>((body, context) => Error.Conflict(ErrorUri.None, body?.Code ?? context.DefaultTitle), cancellationToken: CancellationToken);
+        var result = await response.ToResultAsync<ApiError>((body, context) => Error.Conflict(ErrorUri.None, body?.Code ?? context.DefaultTitle),
+            cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();

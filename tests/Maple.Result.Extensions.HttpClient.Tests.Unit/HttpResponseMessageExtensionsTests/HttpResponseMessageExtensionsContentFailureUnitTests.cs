@@ -221,7 +221,9 @@ public sealed class HttpResponseMessageExtensionsContentFailureUnitTests
     {
         // Arrange
         var options = new MapleResultHttpClientOptions { IncludeExceptionMessage = true };
-        var exception = new HttpRequestException(HttpRequestError.ResponseEnded, "Error while copying content to a stream.", new IOException(ResponseEndedMessage));
+        var exception = new HttpRequestException(HttpRequestError.ResponseEnded, "Error while copying content to a stream.",
+            new IOException(ResponseEndedMessage));
+
         using var content = new ThrowingHttpContent(exception);
         using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, content);
 
@@ -374,6 +376,7 @@ public sealed class HttpResponseMessageExtensionsContentFailureUnitTests
                 builder.WithMetadata("traceId", "abc");
             }
         };
+
         using var content = new ThrowingHttpContent(new IOException("The connection was reset."));
         using var response = ResponseFactory.Create(HttpStatusCode.TooManyRequests, content);
 
@@ -408,6 +411,7 @@ public sealed class HttpResponseMessageExtensionsContentFailureUnitTests
             },
             ConfigureError = (context, _) => received = context
         };
+
         using var content = new ThrowingHttpContent(new IOException("The connection was reset."));
         using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
 

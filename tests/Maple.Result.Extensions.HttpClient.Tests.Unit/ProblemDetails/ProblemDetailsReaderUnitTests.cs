@@ -74,8 +74,7 @@ public sealed class ProblemDetailsReaderUnitTests
         options.MetadataFromBody.Add(_ => true);
 
         // Act
-        var result = FirstChanceExceptionHelper.CountThrown(
-            () => ProblemDetailsReader.Read(Body, builder, null, options));
+        var result = FirstChanceExceptionHelper.CountThrown(() => ProblemDetailsReader.Read(Body, builder, null, options));
 
         // Assert
         result.ShouldBe(0);

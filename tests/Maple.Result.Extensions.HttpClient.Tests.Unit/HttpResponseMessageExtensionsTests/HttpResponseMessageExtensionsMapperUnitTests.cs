@@ -250,7 +250,8 @@ public sealed class HttpResponseMessageExtensionsMapperUnitTests
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, ErrorJson);
 
         // Act
-        var result = await response.ToResultAsync<ApiError>((_, _, builder) => builder.Set(new HttpResponseStatus(HttpStatusCode.OK, null)), cancellationToken: CancellationToken);
+        var result = await response.ToResultAsync<ApiError>((_, _, builder) => builder.Set(new HttpResponseStatus(HttpStatusCode.OK, null)),
+            cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
@@ -281,8 +282,7 @@ public sealed class HttpResponseMessageExtensionsMapperUnitTests
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, ErrorJson);
 
         // Act
-        var exception = await Record.ExceptionAsync(
-            () => response.ToResultAsync<ApiError>((_, _, _) => throw thrown, cancellationToken: CancellationToken));
+        var exception = await Record.ExceptionAsync(() => response.ToResultAsync<ApiError>((_, _, _) => throw thrown, cancellationToken: CancellationToken));
 
         // Assert
         exception.ShouldBeSameAs(thrown);
@@ -294,10 +294,10 @@ public sealed class HttpResponseMessageExtensionsMapperUnitTests
     {
         // Arrange
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, """{"code":"E42","message":" "}""");
+        Action<ApiError?, HttpErrorContext, ErrorBuilder> changeError = (body, _, builder) => builder.WithTitle(body?.Message ?? "?");
 
         // Act
-        var exception = await Record.ExceptionAsync(
-            () => response.ToResultAsync<ApiError>((body, _, builder) => builder.WithTitle(body?.Message ?? "?"), cancellationToken: CancellationToken));
+        var exception = await Record.ExceptionAsync(() => response.ToResultAsync(changeError, cancellationToken: CancellationToken));
 
         // Assert
         exception.ShouldBeOfType<ArgumentException>();
@@ -499,8 +499,7 @@ public sealed class HttpResponseMessageExtensionsMapperUnitTests
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, ErrorJson);
 
         // Act
-        var exception = await Record.ExceptionAsync(
-            () => response.ToResultAsync<ApiError>((_, _) => null!, cancellationToken: CancellationToken));
+        var exception = await Record.ExceptionAsync(() => response.ToResultAsync<ApiError>((_, _) => null!, cancellationToken: CancellationToken));
 
         // Assert
         var invalidOperationException = exception.ShouldBeOfType<InvalidOperationException>();
@@ -515,8 +514,7 @@ public sealed class HttpResponseMessageExtensionsMapperUnitTests
         using var response = ResponseFactory.CreateJson(HttpStatusCode.NotFound, ErrorJson);
 
         // Act
-        var exception = await Record.ExceptionAsync(
-            () => response.ToResultAsync<ApiError>((_, _) => throw thrown, cancellationToken: CancellationToken));
+        var exception = await Record.ExceptionAsync(() => response.ToResultAsync<ApiError>((_, _) => throw thrown, cancellationToken: CancellationToken));
 
         // Assert
         exception.ShouldBeSameAs(thrown);

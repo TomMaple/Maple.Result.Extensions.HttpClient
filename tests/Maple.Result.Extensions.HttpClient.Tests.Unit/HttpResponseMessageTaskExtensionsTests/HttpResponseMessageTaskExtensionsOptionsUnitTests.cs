@@ -167,8 +167,9 @@ public sealed class HttpResponseMessageTaskExtensionsOptionsUnitTests
         // Assert
         result.Error.ShouldNotBeNull();
         result.Error.TypeUri.ShouldBe(HttpClientErrors.RequestTimedOut.Uri);
-        result.Error.ShouldHaveItem<ExceptionInfo>().Message.ShouldBe(
-            "The request was canceled due to the configured HttpClient.Timeout of 0.05 seconds elapsing.");
+        result.Error.ShouldHaveItem<ExceptionInfo>()
+            .Message.ShouldBe(
+                "The request was canceled due to the configured HttpClient.Timeout of 0.05 seconds elapsing.");
     }
 
     // EnsureSuccessStatusCode in a handler after AddMapleResult: MapStatus of the client gives the category.
@@ -345,8 +346,8 @@ public sealed class HttpResponseMessageTaskExtensionsOptionsUnitTests
 
         // Act
         var count = FirstChanceExceptionHelper.CountThrown(() => Record.Exception(() => invoker.Send(request, CancellationToken)));
-        var countWithoutTheHandler = FirstChanceExceptionHelper.CountThrown(
-            () => Record.Exception(() => invokerWithoutTheHandler.Send(requestWithoutTheHandler, CancellationToken)));
+        var countWithoutTheHandler =
+            FirstChanceExceptionHelper.CountThrown(() => Record.Exception(() => invokerWithoutTheHandler.Send(requestWithoutTheHandler, CancellationToken)));
 
         // Assert
         count.ShouldBe(countWithoutTheHandler);

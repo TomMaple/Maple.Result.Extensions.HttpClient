@@ -119,12 +119,13 @@ public sealed class HttpResponseMessageExtensionsLoneSurrogateUnitTests
         var error = await ReadErrorAsync(Body);
 
         // Assert
-        error.GetErrorDetails().ShouldBe(
-        [
-            new ErrorDetail("/Name", "Too short."),
-            new ErrorDetail(null, "No pointer."),
-            new ErrorDetail(null, "One message.")
-        ]);
+        error.GetErrorDetails()
+            .ShouldBe(
+            [
+                new ErrorDetail("/Name", "Too short."),
+                new ErrorDetail(null, "No pointer."),
+                new ErrorDetail(null, "One message.")
+            ]);
     }
 
     [Fact]

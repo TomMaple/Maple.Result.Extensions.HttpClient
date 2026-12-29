@@ -20,9 +20,10 @@ using System.Text.Json;
 namespace Maple.Results.Extensions.HttpClient.Tests.Aot;
 
 /// <summary>
-/// The uses of the public API that must work in a Native AOT application: every overload of <c>ToResultAsync</c> and <c>ToResultFromJsonAsync</c>, the problem details
-/// reader, the options (also those of a client of IHttpClientFactory), the retry hint of Retry-After and of the resets of rate limits, and the errors of this package. The
-/// rules themselves are tested by the unit tests.
+/// The uses of the public API that must work in a Native AOT application: every overload of <c>ToResultAsync</c> and
+/// <c>ToResultFromJsonAsync</c>, the problem details reader, the options (also those of a client of IHttpClientFactory), the retry
+/// hint of Retry-After and of the resets of rate limits, and the errors of this package. The rules themselves are tested by the unit
+/// tests.
 /// </summary>
 internal static class Scenarios
 {

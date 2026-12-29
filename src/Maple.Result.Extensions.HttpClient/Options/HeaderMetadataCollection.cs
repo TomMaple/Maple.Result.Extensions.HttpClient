@@ -156,6 +156,7 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     {
         ArgumentNullException.ThrowIfNull(key);
         EnsureMutable();
+
         var removedCount = _entries.RemoveAll(entry => string.Equals(entry.Key, key, StringComparison.OrdinalIgnoreCase));
 
         return removedCount > 0;

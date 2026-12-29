@@ -142,6 +142,7 @@ public sealed class HttpResponseMessageExtensionsRateLimitResetUnitTests
     public async Task ToResultAsync_Seconds_StoresTheDelayAndWhenTheWaitEnds(string value, string expectedSeconds, string expectedRetryAt)
     {
         // Arrange
+        var expectedDelay = TimeSpan.FromTicks((long)(decimal.Parse(expectedSeconds, CultureInfo.InvariantCulture) * TimeSpan.TicksPerSecond));
         using var response = CreateResponse(HttpStatusCode.TooManyRequests, ("x-ratelimit-reset-after", value));
         var timeProvider = new FakeTimeProvider(ReceivedAt);
         var options = CreateOptions("x-ratelimit-reset-after", RateLimitResetFormat.Seconds, timeProvider: timeProvider);
@@ -150,7 +151,7 @@ public sealed class HttpResponseMessageExtensionsRateLimitResetUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromTicks((long)(decimal.Parse(expectedSeconds, CultureInfo.InvariantCulture) * TimeSpan.TicksPerSecond)));
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(expectedDelay);
         error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(DateTimeOffset.Parse(expectedRetryAt, CultureInfo.InvariantCulture));
         timeProvider.ReadCount.ShouldBe(1);
     }
@@ -279,6 +280,7 @@ public sealed class HttpResponseMessageExtensionsRateLimitResetUnitTests
     public async Task ToResultAsync_GoDuration_StoresTheDelay(string value, string expectedSeconds)
     {
         // Arrange
+        var expectedDelay = TimeSpan.FromTicks((long)(decimal.Parse(expectedSeconds, CultureInfo.InvariantCulture) * TimeSpan.TicksPerSecond));
         using var response = CreateResponse(HttpStatusCode.TooManyRequests, ("x-ratelimit-reset-requests", value));
         var options = CreateOptions("x-ratelimit-reset-requests", RateLimitResetFormat.GoDuration);
 
@@ -286,7 +288,7 @@ public sealed class HttpResponseMessageExtensionsRateLimitResetUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromTicks((long)(decimal.Parse(expectedSeconds, CultureInfo.InvariantCulture) * TimeSpan.TicksPerSecond)));
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(expectedDelay);
     }
 
     // No sign (Go reads + and -), no unit, a unit that Go does not know, white space inside, an exponent, and longer than a TimeSpan
@@ -682,7 +684,9 @@ public sealed class HttpResponseMessageExtensionsRateLimitResetUnitTests
     public async Task ToResultAsync_GitHubRecipeOnAForbiddenWithQuotaLeft_AddsNothing()
     {
         // Arrange
-        using var response = CreateResponse(HttpStatusCode.Forbidden, ("x-ratelimit-reset", ServerUnixTime), ("x-ratelimit-remaining", "4999"), ("Date", ServerDate));
+        using var response = CreateResponse(HttpStatusCode.Forbidden, ("x-ratelimit-reset", ServerUnixTime), ("x-ratelimit-remaining", "4999"),
+            ("Date", ServerDate));
+
         var options = CreateGitHubOptions();
 
         // Act
@@ -970,7 +974,8 @@ public sealed class HttpResponseMessageExtensionsRateLimitResetUnitTests
         };
     }
 
-    private static MapleResultHttpClientOptions CreateOptions(string headerName, RateLimitResetFormat format, string? remainingHeaderName = null, FakeTimeProvider? timeProvider = null)
+    private static MapleResultHttpClientOptions CreateOptions(string headerName, RateLimitResetFormat format, string? remainingHeaderName = null,
+        FakeTimeProvider? timeProvider = null)
     {
         var options = new MapleResultHttpClientOptions { TimeProvider = timeProvider ?? new FakeTimeProvider(ReceivedAt) };
         options.RateLimitResets.Add(headerName, format, remainingHeaderName);

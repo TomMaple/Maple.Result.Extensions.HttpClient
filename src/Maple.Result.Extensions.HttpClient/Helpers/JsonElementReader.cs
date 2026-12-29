@@ -57,9 +57,9 @@ internal static class JsonElementReader
     internal static string? GetText(JsonElement element)
     {
         return element.ValueKind != JsonValueKind.String
-               || HasLoneSurrogate(element)
-            ? null
-            : element.GetString();
+            || HasLoneSurrogate(element)
+                ? null
+                : element.GetString();
     }
 
     /// <summary>
@@ -79,7 +79,7 @@ internal static class JsonElementReader
         var rawName = JsonMarshal.GetRawUtf8PropertyName(property);
 
         return !HasLoneSurrogate(rawName)
-               && property.NameEquals(name);
+            && property.NameEquals(name);
     }
 
     /// <summary>

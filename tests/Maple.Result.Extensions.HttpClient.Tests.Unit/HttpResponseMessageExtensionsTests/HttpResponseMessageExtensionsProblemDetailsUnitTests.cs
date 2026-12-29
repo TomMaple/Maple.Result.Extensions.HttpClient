@@ -164,7 +164,8 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
     public async Task ToResultFromJsonAsync_ProblemDetails_ReadsTheProblemDetails()
     {
         // Arrange
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"title":"You do not have enough credit.","detail":"It costs 50."}""");
+        using var response =
+            ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"title":"You do not have enough credit.","detail":"It costs 50."}""");
 
         // Act
         var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
@@ -513,7 +514,11 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
             {
               "errors": [
                 { "pointer": "/email", "detail": "The email address is required." },
-                { "pointer": "#/age", "detail": "The age must be at least 18.", "detailTemplated": { "templateId": "signup.age.min", "params": { "min": 18 } } },
+                {
+                  "pointer": "#/age",
+                  "detail": "The age must be at least 18.",
+                  "detailTemplated": { "templateId": "signup.age.min", "params": { "min": 18 } }
+                },
                 { "detail": "The start date is after the end date." }
               ]
             }
@@ -525,12 +530,13 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response);
 
         // Assert
-        error.GetErrorDetails().ShouldBe(
-        [
-            new ErrorDetail("/email", "The email address is required."),
-            new ErrorDetail("#/age", "The age must be at least 18.", new TemplatedMessage("signup.age.min", ("min", 18))),
-            new ErrorDetail(null, "The start date is after the end date.")
-        ]);
+        error.GetErrorDetails()
+            .ShouldBe(
+            [
+                new ErrorDetail("/email", "The email address is required."),
+                new ErrorDetail("#/age", "The age must be at least 18.", new TemplatedMessage("signup.age.min", ("min", 18))),
+                new ErrorDetail(null, "The start date is after the end date.")
+            ]);
     }
 
     // An item without a usable detail is dropped; the other items are kept.
@@ -585,7 +591,8 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
     {
         // Arrange
         var options = new MapleResultHttpClientOptions { ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase };
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, """{"errors":[{"pointer":"/Email","detail":"The email address is required."}]}""");
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest,
+            """{"errors":[{"pointer":"/Email","detail":"The email address is required."}]}""");
 
         // Act
         var error = await ReadErrorAsync(response, options);
@@ -653,14 +660,15 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response);
 
         // Assert
-        error.GetErrorDetails().ShouldBe(
-        [
-            new ErrorDetail("/Email", "The Email field is required."),
-            new ErrorDetail("/Email", "The Email field is not a valid e-mail address."),
-            new ErrorDetail("/Items/0/Name", "The Name field is required."),
-            new ErrorDetail("/items/1/quantity", "The JSON value could not be converted to System.Int32."),
-            new ErrorDetail("", "A non-empty request Body is required.")
-        ]);
+        error.GetErrorDetails()
+            .ShouldBe(
+            [
+                new ErrorDetail("/Email", "The Email field is required."),
+                new ErrorDetail("/Email", "The Email field is not a valid e-mail address."),
+                new ErrorDetail("/Items/0/Name", "The Name field is required."),
+                new ErrorDetail("/items/1/quantity", "The JSON value could not be converted to System.Int32."),
+                new ErrorDetail("", "A non-empty request Body is required.")
+            ]);
     }
 
     [Fact]
@@ -675,11 +683,12 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.GetErrorDetails().ShouldBe(
-        [
-            new ErrorDetail("/email", "The Email field is required."),
-            new ErrorDetail("/items/0/unitPrice", "The UnitPrice field is required.")
-        ]);
+        error.GetErrorDetails()
+            .ShouldBe(
+            [
+                new ErrorDetail("/email", "The Email field is required."),
+                new ErrorDetail("/items/0/unitPrice", "The UnitPrice field is required.")
+            ]);
     }
 
     // A single message instead of an array, as some services write it.
@@ -1005,6 +1014,7 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
         error.Title.ShouldBe("System.InvalidOperationException");
         error.Detail.ShouldBe("The order cannot be saved.");
     }
+
     // A name that is not valid is dropped, also when every member is accepted: a reserved member in another case, white space at the
     // ends, or a blank key.
     [Theory]
@@ -1458,7 +1468,8 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
 
     #region helper methods
 
-    private static System.Net.Http.HttpClient CreateHttpClient(HttpStatusCode statusCode, string body, string contentType = "application/problem+json; charset=utf-8")
+    private static System.Net.Http.HttpClient CreateHttpClient(HttpStatusCode statusCode, string body,
+        string contentType = "application/problem+json; charset=utf-8")
     {
         var handler = new StaticResponseHandler(() => ResponseFactory.Create(statusCode, body, contentType));
         return new System.Net.Http.HttpClient(handler);

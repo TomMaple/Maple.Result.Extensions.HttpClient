@@ -175,8 +175,8 @@ public static class MapleResultHttpClientBuilderExtensions
         Func<IServiceProvider, MapleResultHttpClientOptions> createOptions)
     {
         var options = createOptions(serviceProvider)
-                      ?? throw new InvalidOperationException(
-                          $"The function ‘{nameof(createOptions)}’ of AddMapleResult returned null; it has to return the options of the client.");
+            ?? throw new InvalidOperationException(
+                $"The function ‘{nameof(createOptions)}’ of AddMapleResult returned null; it has to return the options of the client.");
 
         options.MakeReadOnly();
 
@@ -210,7 +210,8 @@ public static class MapleResultHttpClientBuilderExtensions
             if (earlierHandler is not null)
                 handlers.Remove(earlierHandler);
 
-            handlers.Add(createHandler(serviceProvider, earlierHandler));
+            var handler = createHandler(serviceProvider, earlierHandler);
+            handlers.Add(handler);
         });
     }
 

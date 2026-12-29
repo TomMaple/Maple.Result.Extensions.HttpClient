@@ -373,7 +373,8 @@ public sealed class HttpResponseMessageExtensionsOrDefaultUnitTests
     {
         // Arrange
         var orderNotFound = ErrorUri.Locator("https://api.example.com/problems/order-not-found");
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.NotFound, """{"type":"https://api.example.com/problems/order-not-found","title":"No order"}""");
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.NotFound,
+            """{"type":"https://api.example.com/problems/order-not-found","title":"No order"}""");
 
         // Act
         var result = await response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken);
@@ -477,8 +478,14 @@ public sealed class HttpResponseMessageExtensionsOrDefaultUnitTests
         => new()
         {
             { "ToResultFromJsonOrDefaultAsync<T>()", response => response.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken) },
-            { "ToResultFromJsonOrDefaultAsync<T, TError>(Action)", response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken) },
-            { "ToResultFromJsonOrDefaultAsync<T, TError>(Func)", response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken) },
+            {
+                "ToResultFromJsonOrDefaultAsync<T, TError>(Action)",
+                response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)
+            },
+            {
+                "ToResultFromJsonOrDefaultAsync<T, TError>(Func)",
+                response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)
+            },
         };
 
     [Theory]
@@ -498,11 +505,13 @@ public sealed class HttpResponseMessageExtensionsOrDefaultUnitTests
         {
             {
                 "ToResultFromJsonOrDefaultAsync<T, TError>(Action)",
-                response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!, cancellationToken: CancellationToken)
+                response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!,
+                    cancellationToken: CancellationToken)
             },
             {
                 "ToResultFromJsonOrDefaultAsync<T, TError>(Func)",
-                response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Func<ApiError?, HttpErrorContext, Error>)null!, cancellationToken: CancellationToken)
+                response => response.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Func<ApiError?, HttpErrorContext, Error>)null!,
+                    cancellationToken: CancellationToken)
             },
         };
 

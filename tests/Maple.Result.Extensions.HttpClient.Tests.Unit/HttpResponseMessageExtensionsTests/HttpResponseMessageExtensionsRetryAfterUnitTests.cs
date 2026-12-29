@@ -205,6 +205,7 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
         string expectedRetryAt)
     {
         // Arrange
+        var expectedDelay = TimeSpan.FromTicks((long)(decimal.Parse(expectedSeconds, CultureInfo.InvariantCulture) * TimeSpan.TicksPerSecond));
         using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (headerName, value));
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
@@ -212,7 +213,7 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
         var error = await ReadErrorAsync(response, timeProvider);
 
         // Assert
-        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromTicks((long)(decimal.Parse(expectedSeconds, CultureInfo.InvariantCulture) * TimeSpan.TicksPerSecond)));
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(expectedDelay);
         error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(DateTimeOffset.Parse(expectedRetryAt, CultureInfo.InvariantCulture));
         timeProvider.ReadCount.ShouldBe(1);
     }
@@ -292,7 +293,9 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_DelayInMillisecondsAndAHintInTheBody_KeepsOnlyTheHintOfTheHeader()
     {
         // Arrange
-        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, """{ "retryAfter": { "seconds": 5 } }""", (RetryAfterMsHeader, "120000"));
+        using var response =
+            CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, """{ "retryAfter": { "seconds": 5 } }""", (RetryAfterMsHeader, "120000"));
+
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
         // Act
@@ -399,7 +402,9 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_DelayInMillisecondsThatCannotBeParsed_ReadsRetryAfter(string value)
     {
         // Arrange
-        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (RetryAfterMsHeader, value), (XMsRetryAfterMsHeader, value), ("Retry-After", DelayHeader));
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (RetryAfterMsHeader, value), (XMsRetryAfterMsHeader, value),
+            ("Retry-After", DelayHeader));
+
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
         // Act
@@ -430,7 +435,9 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_RetryAfterMsTwice_ReadsTheNextHeader()
     {
         // Arrange
-        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (RetryAfterMsHeader, "1500"), (RetryAfterMsHeader, "2500"), ("Retry-After", DelayHeader));
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, (RetryAfterMsHeader, "1500"), (RetryAfterMsHeader, "2500"),
+            ("Retry-After", DelayHeader));
+
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
         // Act
@@ -595,7 +602,9 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_DateAndTwoDates_StoresTheDateAsItIs()
     {
         // Arrange
-        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, ("Retry-After", ServerRetryAfter), ("Date", ServerDate), ("Date", "Wed, 21 Oct 2026 07:26:00 GMT"));
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, ("Retry-After", ServerRetryAfter), ("Date", ServerDate),
+            ("Date", "Wed, 21 Oct 2026 07:26:00 GMT"));
+
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
         // Act
@@ -615,7 +624,9 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_DateAndTheDateOfTheServerWithAnAge_StoresTheDateAsItIs(string age)
     {
         // Arrange
-        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, ("Retry-After", ServerRetryAfter), ("Date", ServerDate), ("Age", age));
+        using var response =
+            CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, ("Retry-After", ServerRetryAfter), ("Date", ServerDate), ("Age", age));
+
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
         // Act
@@ -632,7 +643,9 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_DateBeforeTheDateOfTheServer_StoresADateBeforeTheTimeOfReceipt()
     {
         // Arrange
-        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, ("Retry-After", "Wed, 21 Oct 2026 07:28:00 GMT"), ("Date", "Wed, 21 Oct 2026 07:30:00 GMT"));
+        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, ("Retry-After", "Wed, 21 Oct 2026 07:28:00 GMT"),
+            ("Date", "Wed, 21 Oct 2026 07:30:00 GMT"));
+
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
         // Act
@@ -684,7 +697,9 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_DateInTheBodyAndTheDateOfTheServer_StoresTheDateOfTheBodyAsItIs()
     {
         // Arrange
-        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, """{ "retryAfter": { "at": "2026-10-21T08:28:00+00:00" } }""", ("Date", ServerDate));
+        using var response = CreateResponseWithHeaders(HttpStatusCode.ServiceUnavailable, """{ "retryAfter": { "at": "2026-10-21T08:28:00+00:00" } }""",
+            ("Date", ServerDate));
+
         var timeProvider = new FakeTimeProvider(ReceivedAt);
 
         // Act
@@ -1132,7 +1147,9 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
     public async Task ToResultAsync_RateLimitRecipe_StoresTheLimitAndWhatIsLeft()
     {
         // Arrange
-        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, ("X-RateLimit-Limit", "60"), ("X-RateLimit-Remaining", "0"), ("X-RateLimit-Reset", "1793000000"));
+        using var response = CreateResponseWithHeaders(HttpStatusCode.TooManyRequests, ("X-RateLimit-Limit", "60"), ("X-RateLimit-Remaining", "0"),
+            ("X-RateLimit-Reset", "1793000000"));
+
         var options = new MapleResultHttpClientOptions
         {
             MetadataFromHeaders =

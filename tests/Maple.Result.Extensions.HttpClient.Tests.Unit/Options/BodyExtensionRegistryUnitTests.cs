@@ -111,7 +111,8 @@ public sealed class BodyExtensionRegistryUnitTests
         };
 
         // Assert
-        exceptions.ShouldAllBe(exception => exception is ArgumentException && exception.Message.Contains("MetadataFromBody"));
+        exceptions.ShouldAllBe(exception => exception is ArgumentException
+            && exception.Message.Contains("MetadataFromBody"));
     }
 
     [Fact]

@@ -522,8 +522,10 @@ public static class HttpResponseMessageTaskExtensions
             return Result.FromError(error);
         }
 
-        using (response ?? throw new InvalidOperationException(NullResponseMessage))
-            return await HttpResponseMessageExtensions.ToResultCoreAsync(response, options, errorMapper, cancellationToken).ConfigureAwait(false);
+        using var receivedResponse = response
+            ?? throw new InvalidOperationException(NullResponseMessage);
+
+        return await HttpResponseMessageExtensions.ToResultCoreAsync(receivedResponse, options, errorMapper, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<T>> ToResultCoreAsync<T>(Task<HttpResponseMessage> responseTask, MapleResultHttpClientOptions? options,
@@ -540,8 +542,10 @@ public static class HttpResponseMessageTaskExtensions
             return Result<T>.FromError(error);
         }
 
-        using (response ?? throw new InvalidOperationException(NullResponseMessage))
-            return await HttpResponseMessageExtensions.ToResultCoreAsync<T>(response, options, errorMapper, cancellationToken).ConfigureAwait(false);
+        using var receivedResponse = response
+            ?? throw new InvalidOperationException(NullResponseMessage);
+
+        return await HttpResponseMessageExtensions.ToResultCoreAsync<T>(receivedResponse, options, errorMapper, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<T?>> ToResultOrDefaultCoreAsync<T>(Task<HttpResponseMessage> responseTask, MapleResultHttpClientOptions? options,
@@ -558,11 +562,11 @@ public static class HttpResponseMessageTaskExtensions
             return Result<T?>.FromError(error);
         }
 
-        using (response ?? throw new InvalidOperationException(NullResponseMessage))
-        {
-            return await HttpResponseMessageExtensions.ToValueResultCoreAsync<T>(response, options, errorMapper, false, cancellationToken)
-                .ConfigureAwait(false);
-        }
+        using var receivedResponse = response
+            ?? throw new InvalidOperationException(NullResponseMessage);
+
+        return await HttpResponseMessageExtensions.ToValueResultCoreAsync<T>(receivedResponse, options, errorMapper, false, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     #endregion

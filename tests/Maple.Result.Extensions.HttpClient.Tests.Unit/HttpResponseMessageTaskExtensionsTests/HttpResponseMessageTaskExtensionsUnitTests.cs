@@ -37,8 +37,10 @@ public sealed class HttpResponseMessageTaskExtensionsUnitTests
         ("ToResultAsync<TError>(Func)", task => task.ToResultAsync<ApiError>(CreateError, cancellationToken: CancellationToken)),
         ("ToResultFromJsonAsync<T, TError>(Func)", task => task.ToResultFromJsonAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)),
         ("ToResultFromJsonOrDefaultAsync<T>()", task => task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken)),
-        ("ToResultFromJsonOrDefaultAsync<T, TError>(Action)", task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)),
-        ("ToResultFromJsonOrDefaultAsync<T, TError>(Func)", task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)),
+        ("ToResultFromJsonOrDefaultAsync<T, TError>(Action)",
+            task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)),
+        ("ToResultFromJsonOrDefaultAsync<T, TError>(Func)",
+            task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)),
     ];
 
     #endregion
@@ -105,9 +107,12 @@ public sealed class HttpResponseMessageTaskExtensionsUnitTests
     public static TheoryData<string, Func<Task<HttpResponseMessage>, Task<Error?>>> OverloadsWithoutAMapper
         => new()
         {
-            { "ToResultAsync()", async task => (await task.ToResultAsync(cancellationToken: CancellationToken)).Error },
-            { "ToResultFromJsonAsync<T>()", async task => (await task.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken)).Error },
-            { "ToResultFromJsonOrDefaultAsync<T>()", async task => (await task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken)).Error },
+            { "ToResultAsync()", task => task.ToResultAsync(cancellationToken: CancellationToken).GetErrorAsync() },
+            { "ToResultFromJsonAsync<T>()", task => task.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken).GetErrorAsync() },
+            {
+                "ToResultFromJsonOrDefaultAsync<T>()",
+                task => task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken).GetErrorAsync()
+            },
         };
 
     [Theory]
@@ -135,27 +140,27 @@ public sealed class HttpResponseMessageTaskExtensionsUnitTests
         {
             {
                 "ToResultAsync<TError>(Action)",
-                async task => (await task.ToResultAsync<ApiError>(ChangeError, cancellationToken: CancellationToken)).Error
+                task => task.ToResultAsync<ApiError>(ChangeError, cancellationToken: CancellationToken).GetErrorAsync()
             },
             {
                 "ToResultFromJsonAsync<T, TError>(Action)",
-                async task => (await task.ToResultFromJsonAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)).Error
+                task => task.ToResultFromJsonAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken).GetErrorAsync()
             },
             {
                 "ToResultAsync<TError>(Func)",
-                async task => (await task.ToResultAsync<ApiError>(CreateError, cancellationToken: CancellationToken)).Error
+                task => task.ToResultAsync<ApiError>(CreateError, cancellationToken: CancellationToken).GetErrorAsync()
             },
             {
                 "ToResultFromJsonAsync<T, TError>(Func)",
-                async task => (await task.ToResultFromJsonAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)).Error
+                task => task.ToResultFromJsonAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken).GetErrorAsync()
             },
             {
                 "ToResultFromJsonOrDefaultAsync<T, TError>(Action)",
-                async task => (await task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken)).Error
+                task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(ChangeError, cancellationToken: CancellationToken).GetErrorAsync()
             },
             {
                 "ToResultFromJsonOrDefaultAsync<T, TError>(Func)",
-                async task => (await task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)).Error
+                task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken).GetErrorAsync()
             },
         };
 
@@ -191,7 +196,10 @@ public sealed class HttpResponseMessageTaskExtensionsUnitTests
             { "an error and mapError", HttpStatusCode.NotFound, task => task.ToResultAsync<ApiError>(ChangeError, cancellationToken: CancellationToken) },
             { "no value", HttpStatusCode.NoContent, task => task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken) },
             { "a value or none", HttpStatusCode.OK, task => task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken) },
-            { "an error of a value or none", HttpStatusCode.NotFound, task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken) },
+            {
+                "an error of a value or none", HttpStatusCode.NotFound,
+                task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(CreateError, cancellationToken: CancellationToken)
+            },
         };
 
     // The caller has no response to dispose: the method that received it does.
@@ -303,7 +311,8 @@ public sealed class HttpResponseMessageTaskExtensionsUnitTests
             },
             {
                 "ToResultFromJsonAsync<T, TError>(Action)",
-                task => task.ToResultFromJsonAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!, cancellationToken: CancellationToken)
+                task => task.ToResultFromJsonAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!,
+                    cancellationToken: CancellationToken)
             },
             {
                 "ToResultAsync<TError>(Func)",
@@ -315,11 +324,13 @@ public sealed class HttpResponseMessageTaskExtensionsUnitTests
             },
             {
                 "ToResultFromJsonOrDefaultAsync<T, TError>(Action)",
-                task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!, cancellationToken: CancellationToken)
+                task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Action<ApiError?, HttpErrorContext, ErrorBuilder>)null!,
+                    cancellationToken: CancellationToken)
             },
             {
                 "ToResultFromJsonOrDefaultAsync<T, TError>(Func)",
-                task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Func<ApiError?, HttpErrorContext, Error>)null!, cancellationToken: CancellationToken)
+                task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>((Func<ApiError?, HttpErrorContext, Error>)null!,
+                    cancellationToken: CancellationToken)
             },
         };
 

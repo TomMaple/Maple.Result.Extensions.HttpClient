@@ -310,10 +310,12 @@ public static class HttpResponseMessageExtensions
         /// <remarks>
         ///     The value is read as <see cref="ToResultFromJsonAsync{T}(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)" />
         ///     describes, and the error is mapped as
-        ///     <see cref="ToResultAsync{TError}(HttpResponseMessage, Action{TError, HttpErrorContext, ErrorBuilder}, MapleResultHttpClientOptions, CancellationToken)" />
+        ///     <see cref="ToResultAsync{TError}(HttpResponseMessage, Action{TError, HttpErrorContext, ErrorBuilder},
+        ///         MapleResultHttpClientOptions, CancellationToken)" />
         ///     describes.
         /// </remarks>
-        /// <inheritdoc cref="ToResultAsync{TError}(HttpResponseMessage, Action{TError, HttpErrorContext, ErrorBuilder}, MapleResultHttpClientOptions, CancellationToken)" />
+        /// <inheritdoc cref="ToResultAsync{TError}(HttpResponseMessage, Action{TError, HttpErrorContext, ErrorBuilder},
+        ///     MapleResultHttpClientOptions, CancellationToken)" />
         public Task<Result<T>> ToResultFromJsonAsync<T, TError>(Action<TError?, HttpErrorContext, ErrorBuilder> mapError,
             MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
@@ -407,10 +409,12 @@ public static class HttpResponseMessageExtensions
         /// <remarks>
         ///     The value is read as <see cref="ToResultFromJsonAsync{T}(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)" />
         ///     describes, and the error is mapped as
-        ///     <see cref="ToResultAsync{TError}(HttpResponseMessage, Func{TError, HttpErrorContext, Error}, MapleResultHttpClientOptions, CancellationToken)" />
+        ///     <see cref="ToResultAsync{TError}(HttpResponseMessage, Func{TError, HttpErrorContext, Error},
+        ///         MapleResultHttpClientOptions, CancellationToken)" />
         ///     describes.
         /// </remarks>
-        /// <inheritdoc cref="ToResultAsync{TError}(HttpResponseMessage, Func{TError, HttpErrorContext, Error}, MapleResultHttpClientOptions, CancellationToken)" />
+        /// <inheritdoc cref="ToResultAsync{TError}(HttpResponseMessage, Func{TError, HttpErrorContext, Error},
+        ///     MapleResultHttpClientOptions, CancellationToken)" />
         public Task<Result<T>> ToResultFromJsonAsync<T, TError>(Func<TError?, HttpErrorContext, Error> mapError,
             MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
@@ -492,10 +496,12 @@ public static class HttpResponseMessageExtensions
         ///     The value is read as
         ///     <see cref="ToResultFromJsonOrDefaultAsync{T}(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)" /> describes, and
         ///     the error is mapped as
-        ///     <see cref="ToResultAsync{TError}(HttpResponseMessage, Action{TError, HttpErrorContext, ErrorBuilder}, MapleResultHttpClientOptions, CancellationToken)" />
+        ///     <see cref="ToResultAsync{TError}(HttpResponseMessage, Action{TError, HttpErrorContext, ErrorBuilder},
+        ///         MapleResultHttpClientOptions, CancellationToken)" />
         ///     describes.
         /// </remarks>
-        /// <inheritdoc cref="ToResultAsync{TError}(HttpResponseMessage, Action{TError, HttpErrorContext, ErrorBuilder}, MapleResultHttpClientOptions, CancellationToken)" />
+        /// <inheritdoc cref="ToResultAsync{TError}(HttpResponseMessage, Action{TError, HttpErrorContext, ErrorBuilder},
+        ///     MapleResultHttpClientOptions, CancellationToken)" />
         public Task<Result<T?>> ToResultFromJsonOrDefaultAsync<T, TError>(Action<TError?, HttpErrorContext, ErrorBuilder> mapError,
             MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
@@ -526,10 +532,12 @@ public static class HttpResponseMessageExtensions
         ///     The value is read as
         ///     <see cref="ToResultFromJsonOrDefaultAsync{T}(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)" /> describes, and
         ///     the error is mapped as
-        ///     <see cref="ToResultAsync{TError}(HttpResponseMessage, Func{TError, HttpErrorContext, Error}, MapleResultHttpClientOptions, CancellationToken)" />
+        ///     <see cref="ToResultAsync{TError}(HttpResponseMessage, Func{TError, HttpErrorContext, Error},
+        ///         MapleResultHttpClientOptions, CancellationToken)" />
         ///     describes.
         /// </remarks>
-        /// <inheritdoc cref="ToResultAsync{TError}(HttpResponseMessage, Func{TError, HttpErrorContext, Error}, MapleResultHttpClientOptions, CancellationToken)" />
+        /// <inheritdoc cref="ToResultAsync{TError}(HttpResponseMessage, Func{TError, HttpErrorContext, Error},
+        ///     MapleResultHttpClientOptions, CancellationToken)" />
         public Task<Result<T?>> ToResultFromJsonOrDefaultAsync<T, TError>(Func<TError?, HttpErrorContext, Error> mapError,
             MapleResultHttpClientOptions? options = null, CancellationToken cancellationToken = default)
         {
@@ -666,7 +674,7 @@ public static class HttpResponseMessageExtensions
     private static bool HasNoContent(HttpResponseMessage response)
     {
         return response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.ResetContent
-               || HttpContentReader.IsEmpty(response.Content);
+            || HttpContentReader.IsEmpty(response.Content);
     }
 
     /// <summary>
@@ -679,7 +687,7 @@ public static class HttpResponseMessageExtensions
             return true;
 
         return options.MapSuccessProblemDetailsAsError
-               && ProblemDetailsReader.IsProblemJson(response.Content);
+            && ProblemDetailsReader.IsProblemJson(response.Content);
     }
 
     /// <summary>

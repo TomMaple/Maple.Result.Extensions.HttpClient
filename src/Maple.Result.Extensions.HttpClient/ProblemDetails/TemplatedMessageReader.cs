@@ -92,7 +92,8 @@ internal static class TemplatedMessageReader
             }
 
             var value = JsonValueConverter.ConvertToValue(property.Value, maxLength);
-            parameters.Add(new KeyValuePair<string, object?>(name, value));
+            var parameter = new KeyValuePair<string, object?>(name, value);
+            parameters.Add(parameter);
         }
 
         return parameters;

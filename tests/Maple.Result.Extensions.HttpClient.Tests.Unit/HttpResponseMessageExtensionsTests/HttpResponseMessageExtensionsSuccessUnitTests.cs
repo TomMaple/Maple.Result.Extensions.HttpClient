@@ -94,6 +94,7 @@ public sealed class HttpResponseMessageExtensionsSuccessUnitTests
             },
             ConfigureError = (_, _) => calls++
         };
+
         using var response = ResponseFactory.Create(HttpStatusCode.OK);
 
         // Act
@@ -683,6 +684,7 @@ public sealed class HttpResponseMessageExtensionsSuccessUnitTests
                 builder.WithMetadata("traceId", "abc");
             }
         };
+
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, "[1,2]");
 
         // Act
@@ -714,6 +716,7 @@ public sealed class HttpResponseMessageExtensionsSuccessUnitTests
                 return ErrorCategory.Conflict;
             }
         };
+
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, "[1,2]");
 
         // Act
@@ -739,6 +742,7 @@ public sealed class HttpResponseMessageExtensionsSuccessUnitTests
             },
             ConfigureError = (_, _) => calls++
         };
+
         using var response = ResponseFactory.CreateJson(HttpStatusCode.OK, OrderJson);
 
         // Act

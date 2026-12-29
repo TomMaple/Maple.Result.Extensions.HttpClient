@@ -77,7 +77,7 @@ internal static class ProblemDetailsReader
         }
 
         return mediaType.Equals(MediaTypeNames.Application.Json, StringComparison.OrdinalIgnoreCase)
-               || mediaType.EndsWith(JsonMediaTypeSuffix, StringComparison.OrdinalIgnoreCase);
+            || mediaType.EndsWith(JsonMediaTypeSuffix, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -162,9 +162,9 @@ internal static class ProblemDetailsReader
             }
 
             return status is { } code
-                   && HttpStatusCodeRanges.IsStatusCode(code)
-                ? (HttpStatusCode)code
-                : null;
+                && HttpStatusCodeRanges.IsStatusCode(code)
+                    ? (HttpStatusCode)code
+                    : null;
         }
     }
 
@@ -287,7 +287,9 @@ internal static class ProblemDetailsReader
             }
             else if (typedValueReader?.Invoke(value, options.JsonSerializerOptions) is { } typedValue)
             {
-                typedValues.Add(new KeyValuePair<string, object?>(name, typedValue));
+                var typedMember = new KeyValuePair<string, object?>(name, typedValue);
+                typedValues.Add(typedMember);
+
                 continue;
             }
 

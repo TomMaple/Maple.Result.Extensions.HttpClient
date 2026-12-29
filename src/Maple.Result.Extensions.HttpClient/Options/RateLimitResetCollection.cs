@@ -147,6 +147,7 @@ public sealed class RateLimitResetCollection : IReadOnlyCollection<RateLimitRese
     {
         ArgumentNullException.ThrowIfNull(headerName);
         EnsureMutable();
+
         var removedCount = _entries.RemoveAll(entry => string.Equals(entry.HeaderName, headerName, StringComparison.OrdinalIgnoreCase));
 
         return removedCount > 0;

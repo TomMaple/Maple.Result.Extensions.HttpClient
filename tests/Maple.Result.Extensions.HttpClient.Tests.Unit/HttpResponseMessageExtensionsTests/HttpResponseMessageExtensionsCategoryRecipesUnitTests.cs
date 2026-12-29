@@ -160,7 +160,8 @@ public sealed class HttpResponseMessageExtensionsCategoryRecipesUnitTests
     public async Task ToResultAsync_ProblemDetailsOfASuccessWithStatus422AndConfigureError_ReturnsFailure()
     {
         // Arrange
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"title":"Invalid order","status":422,"errors":[{"detail":"Must be positive."}]}""");
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK,
+            """{"title":"Invalid order","status":422,"errors":[{"detail":"Must be positive."}]}""");
 
         // Act
         var result = await response.ToResultAsync(CreateConfigureErrorOptions(), CancellationToken);
@@ -178,7 +179,8 @@ public sealed class HttpResponseMessageExtensionsCategoryRecipesUnitTests
     public async Task ToResultFromJsonAsync_UnprocessableContentWithTheCodeOfTheApi_ReturnsValidation()
     {
         // Arrange
-        using var response = ResponseFactory.CreateJson(HttpStatusCode.UnprocessableContent, """{"code":"invalid_input","message":"The quantity must be positive."}""");
+        using var response = ResponseFactory.CreateJson(HttpStatusCode.UnprocessableContent,
+            """{"code":"invalid_input","message":"The quantity must be positive."}""");
 
         // Act
         var result = await response.ToResultFromJsonAsync<Order, ApiError>(MapError, cancellationToken: CancellationToken);
@@ -292,8 +294,8 @@ public sealed class HttpResponseMessageExtensionsCategoryRecipesUnitTests
             var root = document.RootElement;
 
             return root.ValueKind == JsonValueKind.Object
-                   && root.TryGetProperty("errors", out var errors)
-                   && errors.ValueKind is JsonValueKind.Array or JsonValueKind.Object;
+                && root.TryGetProperty("errors", out var errors)
+                && errors.ValueKind is JsonValueKind.Array or JsonValueKind.Object;
         }
         catch (JsonException)
         {

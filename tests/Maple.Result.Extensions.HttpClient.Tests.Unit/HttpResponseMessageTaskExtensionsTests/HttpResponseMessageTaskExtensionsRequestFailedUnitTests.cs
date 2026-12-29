@@ -138,15 +138,15 @@ public sealed class HttpResponseMessageTaskExtensionsRequestFailedUnitTests
 
         Func<Task<HttpResponseMessage>, Task<Error?>>[] overloads =
         [
-            async task => (await task.ToResultAsync(cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultAsync(changeError, cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultFromJsonAsync<Order, ApiError>(changeError, cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultAsync(createError, cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultFromJsonAsync<Order, ApiError>(createError, cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(changeError, cancellationToken: CancellationToken)).Error,
-            async task => (await task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(createError, cancellationToken: CancellationToken)).Error,
+            task => task.ToResultAsync(cancellationToken: CancellationToken).GetErrorAsync(),
+            task => task.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken).GetErrorAsync(),
+            task => task.ToResultAsync(changeError, cancellationToken: CancellationToken).GetErrorAsync(),
+            task => task.ToResultFromJsonAsync<Order, ApiError>(changeError, cancellationToken: CancellationToken).GetErrorAsync(),
+            task => task.ToResultAsync(createError, cancellationToken: CancellationToken).GetErrorAsync(),
+            task => task.ToResultFromJsonAsync<Order, ApiError>(createError, cancellationToken: CancellationToken).GetErrorAsync(),
+            task => task.ToResultFromJsonOrDefaultAsync<Order>(cancellationToken: CancellationToken).GetErrorAsync(),
+            task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(changeError, cancellationToken: CancellationToken).GetErrorAsync(),
+            task => task.ToResultFromJsonOrDefaultAsync<Order, ApiError>(createError, cancellationToken: CancellationToken).GetErrorAsync(),
         ];
 
         foreach (var toResultAsync in overloads)

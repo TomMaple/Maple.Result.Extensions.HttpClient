@@ -193,9 +193,12 @@ public static class HttpClientErrors
             var requestError = exception.HttpRequestError;
             WithHttpRequestError(builder, requestError);
 
-            return IsMetAgainByARetry(requestError)
-                ? builder.Set(new Retryable(false))
-                : builder;
+            if (!IsMetAgainByARetry(requestError))
+                return builder;
+
+            var retryable = new Retryable(false);
+
+            return builder.Set(retryable);
         }
 
         #region helper methods

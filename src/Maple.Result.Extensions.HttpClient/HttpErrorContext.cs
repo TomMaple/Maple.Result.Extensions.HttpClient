@@ -41,9 +41,9 @@ public sealed class HttpErrorContext
         DefaultCategory = defaultCategory;
         DefaultTitle = defaultTitle;
         ErrorStatusCode = problemStatusCode is { } bodyStatusCode
-                          && HttpStatusCodeRanges.IsError(bodyStatusCode)
-            ? bodyStatusCode
-            : response.StatusCode;
+            && HttpStatusCodeRanges.IsError(bodyStatusCode)
+                ? bodyStatusCode
+                : response.StatusCode;
     }
 
     #endregion

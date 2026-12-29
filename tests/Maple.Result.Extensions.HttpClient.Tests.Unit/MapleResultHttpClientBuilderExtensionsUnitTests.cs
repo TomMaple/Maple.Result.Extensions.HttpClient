@@ -295,7 +295,10 @@ public sealed class MapleResultHttpClientBuilderExtensionsUnitTests
         services
             .AddHttpClient(ClientName)
             .ConfigurePrimaryHttpMessageHandler(() => new StaticResponseHandler(CreateNotFoundResponse))
-            .AddMapleResult(serviceProvider => new MapleResultHttpClientOptions { ErrorKeyNamingPolicy = serviceProvider.GetRequiredService<JsonNamingPolicy>() });
+            .AddMapleResult(serviceProvider => new MapleResultHttpClientOptions
+            {
+                ErrorKeyNamingPolicy = serviceProvider.GetRequiredService<JsonNamingPolicy>()
+            });
 
         await using var serviceProvider = services.BuildServiceProvider();
         var httpClient = CreateClient(serviceProvider);
@@ -356,7 +359,9 @@ public sealed class MapleResultHttpClientBuilderExtensionsUnitTests
     public async Task AddMapleResult_RequestWithOptions_KeepsTheOptionsOfTheRequest()
     {
         // Arrange
-        await using var serviceProvider = CreateServiceProvider(builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase));
+        await using var serviceProvider =
+            CreateServiceProvider(builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase));
+
         var httpClient = CreateClient(serviceProvider);
         var requestOptions = new MapleResultHttpClientOptions { MapStatus = MapNotFoundToFailure };
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
@@ -748,7 +753,7 @@ public sealed class MapleResultHttpClientBuilderExtensionsUnitTests
         // Assert
         handlerTypes
             .Where(type => type == typeof(MapleResultHttpHandler)
-                           || type == typeof(PassThroughHandler))
+                || type == typeof(PassThroughHandler))
             .ShouldBe([typeof(PassThroughHandler), typeof(MapleResultHttpHandler)]);
     }
 
@@ -759,6 +764,7 @@ public sealed class MapleResultHttpClientBuilderExtensionsUnitTests
         await using var serviceProvider = CreateServiceProviderWithDefaults(
             builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase),
             builder => builder.AddMapleResult(options => options.MapStatus = MapNotFoundToFailure));
+
         var requestOptions = new MapleResultHttpClientOptions();
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
         request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, requestOptions);
@@ -778,6 +784,7 @@ public sealed class MapleResultHttpClientBuilderExtensionsUnitTests
         await using var serviceProvider = CreateServiceProviderWithDefaults(
             builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase),
             builder => builder.AddMapleResult(options => options.MapStatus = MapNotFoundToFailure));
+
         using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
         var options = new MapleResultHttpClientOptions { MapStatus = _ => ErrorCategory.Conflict };
 
@@ -799,7 +806,9 @@ public sealed class MapleResultHttpClientBuilderExtensionsUnitTests
     {
         // Arrange
         var timeProvider = new FakeTimeProvider(ReceivedAt);
-        await using var serviceProvider = CreateRetryServiceProvider(timeProvider, builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = null));
+        await using var serviceProvider =
+            CreateRetryServiceProvider(timeProvider, builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = null));
+
         using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
         timeProvider.Advance(TimeSpan.FromMinutes(1));
 
@@ -848,7 +857,9 @@ public sealed class MapleResultHttpClientBuilderExtensionsUnitTests
         // Arrange
         var timeProvider = new FakeTimeProvider(ReceivedAt);
         var servicesTimeProvider = new FakeTimeProvider(ReceivedAt.AddHours(1));
-        await using var serviceProvider = CreateRetryServiceProvider(servicesTimeProvider, builder => builder.AddMapleResult(options => options.TimeProvider = timeProvider));
+        await using var serviceProvider =
+            CreateRetryServiceProvider(servicesTimeProvider, builder => builder.AddMapleResult(options => options.TimeProvider = timeProvider));
+
         using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
 
         // Act
@@ -866,7 +877,9 @@ public sealed class MapleResultHttpClientBuilderExtensionsUnitTests
         var servicesTimeProvider = new FakeTimeProvider(ReceivedAt.AddHours(1));
         await using var serviceProvider = CreateRetryServiceProvider(servicesTimeProvider, builder => builder.AddMapleResult());
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
-        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt) });
+        request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey,
+            new MapleResultHttpClientOptions { TimeProvider = new FakeTimeProvider(ReceivedAt) });
+
         using var response = await CreateClient(serviceProvider).SendAsync(request, CancellationToken);
 
         // Act
@@ -883,7 +896,9 @@ public sealed class MapleResultHttpClientBuilderExtensionsUnitTests
     {
         // Arrange
         var timeProvider = new FakeTimeProvider(ReceivedAt);
-        await using var serviceProvider = CreateRetryServiceProvider(timeProvider, builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = null));
+        await using var serviceProvider =
+            CreateRetryServiceProvider(timeProvider, builder => builder.AddMapleResult(options => options.ErrorKeyNamingPolicy = null));
+
         using var request = new HttpRequestMessage(HttpMethod.Get, RequestUri);
         request.Options.Set(MapleResultHttpClientOptions.RequestOptionsKey, null!);
         using var response = await CreateClient(serviceProvider).SendAsync(request, CancellationToken);

@@ -633,7 +633,8 @@ public sealed class HttpResponseMessageExtensionsHeaderMetadataUnitTests
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        var keys = error.GetMetadata().Keys
+        var keys = error.GetMetadata()
+            .Keys
             .Where(key => key.Equals(Key, StringComparison.OrdinalIgnoreCase))
             .ToList();
 

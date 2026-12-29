@@ -57,9 +57,9 @@ internal static class ErrorKeyConverter
         {
             var segment = segments[i];
             pointerSegments[i] = segment is string name
-                                 && namingPolicy is not null
-                ? namingPolicy.ConvertName(name)
-                : segment;
+                && namingPolicy is not null
+                    ? namingPolicy.ConvertName(name)
+                    : segment;
         }
 
         return ErrorDetail.Pointer(pointerSegments);

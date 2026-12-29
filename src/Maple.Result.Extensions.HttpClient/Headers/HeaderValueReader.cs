@@ -50,7 +50,7 @@ internal static class HeaderValueReader
         {
             var headerName = headerNames[index];
             var value = ReadValue(responseHeaders, headerName, maxLength)
-                        ?? ReadValue(contentHeaders, headerName, maxLength);
+                ?? ReadValue(contentHeaders, headerName, maxLength);
 
             if (value is not null)
                 return value;
@@ -93,7 +93,7 @@ internal static class HeaderValueReader
     private static bool IsTrimCharacter(char character)
     {
         return char.IsControl(character)
-               || char.IsWhiteSpace(character);
+            || char.IsWhiteSpace(character);
     }
 
     private static string? ReadValue(HttpHeadersNonValidated headers, string headerName, int? maxLength)

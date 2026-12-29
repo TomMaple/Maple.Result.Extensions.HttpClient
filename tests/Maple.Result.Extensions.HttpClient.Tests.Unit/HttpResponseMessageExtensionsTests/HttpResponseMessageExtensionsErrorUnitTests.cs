@@ -224,6 +224,7 @@ public sealed class HttpResponseMessageExtensionsErrorUnitTests
                 return ErrorCategory.Conflict;
             }
         };
+
         using var response = ResponseFactory.Create(HttpStatusCode.Gone);
 
         // Act
@@ -308,6 +309,7 @@ public sealed class HttpResponseMessageExtensionsErrorUnitTests
             MapStatus = _ => ErrorCategory.Timeout,
             ConfigureError = (context, _) => category = context.DefaultCategory
         };
+
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
 
         // Act
@@ -332,6 +334,7 @@ public sealed class HttpResponseMessageExtensionsErrorUnitTests
                     .WithDetail("See the correlation identifier.");
             }
         };
+
         using var response = ResponseFactory.Create(HttpStatusCode.InternalServerError);
         response.Headers.Add("X-Correlation-Id", "c-123");
 
@@ -361,6 +364,7 @@ public sealed class HttpResponseMessageExtensionsErrorUnitTests
                 builder.Set(new HttpResponseStatus((HttpStatusCode)418, null));
             }
         };
+
         using var response = ResponseFactory.Create(HttpStatusCode.NotFound);
 
         // Act

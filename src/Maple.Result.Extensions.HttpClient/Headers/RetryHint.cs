@@ -175,8 +175,8 @@ internal readonly struct RetryHint
             return true;
 
         return TryReadSingleValue(headers, remainingHeaderName, out var remainingText)
-               && long.TryParse(remainingText, NumberStyles.None, CultureInfo.InvariantCulture, out var remaining)
-               && remaining == 0;
+            && long.TryParse(remainingText, NumberStyles.None, CultureInfo.InvariantCulture, out var remaining)
+            && remaining == 0;
     }
 
     /// <summary>

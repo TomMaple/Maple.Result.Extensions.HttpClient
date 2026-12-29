@@ -108,7 +108,8 @@ internal sealed class MapleResultHttpHandler(MapleResultHttpClientOptions option
     private void SetReceivedAt(HttpRequestMessage request, MapleResultHttpClientOptions requestOptions)
     {
         var clock = requestOptions.TimeProvider ?? timeProvider;
-        request.Options.Set(ReceivedAtKey, clock.GetUtcNow());
+        var receivedAt = clock.GetUtcNow();
+        request.Options.Set(ReceivedAtKey, receivedAt);
     }
 
     #endregion

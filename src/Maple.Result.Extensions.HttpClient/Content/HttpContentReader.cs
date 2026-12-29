@@ -68,7 +68,7 @@ internal static class HttpContentReader
         {
             var readResult = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
             var isEmpty = readResult.Buffer.IsEmpty
-                          && readResult.IsCompleted;
+                && readResult.IsCompleted;
 
             // Nothing is consumed: the serializer reads the same bytes.
             reader.AdvanceTo(readResult.Buffer.Start);
@@ -169,8 +169,8 @@ internal static class HttpContentReader
             : FindEncoding(charSet);
 
         var encoding = charSetEncoding
-                       ?? FindByteOrderMarkEncoding(bytes)
-                       ?? Encoding.UTF8;
+            ?? FindByteOrderMarkEncoding(bytes)
+            ?? Encoding.UTF8;
 
         if (bytes.StartsWith(encoding.Preamble))
             bytes = bytes[encoding.Preamble.Length..];
@@ -229,8 +229,8 @@ internal static class HttpContentReader
 
         // As HttpContent does: at most one pair of quotes is removed.
         var isQuoted = charSet.Length > 2
-                       && charSet[0] == '"'
-                       && charSet[^1] == '"';
+            && charSet[0] == '"'
+            && charSet[^1] == '"';
 
         return isQuoted
             ? charSet[1..^1]

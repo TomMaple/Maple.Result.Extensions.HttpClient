@@ -10,6 +10,7 @@ How the headers of a response that say when to retry (`Retry-After`, `retry-afte
 * [When the delay starts](#when-the-delay-starts)
 * [A date and the clock of the server](#a-date-and-the-clock-of-the-server)
 * [The header wins over the body](#the-header-wins-over-the-body)
+* [A hint in another member of the body](#a-hint-in-another-member-of-the-body)
 * [Reading the hint](#reading-the-hint)
 * [Rate limits](#rate-limits)
 * [The server says whether to retry](#the-server-says-whether-to-retry)
@@ -104,6 +105,49 @@ The hint of the headers is set after the body was mapped (by the problem details
 The answer of the body, `retryable`, is an item of its own, which a header does not replace. A “no” wins over a hint: with `Retry-After: 120` and `"retryable": false`, `IsRetryable()` is `false`.
 
 `MapleResultHttpClientOptions.ConfigureError` runs after the hint, so it can still change it: `builder.Set(new RetryAfter(…))` replaces it, and `builder.Remove<RetryAfter>()` removes it. Without the header, a hint in the body stays as the body sent it.
+
+## A hint in another member of the body
+Some APIs send the hint of the body under a name or in a form of their own, e.g., `"retry_after": 1.5` in seconds. The package does not guess the unit from a name: `ExtensionsFromBody` names the member, with a function that creates the item from its value ([Members as extension items](mapping-responses.md#members-as-extension-items)):
+
+```csharp
+using Maple.Results.Extensions.HttpClient.Options;
+using Maple.Results.Extensions.Resilience.Abstractions;
+using System.Text.Json;
+
+public static class ApiOptions
+{
+    public static MapleResultHttpClientOptions Create()
+    {
+        var options = new MapleResultHttpClientOptions();
+        options.ExtensionsFromBody.Add<RetryAfter>("retry_after", ReadSeconds);
+        options.ExtensionsFromBody.Add<Retryable>("can_retry", ReadAnswer);
+
+        return options;
+    }
+
+    private static Retryable? ReadAnswer(JsonElement value)
+    {
+        return value.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? new Retryable(value.GetBoolean())
+            : null;
+    }
+
+    private static RetryAfter? ReadSeconds(JsonElement value)
+    {
+        // A day at most: a value that is too large for a TimeSpan would throw.
+        return value.ValueKind == JsonValueKind.Number
+            && value.TryGetDouble(out var seconds)
+            && seconds is >= 0 and <= 86_400
+            ? new RetryAfter(TimeSpan.FromSeconds(seconds), DateTimeOffset.UtcNow)
+            : null;
+    }
+}
+```
+
+* **A nested value** (e.g., `"parameters": { "retry_after": 35 }`) is read from the outer member: name `parameters`, and look for `retry_after` in the function.
+* **The delay counts from when the body is read,** as the function does not get the time when the response was received. Without the second argument of `RetryAfter`, the item does not know when the wait ends, and a reader that comes later waits the full delay again.
+* **A header still wins** on a 4xx and a 5xx, as over a `retryAfter` of the body. When the body has both `retryAfter` and a member of your own for the same item, the later one in the body counts.
+* **With a `mapError` function,** `ExtensionsFromBody` is not used: the function sets the items itself.
 
 ## Reading the hint
 ```csharp

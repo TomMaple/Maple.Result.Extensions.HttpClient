@@ -34,7 +34,7 @@ namespace Maple.Results.Extensions.HttpClient.Options;
 ///         header with two values gives nothing.
 ///     </para>
 ///     <para>
-///         The collection becomes read-only together with its options; after that, <see cref="Add" /> throws an
+///         The collection becomes read-only together with its options; after that, the methods that change it throw an
 ///         <see cref="InvalidOperationException" />.
 ///     </para>
 /// </remarks>
@@ -43,20 +43,19 @@ public sealed class RateLimitResetCollection : IReadOnlyCollection<RateLimitRese
     #region consts
 
     private const string ReadOnlyMessage =
-        "The rate limit resets are read-only, because their options were used or MakeReadOnly was called; create new options to add one.";
+        "The rate limit resets are read-only, because their options were used or MakeReadOnly was called; create new options to change them.";
 
     // The headers that are read for the hint before any reset.
     private static readonly string[] RetryHintHeaderNames = ["Retry-After", RetryHint.RetryAfterMsHeaderName, RetryHint.XMsRetryAfterMsHeaderName];
 
     #endregion
 
-    #region read-only fields
+    #region fields
 
     private readonly List<RateLimitReset> _entries = [];
+    private volatile bool _isReadOnly;
 
     #endregion
-
-    private volatile bool _isReadOnly;
 
     #region constructors
 
@@ -112,6 +111,17 @@ public sealed class RateLimitResetCollection : IReadOnlyCollection<RateLimitRese
     }
 
     /// <summary>
+    ///     Removes every entry, so that no reset is read.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">If the options of the collection are read-only.</exception>
+    public void Clear()
+    {
+        EnsureMutable();
+
+        _entries.Clear();
+    }
+
+    /// <summary>
     ///     Returns an enumerator of the entries, in the order in which they were added.
     /// </summary>
     /// <returns>The enumerator.</returns>
@@ -124,6 +134,22 @@ public sealed class RateLimitResetCollection : IReadOnlyCollection<RateLimitRese
     IEnumerator IEnumerable.GetEnumerator()
     {
         return GetEnumerator();
+    }
+
+    /// <summary>
+    ///     Removes the entry of a reset header, e.g., to add it again with another format; it is read after the other entries then.
+    /// </summary>
+    /// <param name="headerName">The name of the reset header, e.g., <c>x-ratelimit-reset</c>; it ignores the case.</param>
+    /// <returns><see langword="true" /> if the entry was removed; <see langword="false" /> if no entry has the reset header.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="headerName" /> is <see langword="null" />.</exception>
+    /// <exception cref="InvalidOperationException">If the options of the collection are read-only.</exception>
+    public bool Remove(string headerName)
+    {
+        ArgumentNullException.ThrowIfNull(headerName);
+        EnsureMutable();
+        var removedCount = _entries.RemoveAll(entry => string.Equals(entry.HeaderName, headerName, StringComparison.OrdinalIgnoreCase));
+
+        return removedCount > 0;
     }
 
     #region internal methods

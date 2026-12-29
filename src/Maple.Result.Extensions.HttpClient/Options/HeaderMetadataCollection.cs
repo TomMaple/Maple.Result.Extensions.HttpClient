@@ -42,7 +42,7 @@ namespace Maple.Results.Extensions.HttpClient.Options;
 ///         case), and before <see cref="MapleResultHttpClientOptions.ConfigureError" /> runs.
 ///     </para>
 ///     <para>
-///         The collection becomes read-only together with its options; after that, <see cref="Add" /> throws an
+///         The collection becomes read-only together with its options; after that, the methods that change it throw an
 ///         <see cref="InvalidOperationException" />.
 ///     </para>
 /// </remarks>
@@ -51,7 +51,7 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     #region consts
 
     private const string ReadOnlyMessage =
-        "The headers are read-only, because their options were used or MakeReadOnly was called; create new options to add an entry.";
+        "The headers are read-only, because their options were used or MakeReadOnly was called; create new options to change them.";
 
     #endregion
 
@@ -119,6 +119,17 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     }
 
     /// <summary>
+    ///     Removes every entry, so that no header is stored.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">If the options of the collection are read-only.</exception>
+    public void Clear()
+    {
+        EnsureMutable();
+
+        _entries.Clear();
+    }
+
+    /// <summary>
     ///     Returns an enumerator of the entries, in the order in which they were added: the key of the metadata and the names of its
     ///     headers.
     /// </summary>
@@ -132,6 +143,22 @@ public sealed class HeaderMetadataCollection : IReadOnlyCollection<KeyValuePair<
     IEnumerator IEnumerable.GetEnumerator()
     {
         return GetEnumerator();
+    }
+
+    /// <summary>
+    ///     Removes the entry with the <paramref name="key" />, e.g., to add it again with other headers; it is the last entry then.
+    /// </summary>
+    /// <param name="key">The key of the metadata, e.g., <c>requestId</c>; it ignores the case.</param>
+    /// <returns><see langword="true" /> if the entry was removed; <see langword="false" /> if no entry has the key.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="key" /> is <see langword="null" />.</exception>
+    /// <exception cref="InvalidOperationException">If the options of the collection are read-only.</exception>
+    public bool Remove(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        EnsureMutable();
+        var removedCount = _entries.RemoveAll(entry => string.Equals(entry.Key, key, StringComparison.OrdinalIgnoreCase));
+
+        return removedCount > 0;
     }
 
     #region internal methods

@@ -18,7 +18,7 @@ The names, the functions over the name and the types that accept a member. Empty
 ## Remarks
 Apart from `traceId` and the retry hint (`retryAfter` and `retryable`), which are read by default, a member that is not a standard one is dropped unless an entry accepts it; [BodyMetadataFilter](../BodyMetadataFilter/BodyMetadataFilter.md#remarks) has the rules. A member that the code reads as an extension item is added to [ExtensionsFromBody](MapleResultHttpClientOptions_ExtensionsFromBody.md). A member that needs more (e.g., another key, or a value that is parsed) is read in [ConfigureError](MapleResultHttpClientOptions_ConfigureError.md) from [HttpErrorContext.Content](../../HttpErrorContext/HttpErrorContext_Content.md).
 
-The filter becomes read-only together with this instance: [Add](../BodyMetadataFilter/BodyMetadataFilter_Add.md) then throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). The filter of [Default](MapleResultHttpClientOptions_Default.md) cannot be changed.
+The filter becomes read-only together with this instance: [Add](../BodyMetadataFilter/BodyMetadataFilter_Add.md), [Clear()](../BodyMetadataFilter/BodyMetadataFilter_Clear.md) and [Remove(String)](../BodyMetadataFilter/BodyMetadataFilter_Remove.md) then throw an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). The filter of [Default](MapleResultHttpClientOptions_Default.md) cannot be changed.
 
 ## Examples
 ```csharp

@@ -18,7 +18,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 /// The status codes on which the resets of RateLimitResets are read (#55, #147): 408, 413, 429, 502, 503 and 504 by default, and the codes
 /// that the options add.
 /// </summary>
-public class RateLimitResetStatusCodeCollectionUnitTests
+public sealed class RateLimitResetStatusCodeCollectionUnitTests
 {
     #region consts
 
@@ -74,14 +74,8 @@ public class RateLimitResetStatusCodeCollectionUnitTests
     public void Add_StatusCodes_AreEnumeratedInAscendingOrder()
     {
         // Arrange
-        var sut = new RateLimitResetStatusCodeCollection();
-
-        // Act
-        sut.Add(HttpStatusCode.NotImplemented);
-        sut.Add(HttpStatusCode.Conflict);
-
-        // Assert
-        sut.ShouldBe(
+        // An array: a collection expression in ShouldBe would create another collection, with its default status codes and its order.
+        HttpStatusCode[] expected =
         [
             HttpStatusCode.RequestTimeout,
             HttpStatusCode.Conflict,
@@ -91,7 +85,16 @@ public class RateLimitResetStatusCodeCollectionUnitTests
             HttpStatusCode.BadGateway,
             HttpStatusCode.ServiceUnavailable,
             HttpStatusCode.GatewayTimeout
-        ]);
+        ];
+
+        var sut = new RateLimitResetStatusCodeCollection();
+
+        // Act
+        sut.Add(HttpStatusCode.NotImplemented);
+        sut.Add(HttpStatusCode.Conflict);
+
+        // Assert
+        sut.ShouldBe(expected);
     }
 
     [Fact]
@@ -146,6 +149,55 @@ public class RateLimitResetStatusCodeCollectionUnitTests
 
     #endregion
 
+    #region Clear
+
+    [Fact]
+    public void Clear_DefaultAndAddedStatusCodes_RemovesAll()
+    {
+        // Arrange
+        var sut = new RateLimitResetStatusCodeCollection();
+        sut.Add(HttpStatusCode.Forbidden);
+
+        // Act
+        sut.Clear();
+
+        // Assert
+        sut.ShouldBeEmpty();
+        sut.Count.ShouldBe(0);
+        sut.Contains(HttpStatusCode.TooManyRequests).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Clear_ThenAdd_HasOnlyTheAddedStatusCode()
+    {
+        // Arrange
+        var sut = new RateLimitResetStatusCodeCollection();
+
+        // Act
+        sut.Clear();
+        sut.Add(HttpStatusCode.TooManyRequests);
+
+        // Assert
+        sut.ShouldHaveSingleItem().ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public void Clear_ReadOnlyCollection_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new RateLimitResetStatusCodeCollection();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(sut.Clear);
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.ShouldBe(DefaultStatusCodes);
+    }
+
+    #endregion
+
     #region Contains
 
     [Theory]
@@ -188,6 +240,29 @@ public class RateLimitResetStatusCodeCollectionUnitTests
 
     #endregion
 
+    #region CopyFrom
+
+    // A new collection starts with the default status codes, which the copy of a collection without them must not bring back.
+    [Fact]
+    public void CopyFrom_CollectionWithoutADefaultStatusCode_HasTheStatusCodesOfTheSource()
+    {
+        // Arrange
+        HttpStatusCode[] expected = [HttpStatusCode.Forbidden, HttpStatusCode.TooManyRequests];
+        var source = new RateLimitResetStatusCodeCollection();
+        source.Clear();
+        source.Add(HttpStatusCode.TooManyRequests);
+        source.Add(HttpStatusCode.Forbidden);
+        var sut = new RateLimitResetStatusCodeCollection();
+
+        // Act
+        sut.CopyFrom(source);
+
+        // Assert
+        sut.ShouldBe(expected);
+    }
+
+    #endregion
+
     #region GetEnumerator
 
     [Fact]
@@ -222,6 +297,74 @@ public class RateLimitResetStatusCodeCollectionUnitTests
 
         // Assert
         sut.Count.ShouldBe(7);
+    }
+
+    #endregion
+
+    #region Remove
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    public void Remove_DefaultOrAddedStatusCode_RemovesItAndReturnsTrue(HttpStatusCode statusCode)
+    {
+        // Arrange
+        var sut = new RateLimitResetStatusCodeCollection();
+        sut.Add(HttpStatusCode.Forbidden);
+
+        // Act
+        var result = sut.Remove(statusCode);
+
+        // Assert
+        result.ShouldBeTrue();
+        sut.Contains(statusCode).ShouldBeFalse();
+        sut.Count.ShouldBe(6);
+    }
+
+    // Not an exception for a code that Add refuses: it is never there.
+    [Theory]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.OK)]
+    public void Remove_StatusCodeThatIsNotThere_ReturnsFalse(HttpStatusCode statusCode)
+    {
+        // Arrange
+        var sut = new RateLimitResetStatusCodeCollection();
+
+        // Act
+        var result = sut.Remove(statusCode);
+
+        // Assert
+        result.ShouldBeFalse();
+        sut.ShouldBe(DefaultStatusCodes);
+    }
+
+    [Fact]
+    public void Remove_ThenAdd_HasTheStatusCodeAgain()
+    {
+        // Arrange
+        var sut = new RateLimitResetStatusCodeCollection();
+
+        // Act
+        sut.Remove(HttpStatusCode.BadGateway);
+        sut.Add(HttpStatusCode.BadGateway);
+
+        // Assert
+        sut.ShouldBe(DefaultStatusCodes);
+    }
+
+    [Fact]
+    public void Remove_ReadOnlyCollection_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new RateLimitResetStatusCodeCollection();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.Remove(HttpStatusCode.BadGateway));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.ShouldBe(DefaultStatusCodes);
     }
 
     #endregion

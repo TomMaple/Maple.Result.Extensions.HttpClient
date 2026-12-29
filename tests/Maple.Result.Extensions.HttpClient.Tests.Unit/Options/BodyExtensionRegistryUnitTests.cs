@@ -23,6 +23,8 @@ public sealed class BodyExtensionRegistryUnitTests
 
     public static TheoryData<string> NamesThatAreNotValid => ["", "   ", " plan", "plan "];
 
+    #region Add
+
     [Fact]
     public void Add_NullName_ThrowsArgumentException()
     {
@@ -144,4 +146,128 @@ public sealed class BodyExtensionRegistryUnitTests
         // Assert
         exceptions.ShouldAllBe(exception => exception is InvalidOperationException);
     }
+
+    #endregion
+
+    #region Clear
+
+    [Fact]
+    public void Clear_SeveralItems_RemovesAll()
+    {
+        // Arrange
+        var sut = new BodyExtensionRegistry();
+        sut.Add<Quota>();
+        sut.Add<BillingPlan>("plan");
+
+        // Act
+        sut.Clear();
+
+        // Assert
+        sut.FindReader("quota").ShouldBeNull();
+        sut.FindReader("plan").ShouldBeNull();
+    }
+
+    [Fact]
+    public void Clear_ReadOnlyRegistry_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new BodyExtensionRegistry();
+        sut.Add<Quota>();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(sut.Clear);
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.FindReader("quota").ShouldNotBeNull();
+    }
+
+    #endregion
+
+    #region Remove
+
+    [Theory]
+    [InlineData("quota")]
+    [InlineData("QUOTA")]
+    public void Remove_NameInAnyCase_RemovesTheItemAndReturnsTrue(string memberName)
+    {
+        // Arrange
+        var sut = new BodyExtensionRegistry();
+        sut.Add<Quota>();
+        sut.Add<BillingPlan>("plan");
+
+        // Act
+        var result = sut.Remove(memberName);
+
+        // Assert
+        result.ShouldBeTrue();
+        sut.FindReader("quota").ShouldBeNull();
+        sut.FindReader("plan").ShouldNotBeNull();
+    }
+
+    [Theory]
+    [InlineData("plan")]
+    [InlineData("title")]
+    [InlineData("")]
+    public void Remove_NameThatIsNotThere_ReturnsFalse(string memberName)
+    {
+        // Arrange
+        var sut = new BodyExtensionRegistry();
+        sut.Add<Quota>();
+
+        // Act
+        var result = sut.Remove(memberName);
+
+        // Assert
+        result.ShouldBeFalse();
+        sut.FindReader("quota").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void Remove_ThenAdd_TakesTheNameAgain()
+    {
+        // Arrange
+        var sut = new BodyExtensionRegistry();
+        sut.Add<Quota>();
+
+        // Act
+        sut.Remove("quota");
+        var exception = Record.Exception(() => sut.Add<BillingPlan>("quota"));
+
+        // Assert
+        exception.ShouldBeNull();
+        sut.FindReader("quota").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void Remove_NullName_ThrowsArgumentNullException()
+    {
+        // Arrange
+        var sut = new BodyExtensionRegistry();
+
+        // Act
+        var exception = Record.Exception(() => sut.Remove(null!));
+
+        // Assert
+        exception.ShouldBeOfType<ArgumentNullException>().ParamName.ShouldBe("memberName");
+    }
+
+    [Fact]
+    public void Remove_ReadOnlyRegistry_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new BodyExtensionRegistry();
+        sut.Add<Quota>();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.Remove("quota"));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.FindReader("quota").ShouldNotBeNull();
+    }
+
+    #endregion
 }

@@ -33,8 +33,7 @@ namespace Maple.Results.Extensions.HttpClient.Options;
 ///         e.g., 403 for GitHub.
 ///     </para>
 ///     <para>
-///         A code cannot be removed; <see cref="MapleResultHttpClientOptions.ConfigureError" /> can remove the hint of an error with
-///         <c>builder.Remove&lt;RetryAfter&gt;()</c>. The collection becomes read-only together with its options; after that, <see cref="Add" /> throws an
+///         The collection becomes read-only together with its options; after that, the methods that change it throw an
 ///         <see cref="InvalidOperationException" />.
 ///     </para>
 /// </remarks>
@@ -43,7 +42,7 @@ public sealed class RateLimitResetStatusCodeCollection : IReadOnlyCollection<Htt
     #region consts
 
     private const string ReadOnlyMessage =
-        "The status codes are read-only, because their options were used or MakeReadOnly was called; create new options to add a code.";
+        "The status codes are read-only, because their options were used or MakeReadOnly was called; create new options to change them.";
 
     #endregion
 
@@ -86,8 +85,7 @@ public sealed class RateLimitResetStatusCodeCollection : IReadOnlyCollection<Htt
     /// <exception cref="InvalidOperationException">If the options of the collection are read-only.</exception>
     public void Add(HttpStatusCode statusCode)
     {
-        if (_isReadOnly)
-            throw new InvalidOperationException(ReadOnlyMessage);
+        EnsureMutable();
 
         if ((int)statusCode < 400)
         {
@@ -98,6 +96,17 @@ public sealed class RateLimitResetStatusCodeCollection : IReadOnlyCollection<Htt
         }
 
         _statusCodes.Add(statusCode);
+    }
+
+    /// <summary>
+    ///     Removes every status code, also those that a new collection starts with, so that no reset is read.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">If the options of the collection are read-only.</exception>
+    public void Clear()
+    {
+        EnsureMutable();
+
+        _statusCodes.Clear();
     }
 
     /// <summary>
@@ -125,14 +134,29 @@ public sealed class RateLimitResetStatusCodeCollection : IReadOnlyCollection<Htt
         return GetEnumerator();
     }
 
+    /// <summary>
+    ///     Removes a status code, which can also be one that a new collection starts with (e.g., 502).
+    /// </summary>
+    /// <param name="statusCode">The status code.</param>
+    /// <returns><see langword="true" /> if the status code was removed; <see langword="false" /> if the collection does not have it.</returns>
+    /// <exception cref="InvalidOperationException">If the options of the collection are read-only.</exception>
+    public bool Remove(HttpStatusCode statusCode)
+    {
+        EnsureMutable();
+
+        return _statusCodes.Remove(statusCode);
+    }
+
     #region internal methods
 
     /// <summary>
-    ///     Adds the status codes of the <paramref name="source" /> collection, which were checked when they were added, to the new
-    ///     collection of a copy of the options (see <see cref="MapleResultHttpClientOptions.Copy" />).
+    ///     Gives the new collection of a copy of the options (see <see cref="MapleResultHttpClientOptions.Copy" />) the status codes of the
+    ///     <paramref name="source" /> collection, which were checked when they were added, in place of its default ones.
     /// </summary>
     internal void CopyFrom(RateLimitResetStatusCodeCollection source)
     {
+        // A new collection starts with the default status codes, some of which may have been removed from the source.
+        _statusCodes.Clear();
         _statusCodes.UnionWith(source._statusCodes);
     }
 
@@ -142,6 +166,16 @@ public sealed class RateLimitResetStatusCodeCollection : IReadOnlyCollection<Htt
     internal void MakeReadOnly()
     {
         _isReadOnly = true;
+    }
+
+    #endregion
+
+    #region helper methods
+
+    private void EnsureMutable()
+    {
+        if (_isReadOnly)
+            throw new InvalidOperationException(ReadOnlyMessage);
     }
 
     #endregion

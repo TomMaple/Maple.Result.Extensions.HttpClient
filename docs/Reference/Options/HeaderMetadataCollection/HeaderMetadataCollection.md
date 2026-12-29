@@ -21,7 +21,7 @@ An entry stores the first of its headers that has a value, as a [String](https:/
 
 A value of a response is not trusted: control characters are removed, white space at both ends is trimmed, and the text is cut to [MaxHeaderMetadataLength](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxHeaderMetadataLength.md) characters. A header that has no value after that counts as missing. The entry is set after the body was mapped, so it replaces a member of the body with the same key (in any case), and before [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md) runs.
 
-An instance is created by its options, and it becomes read-only together with them; after that, [Add(String, IEnumerable&lt;String&gt;)](HeaderMetadataCollection_Add.md) throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). Enumerating the collection gives the entries in the order in which they were added.
+An instance is created by its options, and it becomes read-only together with them; after that, the methods that change it throw an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). Enumerating the collection gives the entries in the order in which they were added.
 
 ## Properties
 | Name | Description |
@@ -32,7 +32,9 @@ An instance is created by its options, and it becomes read-only together with th
 | Name | Description |
 | ---- | ----------- |
 | [Add(String, IEnumerable&lt;String&gt;)](HeaderMetadataCollection_Add.md) | Adds an entry: the first of the headers that a response has is stored in the metadata of its error under the key. |
+| [Clear()](HeaderMetadataCollection_Clear.md) | Removes every entry, so that no header is stored. |
 | [GetEnumerator()](HeaderMetadataCollection_GetEnumerator.md) | Returns an enumerator of the entries, in the order in which they were added: the key of the metadata and the names of its headers. |
+| [Remove(String)](HeaderMetadataCollection_Remove.md) | Removes the entry with the key. |
 
 ## Examples
 ```csharp

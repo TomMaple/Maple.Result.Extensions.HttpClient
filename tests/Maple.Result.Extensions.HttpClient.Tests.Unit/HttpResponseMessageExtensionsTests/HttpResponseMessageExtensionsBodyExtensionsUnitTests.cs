@@ -461,6 +461,44 @@ public sealed class HttpResponseMessageExtensionsBodyExtensionsUnitTests
 
     #endregion
 
+    #region removed entries
+
+    // traceId is not an entry, so it is always kept.
+    [Fact]
+    public async Task ToResultAsync_MetadataCleared_KeepsOnlyTheTraceId()
+    {
+        // Arrange
+        var options = new MapleResultHttpClientOptions();
+        options.MetadataFromBody.Add(_ => true);
+        options.MetadataFromBody.Clear();
+
+        // Act
+        var error = await ReadErrorAsync("""{"traceId":"abc","orderId":7}""", options);
+
+        // Assert
+        error.GetMetadata().Keys.ShouldBe(["traceId"]);
+    }
+
+    // A member that is no item any more is asked for as any other.
+    [Fact]
+    public async Task ToResultAsync_ItemRemovedAndTheMemberAccepted_IsMetadata()
+    {
+        // Arrange
+        var options = new MapleResultHttpClientOptions();
+        options.ExtensionsFromBody.Add<BillingPlan>("plan");
+        options.ExtensionsFromBody.Remove("plan");
+        options.MetadataFromBody.Add("plan");
+
+        // Act
+        var error = await ReadErrorAsync("""{"plan":"basic"}""", options);
+
+        // Assert
+        error.Has<BillingPlan>().ShouldBeFalse();
+        error.GetMetadata().Keys.ShouldBe(["plan"]);
+    }
+
+    #endregion
+
     #region the retry hint
 
     // The package reads the hint itself, before the options are asked.

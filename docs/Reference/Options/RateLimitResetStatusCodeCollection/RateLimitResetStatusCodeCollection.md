@@ -19,7 +19,7 @@ It is the [RateLimitResetStatusCodes](../MapleResultHttpClientOptions/MapleResul
 
 APIs send the headers of their rate limits on every response, so a reset says when to retry only where the status code can mean that a limit is used up: when the last allowed request gets a 404, nothing remains of the limit, but the 404 is no reason to repeat the request. A hint makes any error retryable ([IsRetryable](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/ErrorResilienceExtensions/ErrorResilienceExtensions_IsRetryable.md) of *Maple.Result.Extensions.Resilience.Abstractions*), so a code is added only for an API that answers a used up limit with it, e.g., 403 for GitHub.
 
-A code cannot be removed; [ConfigureError](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_ConfigureError.md) can remove the hint of an error with `builder.Remove<RetryAfter>()`. An instance is created by its options, and it becomes read-only together with them; after that, [Add(HttpStatusCode)](RateLimitResetStatusCodeCollection_Add.md) throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). Enumerating the collection gives the codes in ascending order.
+An instance is created by its options, and it becomes read-only together with them; after that, the methods that change it throw an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). Enumerating the collection gives the codes in ascending order.
 
 ## Properties
 | Name | Description |
@@ -30,8 +30,10 @@ A code cannot be removed; [ConfigureError](../MapleResultHttpClientOptions/Maple
 | Name | Description |
 | ---- | ----------- |
 | [Add(HttpStatusCode)](RateLimitResetStatusCodeCollection_Add.md) | Adds a status code; a code that is in the collection already is kept once. |
+| [Clear()](RateLimitResetStatusCodeCollection_Clear.md) | Removes every status code, also those that a new collection starts with, so that no reset is read. |
 | [Contains(HttpStatusCode)](RateLimitResetStatusCodeCollection_Contains.md) | Returns whether the collection has the status code. |
 | [GetEnumerator()](RateLimitResetStatusCodeCollection_GetEnumerator.md) | Returns an enumerator of the status codes, in ascending order. |
+| [Remove(HttpStatusCode)](RateLimitResetStatusCodeCollection_Remove.md) | Removes a status code, which can also be one that a new collection starts with. |
 
 ## Examples
 ```csharp

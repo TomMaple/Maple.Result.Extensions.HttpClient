@@ -490,6 +490,89 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
         options.MetadataFromHeaders.Select(entry => entry.Key).ShouldBe(["correlationId", "requestId"]);
     }
 
+    // The client changes its own copy, so the defaults and the other clients keep their entries.
+    [Fact]
+    public async Task AddMapleResult_ClientThatRemovesEntriesOfTheDefaults_LeavesThemToTheOtherClients()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.ConfigureHttpClientDefaults(builder => builder
+            .ConfigurePrimaryHttpMessageHandler(() => new StaticResponseHandler(CreateNotFoundResponse))
+            .AddMapleResult(AddEntriesToEveryCollection));
+
+        services
+            .AddHttpClient(ClientName)
+            .AddMapleResult(options =>
+            {
+                options.ExtensionsFromBody.Remove("quota");
+                options.MetadataFromBody.Remove("orderId");
+                options.MetadataFromHeaders.Remove("requestId");
+                options.RateLimitResets.Remove("x-ratelimit-reset");
+                options.RateLimitResetStatusCodes.Remove(HttpStatusCode.BadGateway);
+            });
+
+        services.AddHttpClient(OtherClientName);
+        await using var serviceProvider = services.BuildServiceProvider();
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+        using var otherResponse = await CreateClient(serviceProvider, OtherClientName).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        AssertHasTheEntries(GetRequestOptions(response), false);
+        AssertHasTheEntries(GetRequestOptions(otherResponse), true);
+    }
+
+    [Fact]
+    public async Task AddMapleResult_ClientThatClearsTheCollectionsOfTheDefaults_LeavesThemToTheOtherClients()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.ConfigureHttpClientDefaults(builder => builder
+            .ConfigurePrimaryHttpMessageHandler(() => new StaticResponseHandler(CreateNotFoundResponse))
+            .AddMapleResult(AddEntriesToEveryCollection));
+
+        services
+            .AddHttpClient(ClientName)
+            .AddMapleResult(options =>
+            {
+                options.ExtensionsFromBody.Clear();
+                options.MetadataFromBody.Clear();
+                options.MetadataFromHeaders.Clear();
+                options.RateLimitResets.Clear();
+                options.RateLimitResetStatusCodes.Clear();
+            });
+
+        services.AddHttpClient(OtherClientName);
+        await using var serviceProvider = services.BuildServiceProvider();
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+        using var otherResponse = await CreateClient(serviceProvider, OtherClientName).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        AssertHasTheEntries(GetRequestOptions(response), false);
+        AssertHasTheEntries(GetRequestOptions(otherResponse), true);
+    }
+
+    // The options of the client start from a copy of those of the defaults, which start with this code when they are new.
+    [Fact]
+    public async Task AddMapleResult_DefaultsWithoutABuiltInStatusCode_ClientDoesNotHaveItEither()
+    {
+        // Arrange
+        await using var serviceProvider = CreateServiceProviderWithDefaults(
+            builder => builder.AddMapleResult(options => options.RateLimitResetStatusCodes.Remove(HttpStatusCode.BadGateway)),
+            builder => builder.AddMapleResult(options => options.MapStatus = MapNotFoundToFailure));
+
+        // Act
+        using var response = await CreateClient(serviceProvider).GetAsync(RequestUri, CancellationToken);
+
+        // Assert
+        var options = GetRequestOptions(response);
+        options.RateLimitResetStatusCodes.Contains(HttpStatusCode.BadGateway).ShouldBeFalse();
+        options.RateLimitResetStatusCodes.Count.ShouldBe(5);
+    }
+
     // The function sees the MapStatus of the defaults, so it can fall back to it.
     [Fact]
     public async Task AddMapleResult_DefaultsAndClientWithConfigure_CanCallTheMapStatusOfTheDefaults()
@@ -851,6 +934,26 @@ public class MapleResultHttpClientBuilderExtensionsUnitTests
     #endregion
 
     #region helper methods
+
+    private static void AddEntriesToEveryCollection(MapleResultHttpClientOptions options)
+    {
+        options.ExtensionsFromBody.Add<Quota>();
+        options.MetadataFromBody.Add("orderId");
+        options.MetadataFromHeaders.Add("requestId", "X-Request-ID");
+        options.RateLimitResets.Add("x-ratelimit-reset", RateLimitResetFormat.UnixTime);
+    }
+
+    /// <summary>
+    /// Asserts that the options have the entries of <see cref="AddEntriesToEveryCollection" /> and the built-in 502, or none of them.
+    /// </summary>
+    private static void AssertHasTheEntries(MapleResultHttpClientOptions options, bool expected)
+    {
+        (options.ExtensionsFromBody.FindReader("quota") is not null).ShouldBe(expected);
+        options.MetadataFromBody.Accepts("orderId").ShouldBe(expected);
+        options.MetadataFromHeaders.Any().ShouldBe(expected);
+        options.RateLimitResets.Any().ShouldBe(expected);
+        options.RateLimitResetStatusCodes.Contains(HttpStatusCode.BadGateway).ShouldBe(expected);
+    }
 
     /// <summary>
     /// A client whose primary handler answers 503 with "Retry-After: 120", with the clock in the services when one is given.

@@ -19,7 +19,7 @@ A member is kept when any entry accepts it, in whatever order the entries were a
 
 The body of another service is not trusted, and the metadata of an error goes wherever the error goes: into the logs, and into the problem details that a service writes when it passes the error on. A member under a name that no entry knows (e.g., the `exception` of the developer exception page of ASP.NET Core, with the headers of the request) is therefore dropped.
 
-An instance is created by its options, and it becomes read-only together with them; after that, [Add](BodyMetadataFilter_Add.md) throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception).
+An instance is created by its options, and it becomes read-only together with them; after that, the methods that change it throw an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception).
 
 ## Methods
 | Name | Description |
@@ -27,6 +27,8 @@ An instance is created by its options, and it becomes read-only together with th
 | [Add(Func&lt;String, Boolean&gt;)](BodyMetadataFilter_Add.md#addfuncstring-boolean) | Adds a function that tells whether a member is kept, from its name. |
 | [Add(IEnumerable&lt;String&gt;)](BodyMetadataFilter_Add.md#addienumerablestring) | Adds the names of members that are kept, e.g., `orderId`. |
 | [Add&lt;T&gt;(String)](BodyMetadataFilter_Add.md#addtstring) | Adds a member whose value is stored in the metadata as a `T`. |
+| [Clear()](BodyMetadataFilter_Clear.md) | Removes every entry: the names, the types and the functions. |
+| [Remove(String)](BodyMetadataFilter_Remove.md) | Removes the name of a member, whether it was added with a type, without one, or both. |
 
 ## Examples
 ```csharp

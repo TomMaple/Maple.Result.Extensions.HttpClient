@@ -18,7 +18,7 @@ The entries, in the order in which they are read. Empty by default.
 ## Remarks
 A reset is read on the status codes of [RateLimitResetStatusCodes](MapleResultHttpClientOptions_RateLimitResetStatusCodes.md), only when `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After` gave no hint, and only when its remaining header is `0`, so that an error is retryable only when the limit is used up. The first entry that counts and can be read is the hint; [RateLimitResetCollection](../RateLimitResetCollection/RateLimitResetCollection.md#remarks) has the rules, and [RateLimitResetFormat](../RateLimitResetFormat.md) the formats.
 
-The entries become read-only together with this instance: [Add(String, RateLimitResetFormat, String)](../RateLimitResetCollection/RateLimitResetCollection_Add.md) then throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). The collection of [Default](MapleResultHttpClientOptions_Default.md) cannot be changed.
+The entries become read-only together with this instance: [Add(String, RateLimitResetFormat, String)](../RateLimitResetCollection/RateLimitResetCollection_Add.md), [Clear()](../RateLimitResetCollection/RateLimitResetCollection_Clear.md) and [Remove(String)](../RateLimitResetCollection/RateLimitResetCollection_Remove.md) then throw an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception). The collection of [Default](MapleResultHttpClientOptions_Default.md) cannot be changed.
 
 ## Examples
 ```csharp

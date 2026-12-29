@@ -17,7 +17,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.Options;
 /// The entries that name the headers of a response to store in the metadata of an error (#58): a mistake in the configuration is
 /// found when an entry is added, not when a response is mapped.
 /// </summary>
-public class HeaderMetadataCollectionUnitTests
+public sealed class HeaderMetadataCollectionUnitTests
 {
     #region consts
 
@@ -464,6 +464,41 @@ public class HeaderMetadataCollectionUnitTests
 
     #endregion
 
+    #region Clear
+
+    [Fact]
+    public void Clear_SeveralEntries_RemovesAll()
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+        sut.Add(Key, HeaderName);
+        sut.Add("correlationId", "X-Correlation-ID");
+
+        // Act
+        sut.Clear();
+
+        // Assert
+        sut.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Clear_ReadOnlyCollection_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+        sut.Add(Key, HeaderName);
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(sut.Clear);
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.Count.ShouldBe(1);
+    }
+
+    #endregion
+
     #region Count
 
     [Fact]
@@ -542,6 +577,93 @@ public class HeaderMetadataCollectionUnitTests
 
         // Assert
         entry.Value.ShouldNotBeAssignableTo<string[]>();
+    }
+
+    #endregion
+
+    #region Remove
+
+    [Theory]
+    [InlineData("requestId")]
+    [InlineData("REQUESTID")]
+    public void Remove_KeyInAnyCase_RemovesTheEntryAndReturnsTrue(string key)
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+        sut.Add(Key, HeaderName);
+        sut.Add("correlationId", "X-Correlation-ID");
+
+        // Act
+        var result = sut.Remove(key);
+
+        // Assert
+        result.ShouldBeTrue();
+        sut.ShouldHaveSingleItem().Key.ShouldBe("correlationId");
+    }
+
+    // The name of a header is a part of an entry, not its key.
+    [Theory]
+    [InlineData("correlationId")]
+    [InlineData(HeaderName)]
+    [InlineData("")]
+    public void Remove_KeyThatIsNotThere_ReturnsFalse(string key)
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+        sut.Add(Key, HeaderName);
+
+        // Act
+        var result = sut.Remove(key);
+
+        // Assert
+        result.ShouldBeFalse();
+        sut.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Remove_ThenAdd_ChangesTheHeadersAndMakesItTheLastEntry()
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+        sut.Add(Key, HeaderName);
+        sut.Add("correlationId", "X-Correlation-ID");
+
+        // Act
+        sut.Remove(Key);
+        sut.Add(Key, "Request-Id");
+
+        // Assert
+        sut.Select(entry => entry.Key).ShouldBe(["correlationId", Key]);
+        sut.GetEntry(1).Value.ShouldBe(["Request-Id"]);
+    }
+
+    [Fact]
+    public void Remove_NullKey_ThrowsArgumentNullException()
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+
+        // Act
+        var exception = Record.Exception(() => sut.Remove(null!));
+
+        // Assert
+        exception.ShouldBeOfType<ArgumentNullException>().ParamName.ShouldBe("key");
+    }
+
+    [Fact]
+    public void Remove_ReadOnlyCollection_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new HeaderMetadataCollection();
+        sut.Add(Key, HeaderName);
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.Remove(Key));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.Count.ShouldBe(1);
     }
 
     #endregion

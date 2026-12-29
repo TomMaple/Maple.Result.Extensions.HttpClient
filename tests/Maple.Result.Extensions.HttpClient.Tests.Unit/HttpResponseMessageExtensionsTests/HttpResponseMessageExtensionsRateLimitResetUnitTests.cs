@@ -629,6 +629,36 @@ public class HttpResponseMessageExtensionsRateLimitResetUnitTests
         error.IsRetryable().ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task ToResultAsync_ResetOnAStatusThatWasRemoved_AddsNothing()
+    {
+        // Arrange
+        using var response = CreateResponse(HttpStatusCode.BadGateway, (ResetHeader, UnixTime), (RemainingHeader, "0"));
+        var options = CreateOptions(ResetHeader, RateLimitResetFormat.UnixTime, RemainingHeader);
+        options.RateLimitResetStatusCodes.Remove(HttpStatusCode.BadGateway);
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        AssertNoHint(error);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_StatusCodesClearedAndRetryAfter_StoresRetryAfter()
+    {
+        // Arrange
+        using var response = CreateResponse(HttpStatusCode.TooManyRequests, (ResetHeader, UnixTime), (RemainingHeader, "0"), ("Retry-After", "5"));
+        var options = CreateOptions(ResetHeader, RateLimitResetFormat.UnixTime, RemainingHeader);
+        options.RateLimitResetStatusCodes.Clear();
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(5));
+    }
+
     // The recipe of GitHub in the guide Retry Hint: the primary rate limit answers 403 or 429 with x-ratelimit-remaining: 0.
     [Theory]
     [InlineData(HttpStatusCode.Forbidden)]

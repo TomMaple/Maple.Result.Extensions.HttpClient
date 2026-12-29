@@ -19,7 +19,7 @@ It is the [RateLimitResets](../MapleResultHttpClientOptions/MapleResultHttpClien
 
 A reset is read on the status codes of [RateLimitResetStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RateLimitResetStatusCodes.md), only when no other header gave a hint (`retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After`). It counts when its remaining header has one value that is `0`, or when the entry names none; on any other response the reset says when the window of the limit ends, not how long to wait. The first entry that counts and whose value can be read is the hint, in the order of [Add(String, RateLimitResetFormat, String)](RateLimitResetCollection_Add.md). A header is read from the headers of the response, not those of its content, and a header with two values gives nothing.
 
-The collection becomes read-only together with its options; after that, [Add(String, RateLimitResetFormat, String)](RateLimitResetCollection_Add.md) throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception).
+The collection becomes read-only together with its options; after that, the methods that change it throw an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception).
 
 ## Properties
 | Name | Description |
@@ -30,7 +30,9 @@ The collection becomes read-only together with its options; after that, [Add(Str
 | Name | Description |
 | ---- | ----------- |
 | [Add(String, RateLimitResetFormat, String)](RateLimitResetCollection_Add.md) | Adds a reset header, read after the entries that were added before it. |
+| [Clear()](RateLimitResetCollection_Clear.md) | Removes every entry, so that no reset is read. |
 | [GetEnumerator()](RateLimitResetCollection_GetEnumerator.md) | Returns an enumerator of the entries, in the order in which they were added. |
+| [Remove(String)](RateLimitResetCollection_Remove.md) | Removes the entry of a reset header. |
 
 ## Examples
 ```csharp

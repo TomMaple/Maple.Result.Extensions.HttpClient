@@ -573,10 +573,13 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         result.Error.Has<RetryAfter>().ShouldBeFalse();
     }
 
+    // The hint of the body is a part of the problem, so it needs no error code in the status member, as the headers do.
     [Theory]
+    [InlineData("""{"retryable":true,"retryAfter":{"seconds":30}}""")]
+    [InlineData("""{"status":200,"retryable":true,"retryAfter":{"seconds":30}}""")]
     [InlineData("""{"status":409,"retryable":true,"retryAfter":{"seconds":30}}""")]
     [InlineData("""{"status":503,"retryable":true,"retryAfter":{"seconds":30}}""")]
-    public async Task ToResultAsync_ErrorStatusInTheBody_ReadsTheRetryHintOfTheBody(string body)
+    public async Task ToResultAsync_AnyStatusInTheBody_ReadsTheRetryHintOfTheBody(string body)
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, body);
@@ -605,22 +608,22 @@ public class HttpResponseMessageExtensionsSuccessProblemDetailsUnitTests
         result.Error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(120));
     }
 
-    // A retryable is an explicit answer, which needs no status code; a retryAfter needs an error one, as the headers do.
-    [Theory]
-    [InlineData("""{"status":200,"retryable":true,"retryAfter":{"seconds":30}}""")]
-    [InlineData("""{"retryable":true,"retryAfter":{"seconds":30}}""")]
-    public async Task ToResultAsync_NoErrorStatusInTheBody_ReadsOnlyTheRetryableOfTheBody(string body)
+    // A Retry-After of a 202 says when to check the status of the operation: a retry would start the operation again.
+    [Fact]
+    public async Task ToResultFromJsonAsync_RetryAfterHeaderOfAnAcceptedOperationWithoutContent_IsNotRetryable()
     {
         // Arrange
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, body);
+        using var response = new HttpResponseMessage(HttpStatusCode.Accepted);
+        response.Headers.TryAddWithoutValidation("Retry-After", "120");
 
         // Act
-        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
 
         // Assert
         result.Error.ShouldNotBeNull();
-        result.Error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBeTrue();
+        result.Error.TypeUri.ShouldBe(HttpClientErrors.InvalidSuccessContent.Uri);
         result.Error.Has<RetryAfter>().ShouldBeFalse();
+        result.Error.IsRetryable().ShouldBeFalse();
     }
 
     #endregion

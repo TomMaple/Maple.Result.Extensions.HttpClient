@@ -131,8 +131,7 @@ public static class HttpResponseMessageExtensions
         ///         <item>
         ///             <description>
         ///                 <c>retryAfter</c> and <c>retryable</c>: the items <c>RetryAfter</c> and <c>Retryable</c> of
-        ///                 <i>Maple.Result.Extensions.Resilience.Abstractions</i>. A <c>retryable</c> is read on every status code, a
-        ///                 <c>retryAfter</c> on every 4xx and 5xx; on any other it is dropped.
+        ///                 <i>Maple.Result.Extensions.Resilience.Abstractions</i>, on every status code.
         ///             </description>
         ///         </item>
         ///         <item>

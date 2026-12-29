@@ -41,7 +41,7 @@ internal sealed class ProblemDetailsErrorMapper : ErrorMapper
         if (!context.IsContentTruncated
             && ProblemDetailsReader.CanRead(context.Response.Content, context.Content))
         {
-            ProblemDetailsReader.Read(context.Content, builder, context.RequestUri, context.ErrorStatusCode, options);
+            ProblemDetailsReader.Read(context.Content, builder, context.RequestUri, options);
         }
 
         return builder;

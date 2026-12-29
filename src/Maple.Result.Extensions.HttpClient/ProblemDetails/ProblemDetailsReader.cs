@@ -38,8 +38,8 @@ namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 ///         <see cref="MapleResultHttpClientOptions.ExtensionsFromBody" /> and <see cref="MapleResultHttpClientOptions.MetadataFromBody" />).
 ///     </para>
 ///     <para>
-///         A member that is not a standard one is dropped, unless it is <c>traceId</c>, <c>retryable</c>, <c>retryAfter</c> on a 4xx or a
-///         5xx, or accepted by one of these options. Every text that becomes a part of the error is cut to
+///         A member that is not a standard one is dropped, unless it is <c>traceId</c>, <c>retryAfter</c> or <c>retryable</c>, or accepted
+///         by one of these options. Every text that becomes a part of the error is cut to
 ///         <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
 ///     </para>
 ///     <para>
@@ -100,15 +100,11 @@ internal static class ProblemDetailsReader
     /// <param name="text">The body as text.</param>
     /// <param name="builder">The builder with the error of the status code.</param>
     /// <param name="requestUri">The URI of the request, against which a relative <c>type</c> or <c>instance</c> is resolved.</param>
-    /// <param name="statusCode">
-    ///     The status code that the error maps from (of the response, or the <c>status</c> member of problem details of a success), which
-    ///     decides whether the <c>retryAfter</c> of the body is read.
-    /// </param>
     /// <param name="options">
     ///     The options: the naming policy of the keys of the <c>errors</c> object of ASP.NET Core, the members that become extension
     ///     items or metadata, and the greatest length of a text.
     /// </param>
-    internal static void Read(string text, ErrorBuilder builder, Uri? requestUri, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
+    internal static void Read(string text, ErrorBuilder builder, Uri? requestUri, MapleResultHttpClientOptions options)
     {
         JsonDocument document;
         try
@@ -125,7 +121,7 @@ internal static class ProblemDetailsReader
         {
             var root = document.RootElement;
             if (root.ValueKind == JsonValueKind.Object)
-                ReadMembers(root, builder, requestUri, statusCode, options);
+                ReadMembers(root, builder, requestUri, options);
         }
     }
 
@@ -253,8 +249,7 @@ internal static class ProblemDetailsReader
     ///     The values with a type are stored last: a <see cref="Metadata" /> item hides the raw members that are added after it from the
     ///     metadata of the error.
     /// </remarks>
-    private static void ReadExtensionMembers(Dictionary<string, JsonProperty> members, ErrorBuilder builder, HttpStatusCode statusCode,
-        MapleResultHttpClientOptions options)
+    private static void ReadExtensionMembers(Dictionary<string, JsonProperty> members, ErrorBuilder builder, MapleResultHttpClientOptions options)
     {
         var typedValues = new List<KeyValuePair<string, object?>>();
 
@@ -264,18 +259,11 @@ internal static class ProblemDetailsReader
             if (!ExtensionMemberNames.IsValid(name))
                 continue;
 
-            if (ExtensionMemberNames.IsRetryHint(name))
+            // Unlike the headers, the hint of the body is a part of the problem, so it does not depend on the status code.
+            if (ExtensionMemberNames.IsRetryHint(name)
+                && TryReadRetryHint(name, member.Value, builder))
             {
-                // Whatever the options accept, a retryAfter is read only where the Retry-After header is: it says when to retry an error.
-                // A retryable is an explicit answer of the server, which does not depend on the status code.
-                if (!HttpStatusCodeRanges.IsError(statusCode)
-                    && string.Equals(name, RetryAfter.MemberName, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                if (TryReadRetryHint(name, member.Value, builder))
-                    continue;
+                continue;
             }
 
             var itemReader = options.ExtensionsFromBody.FindReader(name);
@@ -311,7 +299,7 @@ internal static class ProblemDetailsReader
             builder.WithMetadata(typedValues);
     }
 
-    private static void ReadMembers(JsonElement root, ErrorBuilder builder, Uri? requestUri, HttpStatusCode statusCode, MapleResultHttpClientOptions options)
+    private static void ReadMembers(JsonElement root, ErrorBuilder builder, Uri? requestUri, MapleResultHttpClientOptions options)
     {
         var maxLength = options.MaxErrorTextLength;
         JsonElement? typeElement = null;
@@ -396,7 +384,7 @@ internal static class ProblemDetailsReader
         if (detailTemplated is not null)
             builder.WithDetailTemplated(detailTemplated);
 
-        ReadExtensionMembers(extensionMembers, builder, statusCode, options);
+        ReadExtensionMembers(extensionMembers, builder, options);
     }
 
     /// <summary>

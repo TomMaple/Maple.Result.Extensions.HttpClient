@@ -963,14 +963,16 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
 
     #region the hint of the body
 
-    // As for the headers, on every 4xx and 5xx.
+    // A part of the problem, so it is about the error, whatever the status code says about the headers.
     [Theory]
+    [InlineData(HttpStatusCode.MovedPermanently)]
     [InlineData(HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.Conflict)]
     [InlineData(HttpStatusCode.UnprocessableEntity)]
     [InlineData(HttpStatusCode.NotImplemented)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
-    public async Task ToResultAsync_RetryAfterInTheBodyOnAnErrorStatus_IsRead(HttpStatusCode statusCode)
+    [InlineData((HttpStatusCode)600)]
+    public async Task ToResultAsync_RetryAfterInTheBody_IsReadOnEveryStatus(HttpStatusCode statusCode)
     {
         // Arrange
         using var response = CreateResponse(statusCode, null, """{ "retryAfter": { "seconds": 5 } }""");
@@ -984,24 +986,19 @@ public class HttpResponseMessageExtensionsRetryAfterUnitTests
         error.IsRetryable().ShouldBeTrue();
     }
 
-    // Also when every member is accepted: as a raw member, it would be read as the item.
-    [Theory]
-    [InlineData(HttpStatusCode.MovedPermanently)]
-    [InlineData((HttpStatusCode)600)]
-    public async Task ToResultAsync_RetryAfterInTheBodyOnAStatusThatIsNoError_IsDropped(HttpStatusCode statusCode)
+    // The header times the redirect, so it does not replace the hint of the body.
+    [Fact]
+    public async Task ToResultAsync_RetryAfterHeaderAndAHintInTheBodyOnARedirect_KeepsTheHintOfTheBody()
     {
         // Arrange
-        using var response = CreateResponse(statusCode, null, """{ "retryAfter": { "seconds": 5 } }""");
+        using var response = CreateResponse(HttpStatusCode.MovedPermanently, DelayHeader, """{ "retryAfter": { "seconds": 5 } }""");
         var options = new MapleResultHttpClientOptions();
-        options.MetadataFromBody.Add(_ => true);
 
         // Act
         var error = await ReadErrorAsync(response, options);
 
         // Assert
-        error.Has<RetryAfter>().ShouldBeFalse();
-        error.Extensions.RawMembers.ShouldBeEmpty();
-        error.IsRetryable().ShouldBeFalse();
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(5));
     }
 
     // An explicit answer of the server, which does not depend on the status code.

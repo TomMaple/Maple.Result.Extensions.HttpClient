@@ -464,12 +464,14 @@ public sealed class HttpResponseMessageExtensionsBodyExtensionsUnitTests
     #region the retry hint
 
     // The package reads the hint itself, before the options are asked.
-    [Fact]
-    public async Task ToResultAsync_RetryHintAndEveryOption_IsReadAsItsItems()
+    [Theory]
+    [InlineData(HttpStatusCode.TemporaryRedirect)]
+    [InlineData(HttpStatusCode.BadRequest)]
+    public async Task ToResultAsync_RetryHintAndEveryOption_IsReadAsItsItems(HttpStatusCode statusCode)
     {
         // Arrange
         const string Body = """{"retryAfter":{"seconds":5},"Retryable":true}""";
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, Body);
+        using var response = ResponseFactory.CreateProblemDetails(statusCode, Body);
         var options = CreateOptionsThatAcceptTheHint();
 
         // Act
@@ -478,25 +480,6 @@ public sealed class HttpResponseMessageExtensionsBodyExtensionsUnitTests
         // Assert
         error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(5));
         error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBeTrue();
-        error.Extensions.RawMembers.ShouldBeEmpty();
-        error.GetMetadata().ShouldBeEmpty();
-    }
-
-    // On a 3xx, no option brings a retryAfter back; a retryable is read on every status code.
-    [Fact]
-    public async Task ToResultAsync_RetryHintOnARedirectAndEveryOption_DropsTheRetryAfterOnly()
-    {
-        // Arrange
-        const string Body = """{"retryAfter":{"seconds":5},"Retryable":false}""";
-        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.TemporaryRedirect, Body);
-        var options = CreateOptionsThatAcceptTheHint();
-
-        // Act
-        var error = await ReadErrorAsync(response, options);
-
-        // Assert
-        error.Has<RetryAfter>().ShouldBeFalse();
-        error.ShouldHaveItem<Retryable>().IsRetryable.ShouldBeFalse();
         error.Extensions.RawMembers.ShouldBeEmpty();
         error.GetMetadata().ShouldBeEmpty();
     }

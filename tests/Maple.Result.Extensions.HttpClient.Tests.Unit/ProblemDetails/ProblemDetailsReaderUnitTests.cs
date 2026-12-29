@@ -11,7 +11,6 @@
 using Maple.Results.Extensions.HttpClient.Options;
 using Maple.Results.Extensions.HttpClient.ProblemDetails;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
-using System.Net;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.ProblemDetails;
 
@@ -41,7 +40,7 @@ public class ProblemDetailsReaderUnitTests
         var options = MapleResultHttpClientOptions.Default;
 
         // Act
-        var result = FirstChanceExceptionHelper.CountThrown(() => ProblemDetailsReader.Read(Body, builder, null, HttpStatusCode.Forbidden, options));
+        var result = FirstChanceExceptionHelper.CountThrown(() => ProblemDetailsReader.Read(Body, builder, null, options));
 
         // Assert
         result.ShouldBe(0);
@@ -76,7 +75,7 @@ public class ProblemDetailsReaderUnitTests
 
         // Act
         var result = FirstChanceExceptionHelper.CountThrown(
-            () => ProblemDetailsReader.Read(Body, builder, null, HttpStatusCode.ServiceUnavailable, options));
+            () => ProblemDetailsReader.Read(Body, builder, null, options));
 
         // Assert
         result.ShouldBe(0);

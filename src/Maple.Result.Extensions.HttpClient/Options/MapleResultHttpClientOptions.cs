@@ -246,10 +246,11 @@ public sealed class MapleResultHttpClientOptions
     ///     </para>
     ///     <para>
     ///         The <c>status</c> member of the body plays the part of the status code of an error response, when it is an error code (400
-    ///         to 599): it gives the category (with <see cref="MapStatus" />), the title of an error without one, and the retry hint, read from
-    ///         the headers (e.g., <c>Retry-After</c>) and from the body. Without such a status, or when the body cannot be read as a
+    ///         to 599): it gives the category (with <see cref="MapStatus" />), the title of an error without one, and decides whether the
+    ///         retry hint of the headers (e.g., <c>Retry-After</c>) is read. Without such a status, or when the body cannot be read as a
     ///         <i>JSON</i> object or is longer than the limit, the error has the category <see cref="ErrorCategory.Failure" />, the title “The
-    ///         response reports a problem.” and no <c>RetryAfter</c>. A <c>retryable</c> of the body needs no such status.
+    ///         response reports a problem.” and no hint of the headers. The hint of the body (<c>retryAfter</c> and <c>retryable</c>) needs no
+    ///         such status.
     ///     </para>
     ///     <para>
     ///         The <see cref="HttpResponseStatus" /> of the error has the success status code that was received, and the <c>status</c> member

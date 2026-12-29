@@ -9,44 +9,34 @@ How the headers of a response that say when to retry (`Retry-After`, `retry-afte
 * [A delay in milliseconds](#a-delay-in-milliseconds)
 * [When the delay starts](#when-the-delay-starts)
 * [A date and the clock of the server](#a-date-and-the-clock-of-the-server)
-* [More status codes](#more-status-codes)
 * [The header wins over the body](#the-header-wins-over-the-body)
 * [Reading the hint](#reading-the-hint)
 * [Rate limits](#rate-limits)
 * [The server says whether to retry](#the-server-says-whether-to-retry)
-* [Why not on every status code?](#why-not-on-every-status-code)
+* [Why on every error status code?](#why-on-every-error-status-code)
 
 ## Which responses
-By default, the headers are read on these status codes, for every error of the response, also the error `HttpClientErrors.UnreadableContent` when the body cannot be read (the headers have arrived):
+The error keeps what the server said about a retry, and the code that retries decides what to do with it. What is read depends on the status code:
 
-| Status code | Why |
+| Source | Read on |
 | --- | --- |
-| `413` Content Too Large | *RFC 9110*, section 15.5.14: the condition is temporary, and the header says when to retry. |
-| `429` Too Many Requests | *RFC 6585*, section 4: how long to wait before making a new request. |
-| `503` Service Unavailable | *RFC 9110*, section 15.6.4: how long the service is expected to be unavailable. |
-| `500` Internal Server Error | The error (`Critical`) is not retryable by its category, so without the header nothing is repeated. A server that sends the header with a 500 says on purpose that a later request may succeed. *Microsoft.Extensions.Http.Resilience* repeats a 500 and honours the header on it too. |
-| `408` Request Timeout, `502` Bad Gateway, `504` Gateway Timeout | Their errors are retryable by their category anyway (`Timeout`, `Unavailable`), so the hint adds only *when*. *Microsoft.Extensions.Http.Resilience* honours the header on these codes too. |
+| `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, and `retryAfter` in the body | every 4xx and 5xx |
+| `retryable` in the body | every status code: it is an explicit answer |
+| The resets that `RateLimitResets` names | 408, 413, 429, 502, 503 and 504, and the codes that `RateLimitResetStatusCodes` adds ([The status codes of a reset](#the-status-codes-of-a-reset)) |
 
-On any other status code, unless the options add it ([below](#more-status-codes)), and when no header can be parsed, they add nothing. The resets of [rate limits](#rate-limits) are read on the same status codes.
+On a 3xx, `Retry-After` times the redirect, not a retry (*RFC 9110*, section 10.2.3), so neither the headers nor a `retryAfter` are read there. [Why on every error status code?](#why-on-every-error-status-code) has the reasons, and how to leave a hint out.
 
-The members `retryAfter` and `retryable` of a problem details body are read on the same status codes only, as the items `RetryAfter` and `Retryable`:
+The headers are read for every error of the response, also for the error `HttpClientErrors.UnreadableContent` when the body cannot be read, as the headers have arrived. When no header can be parsed, they add nothing.
+
+The members `retryAfter` and `retryable` of a problem details body become the items `RetryAfter` and `Retryable`:
 
 ```json
 { "status": 503, "retryAfter": { "seconds": 120, "at": "2026-10-21T07:28:00+00:00" } }
 ```
 
-On any other code they are dropped, also when `MetadataFromBody` accepts every member: a hint in the body makes the error retryable just as the header does, so a 400 with `{"retryable": true}` would otherwise be repeated. A value that cannot be read (e.g., `"retryAfter": 120`) is no hint, but a [member like any other](mapping-responses.md#members-of-the-body): it is dropped unless the options accept it.
+A 422 with `"retryable": true` is therefore retryable (e.g., the service is being deployed), and a 503 with `"retryable": false` is not. A `retryAfter` on a status code that is neither a 4xx nor a 5xx is dropped, also when `MetadataFromBody` accepts every member. A value that cannot be read (e.g., `"retryAfter": 120`) is no hint, but a [member like any other](mapping-responses.md#members-of-the-body): it is dropped unless the options accept it.
 
-For [problem details of a success](mapping-responses.md#problem-details-of-a-success) (`MapSuccessProblemDetailsAsError`), the `status` member of the body takes the place of the status code: a `200` whose body states `"status": 503` gets the hint of its header and of its body, and one without an error code in its `status` gets none. A `Retry-After` on a success itself (e.g., on a `202`) times when to check the status of an operation, not a retry, so it is never read. As the status is in the body, the header is read after the body: without the handler of `AddMapleResult`, which notes when the response arrived, a delay counts from then.
-
-## More status codes
-A server that sends a hint on another status code on purpose (e.g., 409 for a resource that is locked for a while) gets it read once the code is added to `MapleResultHttpClientOptions.RetryAfterStatusCodes`, for the header and for the members of the body:
-
-```csharp
-var options = new MapleResultHttpClientOptions { RetryAfterStatusCodes = { HttpStatusCode.Conflict } };
-```
-
-A code below 400 throws an `ArgumentOutOfRangeException`: a success has no hint, and on a 3xx the header times a redirect. A code cannot be removed, and the collection becomes read-only with its options.
+For [problem details of a success](mapping-responses.md#problem-details-of-a-success) (`MapSuccessProblemDetailsAsError`), the `status` member of the body takes the place of the status code: a `200` whose body states `"status": 503` gets the hint of its header and of its body, and one without an error code in its `status` gets no `RetryAfter`. Its `retryable` is read in both cases. A `Retry-After` on a success itself (e.g., on a `202`) times when to check the status of an operation, not a retry, so it is never read. As the status is in the body, the header is read after the body: without the handler of `AddMapleResult`, which notes when the response arrived, a delay counts from then.
 
 ## In a browser
 In Blazor WebAssembly, `HttpClient` runs on the Fetch API of the browser. For a response of another origin, the browser shows only the [CORS-safelisted headers](https://fetch.spec.whatwg.org/#cors-safelisted-response-header-name) and those that the server names in `Access-Control-Expose-Headers`. `Retry-After` is not safelisted, and neither are `retry-after-ms`, `x-ms-retry-after-ms` and the headers of [rate limits](#rate-limits): unless the server names them in `Access-Control-Expose-Headers` (e.g., `Access-Control-Expose-Headers: Retry-After, retry-after-ms`), they are not there for the package, and the error gets no hint from them (a hint in the body stays). An ASP.NET Core API names them with `WithExposedHeaders("Retry-After", "retry-after-ms")` in its CORS policy. A reset needs its remaining header exposed too, or it does not count. `Date` is not safelisted either: unless it is named too, a date of `Retry-After` is stored as it is, without the [correction for the clock of the server](#a-date-and-the-clock-of-the-server).
@@ -62,7 +52,7 @@ In Blazor WebAssembly, `HttpClient` runs on the Fetch API of the browser. For a 
 A date is moved onto the clock of this machine with the `Date` header of the response; see [A date and the clock of the server](#a-date-and-the-clock-of-the-server). A delay is stored with when the wait ends, so a reader that comes later (an orchestrator, a second retry pipeline, a service that passes the error on) waits the time that is really left, not the full delay again.
 
 ## A delay in milliseconds
-`retry-after-ms` and `x-ms-retry-after-ms` are a delay in milliseconds. They are not a standard: *Azure.Core* reads both, and the SDKs of OpenAI and Anthropic read `retry-after-ms`, all of them before `Retry-After`. Their meaning is one and the same, so the package reads them by default, on the same status codes as `Retry-After`.
+`retry-after-ms` and `x-ms-retry-after-ms` are a delay in milliseconds. They are not a standard: *Azure.Core* reads both, and the SDKs of OpenAI and Anthropic read `retry-after-ms`, all of them before `Retry-After`. Their meaning is one and the same, so the package reads them by default, on every 4xx and 5xx, as `Retry-After`.
 
 The headers are read in the order of *Azure.Core*, and the first that can be parsed is the hint:
 
@@ -113,7 +103,7 @@ The hint of the headers is set after the body was mapped (by the problem details
 
 The answer of the body, `retryable`, is an item of its own, which a header does not replace. A “no” wins over a hint: with `Retry-After: 120` and `"retryable": false`, `IsRetryable()` is `false`.
 
-`MapleResultHttpClientOptions.ConfigureError` runs after the hint, so it can still change it: `builder.Set(new RetryAfter(…))` replaces it, and `builder.Remove<RetryAfter>()` removes it. Without the header, a hint in the body stays as the body sent it, on the status codes of `RetryAfterStatusCodes`.
+`MapleResultHttpClientOptions.ConfigureError` runs after the hint, so it can still change it: `builder.Set(new RetryAfter(…))` replaces it, and `builder.Remove<RetryAfter>()` removes it. Without the header, a hint in the body stays as the body sent it.
 
 ## Reading the hint
 ```csharp
@@ -131,7 +121,7 @@ if (error.IsRetryable())
 }
 ```
 
-A readable hint makes any error retryable (`IsRetryable`), whatever its category: this is why the hint is read only on the status codes above, unless the options add one. Whether the operation is safe to repeat (e.g., a `POST` that may have been processed) is for the caller to know. See the [guides of the Resilience abstractions](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions#documentation) for the readers, and `Maple.Result.Extensions.AspNetCore` for writing the hint back as a header of a response.
+A readable hint makes any error retryable (`IsRetryable`), whatever its category, unless a `Retryable` item says no. Whether the operation is safe to repeat (e.g., a `POST` that may have been processed) is for the caller to know. See the [guides of the Resilience abstractions](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions#documentation) for the readers, and `Maple.Result.Extensions.AspNetCore` for writing the hint back as a header of a response.
 
 ## Rate limits
 Many APIs tell their limits in headers such as `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. They are not a standard, and the reset means different things in different APIs (a Unix time, seconds from now, a date), so the package reads a reset only when the options name it, with its format and the header that says what is left of the limit:
@@ -139,12 +129,12 @@ Many APIs tell their limits in headers such as `X-RateLimit-Limit`, `X-RateLimit
 ```csharp
 var options = new MapleResultHttpClientOptions
 {
-    RetryAfterStatusCodes = { HttpStatusCode.Forbidden },
-    RateLimitResets = { { "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" } }
+    RateLimitResets = { { "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" } },
+    RateLimitResetStatusCodes = { HttpStatusCode.Forbidden }
 };
 ```
 
-Most APIs send `Retry-After` too when a limit is exceeded, and it wins: a reset is read only when `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After` gave no hint (or could not be parsed), on the status codes of `RetryAfterStatusCodes`. It counts only when its remaining header has one value that is `0`: on any other response, the reset says when the window of the limit ends, not how long to wait. A remaining header that is missing, has two values or is not a whole number does not count. An entry without a remaining header counts on every response of those status codes. The first entry that counts and can be read is the hint, in the order of `Add`, so the limit that matters most goes first.
+Most APIs send `Retry-After` too when a limit is exceeded, and it wins: a reset is read only when `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After` gave no hint (or could not be parsed), on the status codes of `RateLimitResetStatusCodes` ([below](#the-status-codes-of-a-reset)). It counts only when its remaining header has one value that is `0`: on any other response, the reset says when the window of the limit ends, not how long to wait. A remaining header that is missing, has two values or is not a whole number does not count. An entry without a remaining header counts on every response of those status codes. The first entry that counts and can be read is the hint, in the order of `Add`, so the limit that matters most goes first.
 
 | Format | A value | The hint |
 | --- | --- | --- |
@@ -159,7 +149,7 @@ The line to add for some APIs, by their documentation:
 
 | API | `RateLimitResets` | Also |
 | --- | --- | --- |
-| GitHub | `{ "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" }` | `RetryAfterStatusCodes = { HttpStatusCode.Forbidden }`: GitHub answers its primary rate limit with a 403 or a 429. A 403 with requests left gets no hint. |
+| GitHub | `{ "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" }` | `RateLimitResetStatusCodes = { HttpStatusCode.Forbidden }`: GitHub answers its primary rate limit with a 403 or a 429. A 403 with requests left gets no hint from the reset. |
 | Anthropic | `{ "anthropic-ratelimit-requests-reset", RateLimitResetFormat.Date, "anthropic-ratelimit-requests-remaining" }`, and the same for `tokens`, `input-tokens` and `output-tokens` | Not every 429 has `retry-after`. A 429 of a spend cap has no remaining header at `0`, so it gets no hint. |
 | OpenAI | `{ "x-ratelimit-reset-requests", RateLimitResetFormat.GoDuration, "x-ratelimit-remaining-requests" }`, and the same for `tokens` | OpenAI sends `Retry-After` on a 429 of a temporary limit. |
 | GitLab | `{ "RateLimit-Reset", RateLimitResetFormat.UnixTime, "RateLimit-Remaining" }` | `RateLimit-ResetTime` is the same time as an HTTP-date (`RateLimitResetFormat.Date`). |
@@ -185,6 +175,13 @@ var options = new MapleResultHttpClientOptions
 
 See [Response Headers](response-headers.md) for the rules of `MetadataFromHeaders`.
 
+### The status codes of a reset
+APIs send the headers of their rate limits on every response, so a reset is read only where the status code can mean that a limit is used up: 408, 413, 429, 502, 503 and 504. When the last allowed request gets a 404, nothing remains of the limit, but the 404 is no reason to repeat the request. The same holds for a 500.
+
+An API that answers a used up limit with another status code (e.g., GitHub with a 403) gets its resets read once the code is added to `MapleResultHttpClientOptions.RateLimitResetStatusCodes`, as in the example above. A code below 400 throws an `ArgumentOutOfRangeException`: a success and a redirect have no retry hint. A code cannot be removed, and the collection becomes read-only with its options.
+
+The list is only for the resets: `Retry-After` and its kin in milliseconds are read on every 4xx and 5xx.
+
 ## The server says whether to retry
 Some APIs say in a header whether the request should be repeated: `x-should-retry` (read by the SDKs of OpenAI and Anthropic) and `Stripe-Should-Retry`, with the value `true` or `false`. The package does not read them by default. `ConfigureError` stores one as the `Retryable` item of the Resilience abstractions, which wins over the category and the hint (`IsRetryable`):
 
@@ -205,14 +202,26 @@ var options = new MapleResultHttpClientOptions
 };
 ```
 
-`false` forbids a retry, also with a hint. `true` makes any error retryable, also a `400`: the SDKs do the same, but it is what the package refuses for the member `retryable` of a body on the status codes that are not in `RetryAfterStatusCodes` ([Which responses](#which-responses)). To follow `true` only on some status codes, check `context.StatusCode` first.
+`false` forbids a retry, also with a hint. `true` makes any error retryable, also a `400`, as the member `retryable` of a body does ([Which responses](#which-responses)) and as the SDKs do. To follow `true` only on some status codes, check `context.StatusCode` first.
 
-## Why not on every status code?
-On the other status codes, waiting and repeating the same request is not what the header means:
+## Why on every error status code?
+*RFC 9110* defines `Retry-After` for any follow-up request (section 10.2.3), not only for 413, 429 and 503, whose own definitions mention it. A server that sends it with another error says on purpose that a later request may succeed: a 409 while another operation is in progress, a 500 of a service that restarts, a 403 of a rate limit. The package cannot know better than the server, and a hint that it dropped would be lost for the code that retries.
 
-* **3xx:** the header times the redirect, not a retry (*RFC 9110*, section 10.2.3).
-* **409 Conflict, 412 Precondition Failed:** the same request fails again until the client changes it or re-reads the resource. Some services answer 409 for “another operation is in progress”, but only their own error code says so.
-* **417 Expectation Failed, 425 Too Early, 424 Failed Dependency:** the request has to change first, or is retried at once after the TLS handshake, or after a failed dependency was fixed.
-* **400, 401, 403, 404, 422:** errors that a wait does not fix.
+A hint makes an error of any category retryable (`IsRetryable`), so a 400, a 409 or a 412 with `Retry-After` is retryable too, although the same request may fail again. A client that does not want it removes the hint, e.g., for one status code:
 
-A service whose 409 does mean “retry later” is named in `RetryAfterStatusCodes` ([More status codes](#more-status-codes)). A hint that depends on more than the status code (e.g., on an error code of the body) is added in `MapleResultHttpClientOptions.ConfigureError`, from `context.Response.Headers.RetryAfter`, with the Resilience abstractions.
+```csharp
+using Maple.Results.Extensions.HttpClient.Options;
+using Maple.Results.Extensions.Resilience.Abstractions;
+using System.Net;
+
+var options = new MapleResultHttpClientOptions
+{
+    ConfigureError = (context, builder) =>
+    {
+        if (context.StatusCode == HttpStatusCode.PreconditionFailed)
+            builder.Remove<RetryAfter>();
+    }
+};
+```
+
+`builder.Remove<Retryable>()` does the same for the `retryable` of a body. How often to retry and how long a wait may be is for the retry pipeline to decide, not for the error.

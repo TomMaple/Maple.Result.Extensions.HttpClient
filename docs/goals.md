@@ -10,7 +10,7 @@
 1. No silent mistakes:
 	1. Only a failure of the content becomes an error (content that cannot be read, and content of a successful response that is not a value), and on the task of a request, a failure without a response (an `HttpRequestException` and the timeout of the client); a bug in a function of the caller, another cancellation and a type without JSON metadata stay exceptions.
 	1. The entries about the response (the status code, the retry hint) are set after the body, so a body cannot change them, and the function of the caller (`ConfigureError`) runs last.
-	1. A retry hint is read only where waiting and repeating the request is what the header means, as a hint makes any error retryable.
+	1. A retry hint is read on every error status code: the error keeps what the server said, and the code that retries decides what to do with it. Only the resets of rate limits, which APIs send on every response, are read on some status codes.
 1. Easy to use:
 	1. One call maps a response: `ToResultAsync()` for problem details, `ToResultFromJsonAsync<T>()` for a value.
 	1. A custom error body needs one function, in one of two styles, with one context of the response.

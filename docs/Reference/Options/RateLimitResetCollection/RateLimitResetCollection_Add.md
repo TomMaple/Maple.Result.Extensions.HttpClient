@@ -18,7 +18,7 @@ The name of the reset header, e.g., `x-ratelimit-reset`; the names ignore the ca
 The format of its value.
 
 #### `remainingHeaderName` [String](https://learn.microsoft.com/dotnet/api/system.string)
-The name of the header with what is left of the limit, e.g., `x-ratelimit-remaining`: the reset counts only when it is `0`. `null` (the default): the reset counts on every response of [RetryAfterStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md). Several entries can name the same remaining header.
+The name of the header with what is left of the limit, e.g., `x-ratelimit-remaining`: the reset counts only when it is `0`. `null` (the default): the reset counts on every response of [RateLimitResetStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RateLimitResetStatusCodes.md). Several entries can name the same remaining header.
 
 ### Exceptions
 #### [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception)

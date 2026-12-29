@@ -16,15 +16,15 @@ How the headers of a response that say when to retry (`Retry-After`, `retry-afte
 * [Why on every error status code?](#why-on-every-error-status-code)
 
 ## Which responses
-The error keeps what the server said about a retry, and the code that retries decides what to do with it. What is read depends on the status code:
+The error keeps what the server said about a retry, and the code that retries decides what to do with it. The headers are read by the status code of the response, the members of the body always:
 
 | Source | Read on |
 | --- | --- |
-| `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, and `retryAfter` in the body | every 4xx and 5xx |
-| `retryable` in the body | every status code: it is an explicit answer |
+| `retryAfter` and `retryable` in the body | every status code: they are a part of the problem |
+| `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After` | every 4xx and 5xx |
 | The resets that `RateLimitResets` names | 408, 413, 429, 502, 503 and 504, and the codes that `RateLimitResetStatusCodes` adds ([The status codes of a reset](#the-status-codes-of-a-reset)) |
 
-On a 3xx, `Retry-After` times the redirect, not a retry (*RFC 9110*, section 10.2.3), so neither the headers nor a `retryAfter` are read there. [Why on every error status code?](#why-on-every-error-status-code) has the reasons, and how to leave a hint out.
+On a 3xx, `Retry-After` times the redirect, not a retry (*RFC 9110*, section 10.2.3), so the headers are not read there. [Why on every error status code?](#why-on-every-error-status-code) has the reasons, and how to leave a hint out.
 
 The headers are read for every error of the response, also for the error `HttpClientErrors.UnreadableContent` when the body cannot be read, as the headers have arrived. When no header can be parsed, they add nothing.
 
@@ -34,9 +34,9 @@ The members `retryAfter` and `retryable` of a problem details body become the it
 { "status": 503, "retryAfter": { "seconds": 120, "at": "2026-10-21T07:28:00+00:00" } }
 ```
 
-A 422 with `"retryable": true` is therefore retryable (e.g., the service is being deployed), and a 503 with `"retryable": false` is not. A `retryAfter` on a status code that is neither a 4xx nor a 5xx is dropped, also when `MetadataFromBody` accepts every member. A value that cannot be read (e.g., `"retryAfter": 120`) is no hint, but a [member like any other](mapping-responses.md#members-of-the-body): it is dropped unless the options accept it.
+A 422 with `"retryable": true` is therefore retryable (e.g., the service is being deployed), and a 503 with `"retryable": false` is not. A value that cannot be read (e.g., `"retryAfter": 120`) is no hint, but a [member like any other](mapping-responses.md#members-of-the-body): it is dropped unless the options accept it.
 
-For [problem details of a success](mapping-responses.md#problem-details-of-a-success) (`MapSuccessProblemDetailsAsError`), the `status` member of the body takes the place of the status code: a `200` whose body states `"status": 503` gets the hint of its header and of its body, and one without an error code in its `status` gets no `RetryAfter`. Its `retryable` is read in both cases. A `Retry-After` on a success itself (e.g., on a `202`) times when to check the status of an operation, not a retry, so it is never read. As the status is in the body, the header is read after the body: without the handler of `AddMapleResult`, which notes when the response arrived, a delay counts from then.
+For [problem details of a success](mapping-responses.md#problem-details-of-a-success) (`MapSuccessProblemDetailsAsError`), the `status` member of the body takes the place of the status code for the headers: a `200` whose body states `"status": 503` gets the hint of its header, and one without an error code in its `status` gets only the hint of its body. A `Retry-After` on a success itself (e.g., on a `202`) times when to check the status of an operation, not a retry: read as a hint, it could start an operation again that the server has accepted, so it is never read. As the status is in the body, the header is read after the body: without the handler of `AddMapleResult`, which notes when the response arrived, a delay counts from then.
 
 ## In a browser
 In Blazor WebAssembly, `HttpClient` runs on the Fetch API of the browser. For a response of another origin, the browser shows only the [CORS-safelisted headers](https://fetch.spec.whatwg.org/#cors-safelisted-response-header-name) and those that the server names in `Access-Control-Expose-Headers`. `Retry-After` is not safelisted, and neither are `retry-after-ms`, `x-ms-retry-after-ms` and the headers of [rate limits](#rate-limits): unless the server names them in `Access-Control-Expose-Headers` (e.g., `Access-Control-Expose-Headers: Retry-After, retry-after-ms`), they are not there for the package, and the error gets no hint from them (a hint in the body stays). An ASP.NET Core API names them with `WithExposedHeaders("Retry-After", "retry-after-ms")` in its CORS policy. A reset needs its remaining header exposed too, or it does not count. `Date` is not safelisted either: unless it is named too, a date of `Retry-After` is stored as it is, without the [correction for the clock of the server](#a-date-and-the-clock-of-the-server).
@@ -224,4 +224,4 @@ var options = new MapleResultHttpClientOptions
 };
 ```
 
-`builder.Remove<Retryable>()` does the same for the `retryable` of a body. How often to retry and how long a wait may be is for the retry pipeline to decide, not for the error.
+`builder.Remove<RetryAfter>()` removes the `retryAfter` of a body too, and `builder.Remove<Retryable>()` does the same for the `retryable` of a body. How often to retry and how long a wait may be is for the retry pipeline to decide, not for the error.

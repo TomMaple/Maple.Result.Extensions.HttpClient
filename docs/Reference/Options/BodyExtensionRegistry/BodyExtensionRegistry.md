@@ -17,7 +17,7 @@ It is the [ExtensionsFromBody](../MapleResultHttpClientOptions/MapleResultHttpCl
 
 The names ignore the case. A value that cannot be read as the item (e.g., another service sends a text instead of an object) stays among the [raw members](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/ErrorExtensionCollection/ErrorExtensionCollection_RawMembers.md) of the error, and nothing throws. The texts of a value are cut to [MaxErrorTextLength](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorTextLength.md) before it is read.
 
-The retry hint (`retryAfter` on every 4xx and 5xx, and `retryable` on every status code) is read by the package itself; adding its items changes nothing.
+The retry hint (`retryAfter` and `retryable`) is read by the package itself; adding its items changes nothing.
 
 An instance is created by its options, and it becomes read-only together with them; after that, [Add](BodyExtensionRegistry_Add.md) throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception).
 

@@ -17,7 +17,7 @@ Names, functions and types can be mixed: a member is kept when any entry accepts
 
 
 ## Add(Func&lt;String, Boolean&gt;)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyMetadataFilter.cs#L113" target="_blank">BodyMetadataFilter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyMetadataFilter.cs#L112" target="_blank">BodyMetadataFilter.cs</a>
 
 Adds a function that tells whether a member is kept, from its name, e.g., `name => name.StartsWith("order")`, or `_ => true` for every member.
 
@@ -47,7 +47,7 @@ options.MetadataFromBody.Add(name => name.StartsWith("x-", StringComparison.Ordi
 
 
 ## Add(IEnumerable&lt;String&gt;)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyMetadataFilter.cs#L89" target="_blank">BodyMetadataFilter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyMetadataFilter.cs#L88" target="_blank">BodyMetadataFilter.cs</a>
 
 Adds the names of members that are kept, e.g., `orderId`.
 
@@ -86,7 +86,7 @@ options.MetadataFromBody.Add(memberNames);
 
 
 ## Add&lt;T&gt;(String)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyMetadataFilter.cs#L141" target="_blank">BodyMetadataFilter.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyMetadataFilter.cs#L140" target="_blank">BodyMetadataFilter.cs</a>
 
 Adds a member whose value is stored in the metadata as a `T`, deserialized with [JsonSerializerOptions](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_JsonSerializerOptions.md).
 

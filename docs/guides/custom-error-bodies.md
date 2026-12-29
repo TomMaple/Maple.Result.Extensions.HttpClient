@@ -136,7 +136,7 @@ private static string? Truncate(string? text, int maxLength = 2048)
 The `With…` methods of the core have no length of their own: see [the design decision](../design-decisions.md#the-length-of-a-text-is-an-option-of-the-reader-not-a-rule-of-the-error).
 
 ## After the function
-After the function, every error gets the items about the response, which replace items of the same types that the function set: the status code (`HttpResponseStatus`) and, on the status codes of `RetryAfterStatusCodes` (408, 413, 429, 500, 502, 503 and 504 by default), the retry hint of the headers (`RetryAfter`), e.g., of `Retry-After` (see [Retry Hint](retry-hint.md)). Then `MapleResultHttpClientOptions.ConfigureError` runs, last.
+After the function, every error gets the items about the response, which replace items of the same types that the function set: the status code (`HttpResponseStatus`) and, on every 4xx and 5xx, the retry hint of the headers (`RetryAfter`), e.g., of `Retry-After` (see [Retry Hint](retry-hint.md)). Then `MapleResultHttpClientOptions.ConfigureError` runs, last.
 
 An exception that the function throws is not caught: it is a bug of the function, not a failure of the response.
 

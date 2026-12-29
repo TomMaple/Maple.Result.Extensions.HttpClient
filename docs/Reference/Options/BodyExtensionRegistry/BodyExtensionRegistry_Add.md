@@ -17,7 +17,7 @@ A member can be added once: it becomes one item. A mistake in the configuration 
 
 
 ## Add&lt;T&gt;()
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyExtensionRegistry.cs#L88" target="_blank">BodyExtensionRegistry.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyExtensionRegistry.cs#L87" target="_blank">BodyExtensionRegistry.cs</a>
 
 Adds a public item, which is read from the member that has its name ([MemberName](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/IPublicErrorExtensionT/IPublicErrorExtensionT_MemberName.md)), with its own method ([TryReadValue](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/IPublicErrorExtensionT/IPublicErrorExtensionT_TryReadValue.md)).
 
@@ -48,7 +48,7 @@ options.ExtensionsFromBody.Add<QuotaDetails>(); // reads the member “quota”,
 
 
 ## Add&lt;T&gt;(String, Func&lt;JsonElement, T&gt;)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyExtensionRegistry.cs#L136" target="_blank">BodyExtensionRegistry.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyExtensionRegistry.cs#L135" target="_blank">BodyExtensionRegistry.cs</a>
 
 Adds an item that a function creates from a member.
 
@@ -91,7 +91,7 @@ options.ExtensionsFromBody.Add("region", value => value.ValueKind == JsonValueKi
 
 
 ## Add&lt;T&gt;(String)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyExtensionRegistry.cs#L115" target="_blank">BodyExtensionRegistry.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/BodyExtensionRegistry.cs#L114" target="_blank">BodyExtensionRegistry.cs</a>
 
 Adds an item that is deserialized from a member, with [JsonSerializerOptions](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_JsonSerializerOptions.md).
 

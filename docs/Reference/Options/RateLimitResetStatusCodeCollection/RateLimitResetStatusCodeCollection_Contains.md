@@ -1,8 +1,8 @@
-# RetryAfterStatusCodeCollection.Contains(HttpStatusCode) Method
+# RateLimitResetStatusCodeCollection.Contains(HttpStatusCode) Method
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient.Options](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/RetryAfterStatusCodeCollection.cs#L112" target="_blank">RetryAfterStatusCodeCollection.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/RateLimitResetStatusCodeCollection.cs#L108" target="_blank">RateLimitResetStatusCodeCollection.cs</a>
 
 Returns whether the collection has the status code.
 
@@ -16,7 +16,7 @@ The status code.
 
 ### Returns
 #### [Boolean](https://learn.microsoft.com/dotnet/api/system.boolean)
-`true` if the retry hint is read on the status code.
+`true` if the resets are read on the status code.
 
 ## See Also
-* [RetryAfterStatusCodeCollection](RetryAfterStatusCodeCollection.md)
+* [RateLimitResetStatusCodeCollection](RateLimitResetStatusCodeCollection.md)

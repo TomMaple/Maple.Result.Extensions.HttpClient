@@ -101,7 +101,7 @@ public sealed class HttpErrorContext
 
     /// <summary>
     ///     Gets the status code that the error maps from: the <see cref="ProblemStatusCode" /> when it is an error code (400 to 599);
-    ///     otherwise, the status code of the response. It decides whether the retry hint is read.
+    ///     otherwise, the status code of the response. It decides whether the headers of the retry hint are read.
     /// </summary>
     internal HttpStatusCode ErrorStatusCode { get; }
 
@@ -126,7 +126,8 @@ public sealed class HttpErrorContext
     /// <remarks>
     ///     <see cref="StatusCode" /> is still the success status code that was received. The error stores both in its
     ///     <see cref="HttpResponseStatus" /> item; when it is an error code (400 to 599), it gives
-    ///     <see cref="DefaultCategory" /> and <see cref="DefaultTitle" /> and decides whether the retry hint is read.
+    ///     <see cref="DefaultCategory" /> and <see cref="DefaultTitle" />, and the headers of the retry hint are read as on an
+    ///     error response.
     /// </remarks>
     public HttpStatusCode? ProblemStatusCode { get; }
 

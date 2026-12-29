@@ -214,7 +214,7 @@ In 0.12, the title of an error without a problem details title was the body itse
 | `title`, `detail` | as sent | as sent, cut to `MaxErrorTextLength` characters (2048 by default) |
 | A success status with `application/problem+json` | read as the value | an error, with the category of the `status` member of the body; read as the value when `MapSuccessProblemDetailsAsError` is `false` |
 | The size of the body | read whole | read up to `MaxErrorContentSize` bytes (1 MiB by default); a longer body is not parsed, and the error is the one of the status code |
-| Other members (e.g., `traceId`) | dropped | dropped, apart from `traceId`, the retry hint on the status codes of `RetryAfterStatusCodes`, and the members that `MetadataFromBody` (as metadata) or `ExtensionsFromBody` (as extension items) names |
+| Other members (e.g., `traceId`) | dropped | dropped, apart from `traceId`, the retry hint (`retryAfter` and `retryable`), and the members that `MetadataFromBody` (as metadata) or `ExtensionsFromBody` (as extension items) names |
 
 **Why:** the reader follows *Reading problem details* of the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of the core, so an error written by the packages of the family comes back equal. The core 3.0 rejects a pointer that is not a *JSON Pointer*.
 
@@ -261,7 +261,7 @@ In 0.12, any exception while an error was mapped, including one of your mapper, 
 * **Members of problem details:** `traceId`, and the members that you name, as metadata (`MetadataFromBody`) or as extension items, objects of your own types (`ExtensionsFromBody`); see [Members of the body](guides/mapping-responses.md#members-of-the-body).
 * **Options per request and per client:** `MapleResultHttpClientOptions` on a request (`RequestOptionsKey`) or for a client of `IHttpClientFactory` (`AddMapleResult`); `MapStatus`, `ErrorKeyNamingPolicy` and `ConfigureError`.
 * **Headers of the response:** `MapleResultHttpClientOptions.MetadataFromHeaders` stores the headers that you name (e.g., `X-Request-ID`) in the metadata of the error; see [Headers of the response](guides/mapping-responses.md#headers-of-the-response).
-* **Retry hint:** the `Retry-After` header of 408, 413, 429, 500, 502, 503 and 504 (and of the codes that `RetryAfterStatusCodes` adds) as the `RetryAfter` item of `Maple.Result.Extensions.Resilience.Abstractions`; see [Retry Hint](guides/retry-hint.md).
+* **Retry hint:** the `Retry-After` header of every 4xx and 5xx as the `RetryAfter` item of `Maple.Result.Extensions.Resilience.Abstractions`, and the `retryAfter` and `retryable` of a body as its items `RetryAfter` and `Retryable`. A hint makes an error of any category retryable; see [Retry Hint](guides/retry-hint.md).
 * **Native AOT and trimming:** no reflection of its own; with a source-generated `JsonSerializerContext` for your types; see [Native AOT](../README.md#native-aot).
 * **Cancellation:** a `CancellationToken` on every overload.
 * **An absent value:** `ToResultFromJsonOrDefaultAsync<T>` reads a 204, a response without content and the *JSON* value `null` as a success with the default value of `T`, where `ToResultFromJsonAsync<T>` returns `InvalidSuccessContent`; see [An absent value](guides/mapping-responses.md#an-absent-value).

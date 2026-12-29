@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpErrorContext.cs#L131" target="_blank">HttpErrorContext.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpErrorContext.cs#L132" target="_blank">HttpErrorContext.cs</a>
 
 Gets the `status` member of problem details of a response with a success status code, which [MapleResultHttpClientOptions.MapSuccessProblemDetailsAsError](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapSuccessProblemDetailsAsError.md) maps to an error.
 
@@ -16,7 +16,7 @@ public HttpStatusCode? ProblemStatusCode { get; }
 The status code that the body states, when it is a whole number from 100 to 599; otherwise, and for an error response, `null`.
 
 ## Remarks
-[StatusCode](HttpErrorContext_StatusCode.md) is still the success status code that was received. The error stores this one in its [HttpResponseStatus](../ErrorExtensions/HttpResponseStatus/HttpResponseStatus.md) item; when it is an error code (400 to 599), it gives [DefaultCategory](HttpErrorContext_DefaultCategory.md) and [DefaultTitle](HttpErrorContext_DefaultTitle.md) and decides whether the retry hint is read.
+[StatusCode](HttpErrorContext_StatusCode.md) is still the success status code that was received. The error stores this one in its [HttpResponseStatus](../ErrorExtensions/HttpResponseStatus/HttpResponseStatus.md) item; when it is an error code (400 to 599), it gives [DefaultCategory](HttpErrorContext_DefaultCategory.md) and [DefaultTitle](HttpErrorContext_DefaultTitle.md), and the headers of the retry hint are read as on an error response.
 
 ## Examples
 ```csharp

@@ -25,8 +25,7 @@ namespace Maple.Results.Extensions.HttpClient.Options;
 ///         not a standard one (<c>type</c>, <c>title</c>, <c>status</c>, <c>detail</c>, <c>instance</c>, <c>errors</c>,
 ///         <c>detailTemplated</c>) is dropped unless an entry accepts it. The exceptions are <c>traceId</c>, which is always kept; a member
 ///         that <see cref="MapleResultHttpClientOptions.ExtensionsFromBody" /> reads as an item; and the retry hint (<c>retryAfter</c> and
-///         <c>retryable</c>), which becomes items on the status codes of <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" />
-///         and is dropped on any other, whatever the entries accept.
+///         <c>retryable</c>), which becomes items, whatever the entries accept.
 ///     </para>
 ///     <para>
 ///         A member is kept when any entry accepts it, in whatever order the entries were added: a name matches it ignoring the case, and

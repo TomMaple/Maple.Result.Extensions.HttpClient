@@ -417,7 +417,7 @@ public class HttpResponseMessageExtensionsRateLimitResetUnitTests
         AssertNoHint(error);
     }
 
-    // Without a remaining header, the reset counts on every status code of RetryAfterStatusCodes.
+    // Without a remaining header, the reset counts on every status code of RateLimitResetStatusCodes.
     [Fact]
     public async Task ToResultAsync_NoRemainingHeaderNamed_StoresTheReset()
     {
@@ -560,7 +560,7 @@ public class HttpResponseMessageExtensionsRateLimitResetUnitTests
     [InlineData(HttpStatusCode.BadGateway)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     [InlineData(HttpStatusCode.GatewayTimeout)]
-    public async Task ToResultAsync_ResetOnARetryStatus_StoresTheReset(HttpStatusCode statusCode)
+    public async Task ToResultAsync_ResetOnAStatusOfTheOptions_StoresTheReset(HttpStatusCode statusCode)
     {
         // Arrange
         using var response = CreateResponse(statusCode, (ResetHeader, UnixTime), (RemainingHeader, "0"));
@@ -573,10 +573,15 @@ public class HttpResponseMessageExtensionsRateLimitResetUnitTests
         error.ShouldHaveItem<RetryAfter>().RetryAt.ShouldBe(RetryAt);
     }
 
+    // APIs send these headers on every response: the last allowed request may get an ordinary 404 with nothing remaining. A 500 does not
+    // say that a limit is used up either.
     [Theory]
+    [InlineData(HttpStatusCode.MovedPermanently)]
     [InlineData(HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.NotFound)]
     [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.NotImplemented)]
     public async Task ToResultAsync_ResetOnAnotherStatus_AddsNothing(HttpStatusCode statusCode)
     {
@@ -591,6 +596,37 @@ public class HttpResponseMessageExtensionsRateLimitResetUnitTests
         // Assert
         AssertNoHint(error);
         timeProvider.ReadCount.ShouldBe(0);
+    }
+
+    // The status codes of the options are only for the resets: Retry-After is read on every error status code.
+    [Fact]
+    public async Task ToResultAsync_ResetAndRetryAfterOnAnotherStatus_StoresRetryAfter()
+    {
+        // Arrange
+        using var response = CreateResponse(HttpStatusCode.NotFound, (ResetHeader, UnixTime), (RemainingHeader, "0"), ("Retry-After", "5"));
+        var options = CreateOptions(ResetHeader, RateLimitResetFormat.UnixTime, RemainingHeader);
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.ShouldHaveItem<RetryAfter>().Delay.ShouldBe(TimeSpan.FromSeconds(5));
+    }
+
+    // A Retry-After that cannot be parsed passes on to the resets, which are not read on this status code.
+    [Fact]
+    public async Task ToResultAsync_ResetAndRetryAfterThatCannotBeParsedOnAnotherStatus_AddsNothing()
+    {
+        // Arrange
+        using var response = CreateResponse(HttpStatusCode.NotFound, (ResetHeader, UnixTime), (RemainingHeader, "0"), ("Retry-After", "soon"));
+        var options = CreateOptions(ResetHeader, RateLimitResetFormat.UnixTime, RemainingHeader);
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        AssertNoHint(error);
+        error.IsRetryable().ShouldBeFalse();
     }
 
     // The recipe of GitHub in the guide Retry Hint: the primary rate limit answers 403 or 429 with x-ratelimit-remaining: 0.
@@ -627,9 +663,27 @@ public class HttpResponseMessageExtensionsRateLimitResetUnitTests
         error.IsRetryable().ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("""{"status":404}""")]
+    [InlineData("""{"status":200}""")]
+    [InlineData("""{"detail":"Try later."}""")]
+    public async Task ToResultAsync_AnotherStatusInTheBodyOfASuccess_IgnoresTheReset(string body)
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, body);
+        response.Headers.TryAddWithoutValidation(ResetHeader, UnixTime);
+        var options = CreateOptions(ResetHeader, RateLimitResetFormat.UnixTime);
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        AssertNoHint(error);
+    }
+
     // The status member of problem details of a success takes the place of the status code, as for the headers of the hint.
     [Fact]
-    public async Task ToResultAsync_RetryStatusInTheBodyOfASuccess_StoresTheReset()
+    public async Task ToResultAsync_StatusOfTheOptionsInTheBodyOfASuccess_StoresTheReset()
     {
         // Arrange
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.OK, """{"status":429}""");
@@ -881,7 +935,7 @@ public class HttpResponseMessageExtensionsRateLimitResetUnitTests
         return new MapleResultHttpClientOptions
         {
             TimeProvider = new FakeTimeProvider(ReceivedAt),
-            RetryAfterStatusCodes = { HttpStatusCode.Forbidden },
+            RateLimitResetStatusCodes = { HttpStatusCode.Forbidden },
             RateLimitResets = { { "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" } }
         };
     }

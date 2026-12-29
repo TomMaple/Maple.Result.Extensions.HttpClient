@@ -34,8 +34,8 @@ An instance is created with its parameterless constructor and the default settin
 | [MetadataFromBody](MapleResultHttpClientOptions_MetadataFromBody.md) | Gets the members of a problem details body that are kept as the metadata of its error, e.g., `orderId`. |
 | [MetadataFromHeaders](MapleResultHttpClientOptions_MetadataFromHeaders.md) | Gets the headers of a response that are stored in the metadata of its error, e.g., the identifier that the server gave the request. |
 | [RateLimitResets](MapleResultHttpClientOptions_RateLimitResets.md) | Gets the reset headers of the rate limits of an API that are read as the retry hint of an error, e.g., the `x-ratelimit-reset` of GitHub, each with its format and the header that says whether the limit is used up. |
+| [RateLimitResetStatusCodes](MapleResultHttpClientOptions_RateLimitResetStatusCodes.md) | Gets the status codes of an error response on which the resets of `RateLimitResets` are read as its retry hint. |
 | [RequestOptionsKey](MapleResultHttpClientOptions_RequestOptionsKey.md) | Gets the key under which an instance is stored in the options of a request, for the responses of that request. |
-| [RetryAfterStatusCodes](MapleResultHttpClientOptions_RetryAfterStatusCodes.md) | Gets the status codes of an error response whose retry hint is read: its headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, the resets of `RateLimitResets`, and the members `retryAfter` and `retryable` of its body. |
 | [TimeProvider](MapleResultHttpClientOptions_TimeProvider.md) | Gets or sets the clock that gives the time when a response was received, from which a delay of its retry hint (e.g., of its `Retry-After` header) counts. |
 
 ## Methods
@@ -59,5 +59,5 @@ var result = await response.ToResultFromJsonAsync<Order>(Options, cancellationTo
 * [HeaderMetadataCollection](../HeaderMetadataCollection/HeaderMetadataCollection.md)
 * [HttpResponseMessageExtensions](../../HttpResponseMessageExtensions/HttpResponseMessageExtensions.md)
 * [MapleResultHttpClientBuilderExtensions](../../MapleResultHttpClientBuilderExtensions/MapleResultHttpClientBuilderExtensions.md)
-* [RetryAfterStatusCodeCollection](../RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection.md)
+* [RateLimitResetStatusCodeCollection](../RateLimitResetStatusCodeCollection/RateLimitResetStatusCodeCollection.md)
 * [Options and dependency injection](../../../guides/options-and-dependency-injection.md)

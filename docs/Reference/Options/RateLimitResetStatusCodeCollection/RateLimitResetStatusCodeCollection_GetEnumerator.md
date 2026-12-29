@@ -1,8 +1,8 @@
-# RetryAfterStatusCodeCollection.GetEnumerator() Method
+# RateLimitResetStatusCodeCollection.GetEnumerator() Method
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient.Options](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/RetryAfterStatusCodeCollection.cs#L121" target="_blank">RetryAfterStatusCodeCollection.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/RateLimitResetStatusCodeCollection.cs#L117" target="_blank">RateLimitResetStatusCodeCollection.cs</a>
 
 Returns an enumerator of the status codes, in ascending order.
 
@@ -21,4 +21,4 @@ The enumerator.
 The collection does not change once its options are read-only; until then, it must not be changed while it is enumerated.
 
 ## See Also
-* [RetryAfterStatusCodeCollection](RetryAfterStatusCodeCollection.md)
+* [RateLimitResetStatusCodeCollection](RateLimitResetStatusCodeCollection.md)

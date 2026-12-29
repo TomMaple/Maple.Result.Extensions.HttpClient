@@ -16,7 +16,7 @@ A client that sets its options in a function of [AddMapleResult](../MapleResultH
 | [MapleResultHttpClientOptions](MapleResultHttpClientOptions/MapleResultHttpClientOptions.md) | The settings of the mapping of an `HttpResponseMessage` to a result. |
 | [RateLimitReset](RateLimitReset/RateLimitReset.md) | An entry of `MapleResultHttpClientOptions.RateLimitResets`: a reset header of a rate limit, its format, and the header that says whether the limit is used up. |
 | [RateLimitResetCollection](RateLimitResetCollection/RateLimitResetCollection.md) | The reset headers of the rate limits of an API that are read as the retry hint of an error, each with its format and the header that says whether the limit is used up. |
-| [RetryAfterStatusCodeCollection](RetryAfterStatusCodeCollection/RetryAfterStatusCodeCollection.md) | The status codes of an error response whose retry hint is read: its headers `retry-after-ms`, `x-ms-retry-after-ms` and `Retry-After`, the resets of `RateLimitResets`, and the members `retryAfter` and `retryable` of its body. |
+| [RateLimitResetStatusCodeCollection](RateLimitResetStatusCodeCollection/RateLimitResetStatusCodeCollection.md) | The status codes of an error response on which the resets of `RateLimitResets` are read as its retry hint. |
 
 ## Enums
 | Name | Description |

@@ -9,6 +9,7 @@
  */
 
 using Maple.Results.Extensions.HttpClient.Handlers;
+using Maple.Results.Extensions.HttpClient.Helpers;
 using Maple.Results.Extensions.HttpClient.Options;
 using System;
 using System.Globalization;
@@ -78,16 +79,19 @@ internal readonly struct RetryHint
     ///     Reads the hint of the headers of the response.
     /// </summary>
     /// <param name="response">The response.</param>
-    /// <param name="options">The options: the status codes of the retry hint, and the clock.</param>
+    /// <param name="options">The options: the resets of rate limits with their status codes, and the clock.</param>
     /// <param name="statusCode">
     ///     The status code that the error maps from: the one of the response, or the <c>status</c> member of problem details of a success.
     /// </param>
     /// <returns>
-    ///     The hint, or <see langword="null" /> if the status code is not one of
-    ///     <see cref="MapleResultHttpClientOptions.RetryAfterStatusCodes" /> (408, 413, 429, 500, 502, 503 and 504 by default), or no
-    ///     header gives one.
+    ///     The hint, or <see langword="null" /> if no header gives one that is read on the status code.
     /// </returns>
     /// <remarks>
+    ///     <para>
+    ///         The headers <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and <c>Retry-After</c> are read on every 4xx and 5xx; on any
+    ///         other status code they do not time a retry (e.g., on a 3xx a redirect). The resets are read only on the
+    ///         <see cref="MapleResultHttpClientOptions.RateLimitResetStatusCodes" />.
+    ///     </para>
     ///     <para>
     ///         For a delay, the time of receipt is the one that the handler of <c>AddMapleResult</c> noted on the request; without it,
     ///         the clock of the options is read now (<see cref="MapleResultHttpClientOptions.TimeProvider" />, else
@@ -101,28 +105,16 @@ internal readonly struct RetryHint
     /// </remarks>
     internal static RetryHint? Read(HttpResponseMessage response, MapleResultHttpClientOptions options, HttpStatusCode statusCode)
     {
-        if (!options.RetryAfterStatusCodes.Contains(statusCode))
-            return null;
-
-        var headers = response.Headers;
-        var retryAfter = headers.RetryAfter;
-        var headerDelay = ReadDelayHeader(headers, RetryAfterMsHeaderName, TimeSpan.TicksPerMillisecond)
-                          ?? ReadDelayHeader(headers, XMsRetryAfterMsHeaderName, TimeSpan.TicksPerMillisecond)
-                          ?? retryAfter?.Delta;
-
-        if (headerDelay is { } delay)
+        if (HttpStatusCodeRanges.IsError(statusCode)
+            && ReadRetryAfter(response, options) is { } retryAfter)
         {
-            var receivedAt = GetReceivedAt(response, options);
-            return new RetryHint(delay, receivedAt);
+            return retryAfter;
         }
 
-        if (retryAfter?.Date is { } serverRetryAt)
-        {
-            var retryAt = CorrectWithTheDateOfTheServer(response, options, serverRetryAt);
-            return new RetryHint(null, retryAt);
-        }
-
-        return ReadRateLimitResets(response, options);
+        // APIs send the resets on every response, so they count only where the status code can mean that a limit is used up.
+        return options.RateLimitResetStatusCodes.Contains(statusCode)
+            ? ReadRateLimitResets(response, options)
+            : null;
     }
 
     #region helper methods
@@ -305,6 +297,33 @@ internal readonly struct RetryHint
             RateLimitResetFormat.GoDuration => GoDurationReader.Read(text),
             _ => null
         };
+    }
+
+    /// <summary>
+    ///     Reads the headers that say when to retry: <c>retry-after-ms</c>, <c>x-ms-retry-after-ms</c> and <c>Retry-After</c>, in this
+    ///     order; the first that can be parsed is the hint.
+    /// </summary>
+    private static RetryHint? ReadRetryAfter(HttpResponseMessage response, MapleResultHttpClientOptions options)
+    {
+        var headers = response.Headers;
+        var retryAfter = headers.RetryAfter;
+        var headerDelay = ReadDelayHeader(headers, RetryAfterMsHeaderName, TimeSpan.TicksPerMillisecond)
+            ?? ReadDelayHeader(headers, XMsRetryAfterMsHeaderName, TimeSpan.TicksPerMillisecond)
+            ?? retryAfter?.Delta;
+
+        if (headerDelay is { } delay)
+        {
+            var receivedAt = GetReceivedAt(response, options);
+            return new RetryHint(delay, receivedAt);
+        }
+
+        if (retryAfter?.Date is { } serverRetryAt)
+        {
+            var retryAt = CorrectWithTheDateOfTheServer(response, options, serverRetryAt);
+            return new RetryHint(null, retryAt);
+        }
+
+        return null;
     }
 
     /// <summary>

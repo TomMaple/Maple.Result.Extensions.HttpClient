@@ -41,7 +41,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MapSuccessProblemDetailsAsError.ShouldBeTrue();
         sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
         sut.RateLimitResets.ShouldBeEmpty();
-        sut.RetryAfterStatusCodes.Count.ShouldBe(7);
+        sut.RateLimitResetStatusCodes.Count.ShouldBe(6);
     }
 
     #endregion
@@ -111,7 +111,7 @@ public class MapleResultHttpClientOptionsUnitTests
                     nameof(MapleResultHttpClientOptions.MetadataFromBody),
                     nameof(MapleResultHttpClientOptions.MetadataFromHeaders),
                     nameof(MapleResultHttpClientOptions.RateLimitResets),
-                    nameof(MapleResultHttpClientOptions.RetryAfterStatusCodes)
+                    nameof(MapleResultHttpClientOptions.RateLimitResetStatusCodes)
                 ],
                 ignoreOrder: true);
 
@@ -122,7 +122,7 @@ public class MapleResultHttpClientOptionsUnitTests
         copy.MetadataFromBody.FindValueReader("plan").ShouldBeSameAs(sut.MetadataFromBody.FindValueReader("plan"));
         copy.MetadataFromHeaders.ShouldBe(sut.MetadataFromHeaders);
         copy.RateLimitResets.ShouldBe(sut.RateLimitResets);
-        copy.RetryAfterStatusCodes.ShouldBe(sut.RetryAfterStatusCodes);
+        copy.RateLimitResetStatusCodes.ShouldBe(sut.RateLimitResetStatusCodes);
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public class MapleResultHttpClientOptionsUnitTests
             copy.MetadataFromBody.Add("customerId");
             copy.MetadataFromHeaders.Add("requestId", "X-Request-ID");
             copy.RateLimitResets.Add("x-ratelimit-reset-after", RateLimitResetFormat.Seconds);
-            copy.RetryAfterStatusCodes.Add(HttpStatusCode.NotImplemented);
+            copy.RateLimitResetStatusCodes.Add(HttpStatusCode.NotImplemented);
         });
 
         // Assert
@@ -161,14 +161,14 @@ public class MapleResultHttpClientOptionsUnitTests
         copy.MetadataFromBody.Add("customerId");
         copy.MetadataFromHeaders.Add("requestId", "X-Request-ID");
         copy.RateLimitResets.Add("x-ratelimit-reset-after", RateLimitResetFormat.Seconds);
-        copy.RetryAfterStatusCodes.Add(HttpStatusCode.NotImplemented);
+        copy.RateLimitResetStatusCodes.Add(HttpStatusCode.NotImplemented);
 
         // Assert
         sut.ExtensionsFromBody.FindReader("billingPlan").ShouldBeNull();
         sut.MetadataFromBody.Accepts("customerId").ShouldBeFalse();
         sut.MetadataFromHeaders.Count.ShouldBe(1);
         sut.RateLimitResets.Count.ShouldBe(1);
-        sut.RetryAfterStatusCodes.ShouldNotContain(HttpStatusCode.NotImplemented);
+        sut.RateLimitResetStatusCodes.ShouldNotContain(HttpStatusCode.NotImplemented);
     }
 
     #endregion
@@ -206,7 +206,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MapSuccessProblemDetailsAsError.ShouldBeTrue();
         sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
         sut.RateLimitResets.ShouldBeEmpty();
-        sut.RetryAfterStatusCodes.Count.ShouldBe(7);
+        sut.RateLimitResetStatusCodes.Count.ShouldBe(6);
     }
 
     // The default instance is shared by every call without options, so it cannot be changed.
@@ -549,7 +549,7 @@ public class MapleResultHttpClientOptionsUnitTests
             MapSuccessProblemDetailsAsError = false,
             MetadataFromHeaders = { { "requestId", "X-Request-ID" } },
             RateLimitResets = { { "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" } },
-            RetryAfterStatusCodes = { HttpStatusCode.Conflict }
+            RateLimitResetStatusCodes = { HttpStatusCode.Conflict }
         };
 
         sut.MetadataFromBody.Add("orderId");
@@ -571,7 +571,7 @@ public class MapleResultHttpClientOptionsUnitTests
         sut.MapSuccessProblemDetailsAsError.ShouldBeFalse();
         sut.MetadataFromBody.Accepts("orderId").ShouldBeTrue();
         sut.RateLimitResets.ShouldHaveSingleItem().HeaderName.ShouldBe("x-ratelimit-reset");
-        sut.RetryAfterStatusCodes.Contains(HttpStatusCode.Conflict).ShouldBeTrue();
+        sut.RateLimitResetStatusCodes.Contains(HttpStatusCode.Conflict).ShouldBeTrue();
     }
 
     // As the JsonSerializer does on first use: options without a resolver get the reflection-based one where reflection is enabled,
@@ -1115,6 +1115,80 @@ public class MapleResultHttpClientOptionsUnitTests
 
     #endregion
 
+    #region RateLimitResetStatusCodes
+
+    [Fact]
+    public void RateLimitResetStatusCodes_ReadTwice_IsTheSameInstance()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        var first = sut.RateLimitResetStatusCodes;
+        var second = sut.RateLimitResetStatusCodes;
+
+        // Assert
+        second.ShouldBeSameAs(first);
+    }
+
+    [Fact]
+    public void RateLimitResetStatusCodes_TwoInstancesOfTheOptions_HaveTheirOwnStatusCodes()
+    {
+        // Arrange
+        var other = new MapleResultHttpClientOptions();
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.RateLimitResetStatusCodes.Add(HttpStatusCode.Conflict);
+
+        // Assert
+        sut.RateLimitResetStatusCodes.Contains(HttpStatusCode.Conflict).ShouldBeTrue();
+        other.RateLimitResetStatusCodes.Contains(HttpStatusCode.Conflict).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void RateLimitResetStatusCodes_CollectionInitializer_AddsTheStatusCodes()
+    {
+        // Act
+        var sut = new MapleResultHttpClientOptions { RateLimitResetStatusCodes = { HttpStatusCode.Conflict, HttpStatusCode.Locked } };
+
+        // Assert
+        sut.RateLimitResetStatusCodes.Count.ShouldBe(8);
+        sut.RateLimitResetStatusCodes.Contains(HttpStatusCode.Locked).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void RateLimitResetStatusCodes_AddOnReadOnlyOptions_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.RateLimitResetStatusCodes.Add(HttpStatusCode.Conflict));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.RateLimitResetStatusCodes.Count.ShouldBe(6);
+    }
+
+    // The default instance is shared by every call without options, so no status code can be added to it.
+    [Fact]
+    public void RateLimitResetStatusCodes_AddOnTheDefault_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = MapleResultHttpClientOptions.Default;
+
+        // Act
+        var exception = Record.Exception(() => sut.RateLimitResetStatusCodes.Add(HttpStatusCode.Conflict));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.RateLimitResetStatusCodes.Count.ShouldBe(6);
+    }
+
+    #endregion
+
     #region RequestOptionsKey
 
     // Other code that shares the options of a request must not use the same key by accident.
@@ -1213,80 +1287,6 @@ public class MapleResultHttpClientOptionsUnitTests
 
     #endregion
 
-    #region RetryAfterStatusCodes
-
-    [Fact]
-    public void RetryAfterStatusCodes_ReadTwice_IsTheSameInstance()
-    {
-        // Arrange
-        var sut = new MapleResultHttpClientOptions();
-
-        // Act
-        var first = sut.RetryAfterStatusCodes;
-        var second = sut.RetryAfterStatusCodes;
-
-        // Assert
-        second.ShouldBeSameAs(first);
-    }
-
-    [Fact]
-    public void RetryAfterStatusCodes_TwoInstancesOfTheOptions_HaveTheirOwnStatusCodes()
-    {
-        // Arrange
-        var other = new MapleResultHttpClientOptions();
-        var sut = new MapleResultHttpClientOptions();
-
-        // Act
-        sut.RetryAfterStatusCodes.Add(HttpStatusCode.Conflict);
-
-        // Assert
-        sut.RetryAfterStatusCodes.Contains(HttpStatusCode.Conflict).ShouldBeTrue();
-        other.RetryAfterStatusCodes.Contains(HttpStatusCode.Conflict).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void RetryAfterStatusCodes_CollectionInitializer_AddsTheStatusCodes()
-    {
-        // Act
-        var sut = new MapleResultHttpClientOptions { RetryAfterStatusCodes = { HttpStatusCode.Conflict, HttpStatusCode.Locked } };
-
-        // Assert
-        sut.RetryAfterStatusCodes.Count.ShouldBe(9);
-        sut.RetryAfterStatusCodes.Contains(HttpStatusCode.Locked).ShouldBeTrue();
-    }
-
-    [Fact]
-    public void RetryAfterStatusCodes_AddOnReadOnlyOptions_ThrowsInvalidOperationException()
-    {
-        // Arrange
-        var sut = new MapleResultHttpClientOptions();
-        sut.MakeReadOnly();
-
-        // Act
-        var exception = Record.Exception(() => sut.RetryAfterStatusCodes.Add(HttpStatusCode.Conflict));
-
-        // Assert
-        exception.ShouldBeOfType<InvalidOperationException>();
-        sut.RetryAfterStatusCodes.Count.ShouldBe(7);
-    }
-
-    // The default instance is shared by every call without options, so no status code can be added to it.
-    [Fact]
-    public void RetryAfterStatusCodes_AddOnTheDefault_ThrowsInvalidOperationException()
-    {
-        // Arrange
-        var sut = MapleResultHttpClientOptions.Default;
-
-        // Act
-        var exception = Record.Exception(() => sut.RetryAfterStatusCodes.Add(HttpStatusCode.Conflict));
-
-        // Assert
-        exception.ShouldBeOfType<InvalidOperationException>();
-        sut.RetryAfterStatusCodes.Count.ShouldBe(7);
-    }
-
-    #endregion
-
     #region TimeProvider
 
     [Fact]
@@ -1359,7 +1359,7 @@ public class MapleResultHttpClientOptionsUnitTests
         options.MetadataFromBody.Add(name => name.StartsWith("x-", StringComparison.Ordinal));
         options.MetadataFromHeaders.Add("correlationId", "X-Correlation-ID");
         options.RateLimitResets.Add("x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining");
-        options.RetryAfterStatusCodes.Add(HttpStatusCode.Locked);
+        options.RateLimitResetStatusCodes.Add(HttpStatusCode.Locked);
 
         return options;
     }

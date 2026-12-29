@@ -1,8 +1,8 @@
-# RetryAfterStatusCodeCollection.Count Property
+# RateLimitResetStatusCodeCollection.Count Property
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient.Options](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/RetryAfterStatusCodeCollection.cs#L80" target="_blank">RetryAfterStatusCodeCollection.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/RateLimitResetStatusCodeCollection.cs#L77" target="_blank">RateLimitResetStatusCodeCollection.cs</a>
 
 Gets the number of status codes.
 
@@ -19,4 +19,4 @@ The number of status codes; 6 for the collection of new options.
 [IReadOnlyCollection&lt;T&gt;.Count](https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlycollection-1.count)
 
 ## See Also
-* [RetryAfterStatusCodeCollection](RetryAfterStatusCodeCollection.md)
+* [RateLimitResetStatusCodeCollection](RateLimitResetStatusCodeCollection.md)

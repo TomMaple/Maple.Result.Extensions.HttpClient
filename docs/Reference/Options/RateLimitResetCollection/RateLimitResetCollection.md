@@ -17,7 +17,7 @@ Implements [IEnumerable](https://learn.microsoft.com/dotnet/api/system.collectio
 ## Remarks
 It is the [RateLimitResets](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RateLimitResets.md) of the options and is empty by default: the same name (e.g., `X-RateLimit-Reset`) is a Unix time in one API, seconds from now or a date in another, so a reset is never read by guessing.
 
-A reset is read on the status codes of [RetryAfterStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RetryAfterStatusCodes.md), only when no other header gave a hint (`retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After`). It counts when its remaining header has one value that is `0`, or when the entry names none; on any other response the reset says when the window of the limit ends, not how long to wait. The first entry that counts and whose value can be read is the hint, in the order of [Add(String, RateLimitResetFormat, String)](RateLimitResetCollection_Add.md). A header is read from the headers of the response, not those of its content, and a header with two values gives nothing.
+A reset is read on the status codes of [RateLimitResetStatusCodes](../MapleResultHttpClientOptions/MapleResultHttpClientOptions_RateLimitResetStatusCodes.md), only when no other header gave a hint (`retry-after-ms`, `x-ms-retry-after-ms`, `Retry-After`). It counts when its remaining header has one value that is `0`, or when the entry names none; on any other response the reset says when the window of the limit ends, not how long to wait. The first entry that counts and whose value can be read is the hint, in the order of [Add(String, RateLimitResetFormat, String)](RateLimitResetCollection_Add.md). A header is read from the headers of the response, not those of its content, and a header with two values gives nothing.
 
 The collection becomes read-only together with its options; after that, [Add(String, RateLimitResetFormat, String)](RateLimitResetCollection_Add.md) throws an [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception).
 
@@ -37,8 +37,8 @@ The collection becomes read-only together with its options; after that, [Add(Str
 // GitHub answers its primary rate limit with a 403 or a 429, with x-ratelimit-remaining: 0.
 private static readonly MapleResultHttpClientOptions Options = new()
 {
-    RetryAfterStatusCodes = { HttpStatusCode.Forbidden },
-    RateLimitResets = { { "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" } }
+    RateLimitResets = { { "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" } },
+    RateLimitResetStatusCodes = { HttpStatusCode.Forbidden }
 };
 ```
 

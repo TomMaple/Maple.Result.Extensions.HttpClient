@@ -10,6 +10,8 @@ repository that Git does not ignore. The rules are those of the shared conventio
 - `&&` and `||` start a line, also in a short expression. A nested group in parentheses may stay on one line.
 - `??` starts a line in a chain of three operands or more, and so does a `?? throw`.
 - The `=>` of an expression-bodied method starts a line.
+- A block of two one-line statements has no empty line before the second one when that is a control-flow statement (e.g., a
+  `return`), unless the first one is a guard: a call of a method whose name starts with one of GUARD_PREFIXES.
 - An awaited result goes into a variable before a member of it is used: no `(await …).Member`.
 - In src/, an argument or a value of an object initializer is a simple expression: no call, object creation, `await`,
   conditional, comparison, logical expression or negation. A lambda, a `nameof`, the message of an exception, a
@@ -17,7 +19,7 @@ repository that Git does not ignore. The rules are those of the shared conventio
 
 The code is read as tokens, without a compiler: the content of strings (with the expressions in an interpolated string),
 comments and preprocessor lines are skipped. A rule that needs more than the tokens (e.g., the chained calls, the empty
-line before a `return`) is left to the review.
+line before a `return` of a longer block) is left to the review.
 
 Python 3 without packages, as the other scripts of this folder.
 """
@@ -41,6 +43,10 @@ KEYWORDS = {
 }
 # Operators that look like a call, and whose operand is not evaluated.
 OPERATORS = {"checked", "default", "nameof", "sizeof", "typeof", "unchecked"}
+# Words that start a statement which leaves the block; the `yield` is one of `yield return` or `yield break`.
+CONTROL_FLOW = {"break", "continue", "goto", "return", "throw", "yield"}
+# The names of the methods that only throw on an invalid argument or state (e.g., ArgumentNullException.ThrowIfNull).
+GUARD_PREFIXES = ("Ensure", "ThrowIf", "Validate")
 TYPE_KEYWORDS = {"class", "enum", "extension", "interface", "record", "struct"}
 NOT_SIMPLE = {
     "new": "an object creation", "await": "an await", "switch": "a switch", "is": "a comparison", "==": "a comparison",
@@ -345,6 +351,30 @@ def check_method_arrows(code):
             yield code.lines[index], "the `=>` of a method starts a new line"
 
 
+def is_guard(code, first, last):
+    """Tells whether the statement between the two indexes is a call that only throws, whose result is not used."""
+    calls = [i for i in range(first, last) if code.parents[i] == code.parents[first] and code.is_call(i)]
+    return len(calls) == 1 and "=" not in code.tokens[first:calls[0]] and code.name_of_call(calls[0]).startswith(GUARD_PREFIXES)
+
+
+def check_short_blocks(code, text_lines):
+    for start, end in code.closing.items():
+        ends = [i for i in range(start + 1, end) if code.tokens[i] == ";" and code.parents[i] == start]
+
+        if code.tokens[start] != "{" or len(ends) != 2 or ends[1] != end - 1:
+            continue
+
+        first, second = start + 1, ends[0] + 1
+        line = code.lines[start]
+
+        # The brace, the first statement, the empty line, the second statement and the closing brace, each on its line.
+        has_empty_line = [code.lines[i] - line for i in (first, ends[0], second, ends[1], end)] == [1, 1, 3, 3, 4] \
+            and not text_lines[line + 1].strip()
+
+        if has_empty_line and code.tokens[second] in CONTROL_FLOW and not is_guard(code, first, ends[0]):
+            yield line + 2, f"no empty line before the `{code.tokens[second]}` of a block of two one-line statements"
+
+
 def check_awaited_members(code):
     for index, end in code.closing.items():
         if code.tokens[index] == "(" and code.token(index + 1) == "await" and not code.is_call(index) and code.token(end + 1) in {".", "?.", "["}:
@@ -374,7 +404,9 @@ def check_arguments(code):
 
 
 def check_file(path, text):
-    for number, line in enumerate(text.splitlines(), 1):
+    text_lines = text.split("\n")
+
+    for number, line in enumerate(text_lines, 1):
         if len(line) > MAX_LINE_LENGTH:
             yield number, f"the line has {len(line)} characters, more than {MAX_LINE_LENGTH}"
 
@@ -386,6 +418,8 @@ def check_file(path, text):
 
     for check in checks:
         yield from check(code)
+
+    yield from check_short_blocks(code, text_lines)
 
 
 def main(args):

@@ -13,14 +13,14 @@ public Func<Uri, Uri?>? MapBaseUri { get; set; }
 ### Property Value
 [Func](https://learn.microsoft.com/dotnet/api/system.func-2)&lt;[Uri](https://learn.microsoft.com/dotnet/api/system.uri), [Uri](https://learn.microsoft.com/dotnet/api/system.uri)&gt;
 
-The function, or `null` (the default) to resolve against the *URI* of the request, without its user name, password and query.
+The function, or `null` (the default) to resolve against the *URI* of the request, without its username, password and query.
 
 ### Exceptions
 #### [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
 The value is set on a read-only instance.
 
 ## Remarks
-The function gets the *URI* of the request without its user name, password and query, which can be credentials, and returns an absolute *URI*. The scheme, the host, the port and the path of that *URI* become a part of the error, which is logged and sent on: set the function when one of them is not for others, e.g., a token in the path or the name of an internal host. With `null` as its result, the reference is not resolved and counts as invalid: such a `type` is `about:blank`, and such an `instance` is none.
+The function gets the *URI* of the request without its username, password and query, which can be credentials, and returns an absolute *URI*. The scheme, the host, the port and the path of that *URI* become a part of the error, which is logged and sent on: set the function when one of them is not for others, e.g., a token in the path or the name of an internal host. With `null` as its result, the reference is not resolved and counts as invalid: such a `type` is `about:blank`, and such an `instance` is none.
 
 It is called for each relative reference that does not start with `/`, when the *URI* of the request is known. An absolute *URI* and a reference that starts with `/` are kept as sent.
 

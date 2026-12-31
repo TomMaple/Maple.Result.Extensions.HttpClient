@@ -208,7 +208,7 @@ In 0.12, the title of an error without a problem details title was the body itse
 | | 0.12 | 3.0 |
 | --- | --- | --- |
 | Which bodies | any *JSON* body | `application/json`, `+json` (e.g., `application/problem+json`), or a *JSON* object without a `Content-Type` |
-| `type`, `instance` | only `http`, `https` and `tag` URIs | any *URI* reference (`ErrorUri.TryParse`); a relative one that does not start with `/` is resolved against the *URI* of the request, without its user name, password and query (see `MapBaseUri`) |
+| `type`, `instance` | only `http`, `https` and `tag` URIs | any *URI* reference (`ErrorUri.TryParse`); a relative one that does not start with `/` is resolved against the *URI* of the request, without its username, password and query (see `MapBaseUri`) |
 | `detailTemplated` | `messageId` and `params` | `templateId` and `params`, the format of the core |
 | `errors` object of ASP.NET Core | the key as the pointer (e.g., `Items[0].Name`) | the key converted to a *JSON Pointer* (`/Items/0/Name`), with an optional naming policy |
 | `title`, `detail` | as sent | as sent, cut to `MaxErrorTextLength` characters (2048 by default) |

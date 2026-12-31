@@ -268,9 +268,9 @@ A member whose name could be taken for another one is dropped, whatever the opti
 A text with the escape of a lone surrogate (e.g., `\ud800`) is valid *JSON* but not valid Unicode, so it counts as a value that is not valid: a `title` keeps the phrase of the status code, a `detail` is none, a message of `errors` or a parameter of a template is dropped, and so is any other member that has one at any depth. A member with such a name is ignored; the messages of such a key of `errors` are kept without a pointer. The rest of the body is read as usual, and `HttpErrorContext.Content` keeps the body as sent.
 
 ## The base of a relative URI
-A relative `type` or `instance` (e.g., `out-of-credit` or `#7`) is resolved against the *URI* of the request, without its user name, password and query, as these can be credentials. For a request to `https://api.example.com/orders/42?api_key=…`, `out-of-credit` is `https://api.example.com/orders/out-of-credit`. An absolute *URI* and a reference that starts with `/` are kept as sent.
+A relative `type` or `instance` (e.g., `out-of-credit` or `#7`) is resolved against the *URI* of the request, without its username, password and query, as these can be credentials. For a request to `https://api.example.com/orders/42?api_key=…`, `out-of-credit` is `https://api.example.com/orders/out-of-credit`. An absolute *URI* and a reference that starts with `/` are kept as sent.
 
-So the host and the path of the request become a part of the error, which is logged and sent on. When they are not for others, `MapBaseUri` chooses another base. It gets the *URI* without the user name, the password and the query:
+So the host and the path of the request become a part of the error, which is logged and sent on. When they are not for others, `MapBaseUri` chooses another base. It gets the *URI* without the username, the password and the query:
 
 ```csharp
 // The path of this API has a token: resolve against the root.
@@ -538,12 +538,12 @@ if (error.IsRetryable()
 The request of a response is the last one that was sent: after a redirect of 301, 302 or 303, `HttpClient` has changed a `POST` to a `GET`.
 
 ### The URI of the request
-`HttpErrorContext.RequestUri` is the whole *URI* of the request, with a user name, a password and a query that can be credentials. Remove them before the *URI* becomes a part of the error, which is logged and sent on. `Uri` has no method for exactly that; these are the ways to leave parts out:
+`HttpErrorContext.RequestUri` is the whole *URI* of the request, with a username, a password and a query that can be credentials. Remove them before the *URI* becomes a part of the error, which is logged and sent on. `Uri` has no method for exactly that; these are the ways to leave parts out:
 
 ```csharp
 var uri = new Uri("https://user:password@api.example.com/orders/42?api_key=secret");
 
-// 1. Without the query and the fragment, as a string. The user name and the password stay.
+// 1. Without the query and the fragment, as a string. The username and the password stay.
 var leftPart = uri.GetLeftPart(UriPartial.Path);
 // https://user:password@api.example.com/orders/42
 
@@ -551,11 +551,11 @@ var leftPart = uri.GetLeftPart(UriPartial.Path);
 var components = uri.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped);
 // https://api.example.com/orders/42
 
-// 3. Without the query, as a Uri. The user name, the password and the fragment stay.
+// 3. Without the query, as a Uri. The username, the password and the fragment stay.
 var withoutQuery = new UriBuilder(uri) { Query = string.Empty }.Uri;
 // https://user:password@api.example.com/orders/42
 
-// 4. Without the user name, the password and the query, as a Uri. The fragment stays; clear Fragment too to remove it.
+// 4. Without the username, the password and the query, as a Uri. The fragment stays; clear Fragment too to remove it.
 var withoutCredentials = new UriBuilder(uri) { UserName = string.Empty, Password = string.Empty, Query = string.Empty }.Uri;
 // https://api.example.com/orders/42
 ```

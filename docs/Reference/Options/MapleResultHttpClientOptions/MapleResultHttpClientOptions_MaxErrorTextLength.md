@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient.Options](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/MapleResultHttpClientOptions.cs#L337" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/MapleResultHttpClientOptions.cs#L373" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Gets or sets the greatest length of a text that is read from the body of an error, in characters (`char` values); a longer text is cut.
 
@@ -36,5 +36,6 @@ var options = new MapleResultHttpClientOptions { MaxErrorTextLength = null };
 ## See Also
 * [MapleResultHttpClientOptions](MapleResultHttpClientOptions.md)
 * [MaxErrorContentSize](MapleResultHttpClientOptions_MaxErrorContentSize.md)
+* [MaxErrorPointersLength](MapleResultHttpClientOptions_MaxErrorPointersLength.md)
 * [MaxHeaderMetadataLength](MapleResultHttpClientOptions_MaxHeaderMetadataLength.md)
 * [The length of a text](../../../guides/mapping-responses.md#the-length-of-a-text)

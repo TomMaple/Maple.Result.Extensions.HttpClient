@@ -32,7 +32,7 @@ The overloads differ in how they read the body of an error response, and the met
 
 
 ## ToResultAsync(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L182" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L183" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result`: a success for a success status code, otherwise the error of the status code, read from a problem details body (*RFC 9457*) when the response has one.
 
@@ -79,7 +79,7 @@ The body is read when its media type is `application/json` or has the `+json` su
 | `detailTemplated` | Its `templateId` and `params`; a template that [TemplatedMessage](https://github.com/TomMaple/Maple.Result/blob/main/docs/Reference/TemplatedMessage/TemplatedMessage.md) rejects is dropped as a whole. |
 | Any other member | Dropped, apart from these: `traceId`, always kept; the retry hint, read on every status code, `retryAfter` as the [RetryAfter](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/RetryAfter/RetryAfter.md) item and `retryable` as the [Retryable](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/Reference/Retryable/Retryable.md) item; a member that [ExtensionsFromBody](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_ExtensionsFromBody.md) names, as an item of its type; and a member that [MetadataFromBody](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MetadataFromBody.md) accepts, as metadata under its own name. A name that is a standard member in another case (e.g., `Title`), is blank or has white space at an end is dropped, and of two names that differ only in case the last one is read. |
 
-Every text that becomes a part of the error (the `title`, the `detail`, the details of `errors`, the parameters of a template and the texts in the other members that are kept) is cut to [MaxErrorTextLength](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorTextLength.md) characters, 2048 by default. A body over [MaxErrorContentSize](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorContentSize.md) bytes (1 MiB by default) is not read: the error is the one of the status code.
+Every text that becomes a part of the error (the `title`, the `detail`, the details of `errors`, the parameters of a template and the texts in the other members that are kept) is cut to [MaxErrorTextLength](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorTextLength.md) characters, 2048 by default. The pointers of the error details are not cut: a detail whose pointer would exceed the total length of [MaxErrorPointersLength](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorPointersLength.md) (1 048 576 characters by default) is kept without it. A body over [MaxErrorContentSize](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MaxErrorContentSize.md) bytes (1 MiB by default) is not read: the error is the one of the status code.
 
 A body that is not a *JSON* object and a member of the wrong type do not throw: the error of the status code, or that part of it, stays. To read an error body in another format, use an overload with a `mapError` function. The rules are those of *Reading problem details* in the [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md#reading-problem-details) of *Maple.Result*.
 
@@ -91,7 +91,7 @@ var result = await response.ToResultAsync(cancellationToken: cancellationToken);
 
 
 ## ToResultAsync&lt;TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L288" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L289" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result`; the error of an error response is the error of the status code, changed by a function that gets the body read as `TError`.
 
@@ -160,7 +160,7 @@ var result = await response.ToResultAsync<ApiError>(
 
 
 ## ToResultAsync&lt;TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L388" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L389" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result`; the error of an error response is the one that a function returns for the body read as `TError`.
 

@@ -13,6 +13,7 @@ How `ToResultAsync`, `ToResultFromJsonAsync` and `ToResultFromJsonOrDefaultAsync
 * [Problem details of a success](#problem-details-of-a-success)
 * [Members of the body](#members-of-the-body)
 * [The length of a text](#the-length-of-a-text)
+* [The length of the pointers](#the-length-of-the-pointers)
 * [The size of an error body](#the-size-of-an-error-body)
 * [What every error gets](#what-every-error-gets)
 * [Headers of the response](#headers-of-the-response)
@@ -257,7 +258,7 @@ Each member replaces a part of the error of the status code; a member that is mi
 | `type`, `instance` | An `ErrorUri` (`ErrorUri.TryParse`). A relative reference that does not start with `/` (e.g., `out-of-credit`) is resolved against the *URI* of the request (*RFC 3986*, section 5). A missing or invalid `type` is `about:blank`, and a missing or invalid `instance` is none. |
 | `title`, `detail` | As sent, cut to `MaxErrorTextLength` ([below](#the-length-of-a-text)). A missing or blank `title` keeps the phrase of the status code. |
 | `status` | Not read: the status code of the response decides the category. Only for [problem details of a success](#problem-details-of-a-success) is it read. |
-| `errors` | The error details: the array of *RFC 9457* (items with `pointer`, `detail` and `detailTemplated`), or the object of ASP.NET Core ([below](#the-errors-of-aspnet-core)). An item without a detail is dropped, and an invalid pointer is dropped from its item (*RFC 6901*, section 7). |
+| `errors` | The error details: the array of *RFC 9457* (items with `pointer`, `detail` and `detailTemplated`), or the object of ASP.NET Core ([below](#the-errors-of-aspnet-core)). An item without a detail is dropped, and an invalid pointer is dropped from its item (*RFC 6901*, section 7), as is one over the total length of the pointers ([below](#the-length-of-the-pointers)). |
 | `detailTemplated` | A `TemplatedMessage` from `templateId` and `params`. A template that the core rejects (e.g., a blank `templateId`) is dropped as a whole. |
 | Any other member | Dropped, apart from `traceId`, the retry hint, and the members that the options name ([below](#members-of-the-body)). |
 
@@ -421,12 +422,24 @@ Every text of an error body that becomes a part of the error is cut to `MapleRes
 
 * A cut does not split a surrogate pair, and the white space that it leaves at the end is trimmed. A `title` or a `detail` that is blank after the cut counts as missing.
 * A text that is not cut is kept as sent, with its white space and its control characters (e.g., a line break in a detail).
-* Not cut: the identifiers (`type`, `instance`, a pointer, the identifier of a template, the names of members), the text of the body in `HttpErrorContext.Content`, and the value of a successful response.
+* Not cut: the identifiers (`type`, `instance`, a pointer, which has [a limit of another kind](#the-length-of-the-pointers), the identifier of a template, the names of members), the text of the body in `HttpErrorContext.Content`, and the value of a successful response.
 
 `null` turns the limit off:
 
 ```csharp
 var options = new MapleResultHttpClientOptions { MaxErrorTextLength = null };
+```
+
+## The length of the pointers
+The `errors` object of ASP.NET Core has a key once for all its messages, and each message becomes an error detail with the pointer of the key. A small body with a long key and many messages would make an error that is many times larger, e.g., in a log. So the pointers of the error details of one body have a total length of up to `MapleResultHttpClientOptions.MaxErrorPointersLength` characters, 1 048 576 by default, which an ordinary response does not reach: with a pointer of 100 characters, it takes more than 10,000 messages.
+
+* An error detail whose pointer does not fit is kept without it (`PropertyPointer` is `null`). A pointer is never cut, as a part of it would point to something else.
+* The pointers are counted in the order of the body, also those of the array of *RFC 9457*. A shorter pointer after one that did not fit is kept when it fits.
+
+`null` turns the limit off; use it only for a service that you trust:
+
+```csharp
+var options = new MapleResultHttpClientOptions { MaxErrorPointersLength = null };
 ```
 
 ## The size of an error body

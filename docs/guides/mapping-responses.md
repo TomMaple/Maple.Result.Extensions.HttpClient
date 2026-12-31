@@ -293,6 +293,8 @@ A relative *URI* as the result throws an `InvalidOperationException`. Any absolu
 | `urn:example:orders` | `about:blank` | `urn:example:orders#7` |
 | `mailto:support@example.com` | `mailto:support@example.comout-of-credit` | `mailto:support@example.com#7` |
 
+With the `urn:` base, `out-of-credit` gives `urn:out-of-credit`, which is not a valid *URN*, so the type is `about:blank`.
+
 So `about:blank` is not the same as `null`. If you expect a relative `type` to become `about:blank` and a relative `instance` to be dropped, return `null`.
 
 ## The errors of ASP.NET Core

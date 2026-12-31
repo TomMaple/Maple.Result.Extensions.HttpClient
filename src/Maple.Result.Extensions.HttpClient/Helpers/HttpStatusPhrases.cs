@@ -40,7 +40,7 @@ internal static class HttpStatusPhrases
     /// <summary>
     ///     The phrase of a status code that the table does not have.
     /// </summary>
-    internal const string Unknown = "Unknown Error";
+    private const string Unknown = "Unknown Error";
 
     /// <summary>
     ///     Returns the phrase of the <paramref name="statusCode" />, or <see cref="Unknown" /> for a code that is not registered.

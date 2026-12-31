@@ -20,7 +20,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.F
 /// </summary>
 internal sealed class CancellationObservingHttpContent : HttpContent
 {
-    #region read-only fields
+    #region fields
 
     private readonly byte[] _body;
 

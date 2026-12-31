@@ -82,13 +82,13 @@ public static class HttpClientErrors
         /// <summary>
         ///     The detail of the error for content that cannot be deserialized, when the position is not known.
         /// </summary>
-        internal const string InvalidJsonDetail = "The content is not valid JSON for the expected type.";
+        private const string InvalidJsonDetail = "The content is not valid JSON for the expected type.";
 
         /// <summary>
         ///     The detail of the error for content that cannot be deserialized, with the line ({0}) and the byte in the line ({1}), both
         ///     counted from 1.
         /// </summary>
-        internal const string InvalidJsonAtPositionDetail = "The content is not valid JSON for the expected type (line {0}, byte {1}).";
+        private const string InvalidJsonAtPositionDetail = "The content is not valid JSON for the expected type (line {0}, byte {1}).";
 
         /// <summary>
         ///     The detail of the error for a response without content.

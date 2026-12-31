@@ -20,7 +20,7 @@ namespace Maple.Results.Extensions.HttpClient.Mappers;
 /// <typeparam name="TError">The type of the body of an error response.</typeparam>
 internal sealed class BuilderErrorMapper<TError> : ErrorMapper
 {
-    #region read-only fields
+    #region dependencies
 
     private readonly Action<TError?, HttpErrorContext, ErrorBuilder> _mapError;
 

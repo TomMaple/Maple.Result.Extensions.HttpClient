@@ -19,7 +19,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.F
 /// </summary>
 internal sealed class CountingHttpContent : HttpContent
 {
-    #region read-only fields
+    #region fields
 
     private readonly CountingStream _stream;
 
@@ -60,7 +60,7 @@ internal sealed class CountingHttpContent : HttpContent
 
     private sealed class CountingStream(byte[] body) : Stream
     {
-        #region read-only fields
+        #region fields
 
         private readonly MemoryStream _inner = new(body, writable: false);
 

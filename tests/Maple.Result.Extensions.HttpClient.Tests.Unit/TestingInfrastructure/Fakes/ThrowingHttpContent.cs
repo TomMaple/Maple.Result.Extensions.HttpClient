@@ -22,7 +22,7 @@ namespace Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.F
 /// </remarks>
 internal sealed class ThrowingHttpContent : HttpContent
 {
-    #region read-only fields
+    #region fields
 
     private readonly Exception _exception;
 
@@ -61,7 +61,7 @@ internal sealed class ThrowingHttpContent : HttpContent
 
     private sealed class ThrowingStream : Stream
     {
-        #region read-only fields
+        #region fields
 
         private readonly Exception _exception;
 

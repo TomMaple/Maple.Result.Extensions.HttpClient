@@ -362,6 +362,41 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
         error.TypeUri.ShouldBe(ErrorUri.Locator(expected));
     }
 
+    // The user name, the password and the query of a request can be credentials, and an error is logged and sent on.
+    [Theory]
+    [InlineData("out-of-credit", "https://api.example.com:8443/orders/out-of-credit")]
+    [InlineData("?lang=en", "https://api.example.com:8443/orders/42?lang=en")]
+    [InlineData("#out-of-credit", "https://api.example.com:8443/orders/42#out-of-credit")]
+    public async Task ToResultAsync_RelativeTypeAndARequestUriWithCredentials_IsResolvedWithoutThem(string type, string expected)
+    {
+        // Arrange
+        const string RequestUriWithCredentials = "https://user:password@api.example.com:8443/orders/42?api_key=secret#fragment";
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, $$"""{"type":"{{type}}"}""", RequestUriWithCredentials);
+
+        // Act
+        var error = await ReadErrorAsync(response);
+
+        // Assert
+        error.TypeUri.Value.ShouldBe(expected);
+    }
+
+    // Uri.GetComponents throws an InvalidOperationException for such a Uri.
+    [Fact]
+    public async Task ToResultAsync_RelativeTypeAndARequestUriThatIsNotCanonicalized_IsResolvedWithoutTheQuery()
+    {
+        // Arrange
+        var creationOptions = new UriCreationOptions { DangerousDisablePathAndQueryCanonicalization = true };
+        var requestUri = new Uri("https://user:password@api.example.com/orders/a%2Fb/42?api_key=secret", in creationOptions);
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"type":"#out-of-credit"}""");
+        response.RequestMessage = new HttpRequestMessage(HttpMethod.Get, requestUri);
+
+        // Act
+        var error = await ReadErrorAsync(response);
+
+        // Assert
+        error.TypeUri.Value.ShouldBe("https://api.example.com/orders/a%2Fb/42#out-of-credit");
+    }
+
     // Without an absolute URI of the request, a relative reference cannot be resolved.
     [Fact]
     public async Task ToResultAsync_RelativeTypeWithoutARequest_IsTheNoneType()
@@ -445,6 +480,20 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
 
         // Assert
         error.InstanceUri.ShouldBe(ErrorUri.Locator("https://api.example.com/orders/errors/7"));
+    }
+
+    [Fact]
+    public async Task ToResultAsync_RelativeInstanceAndARequestUriWithCredentials_IsResolvedWithoutThem()
+    {
+        // Arrange
+        const string RequestUriWithCredentials = "https://user:password@api.example.com/orders/42?api_key=secret";
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"instance":"#7"}""", RequestUriWithCredentials);
+
+        // Act
+        var error = await ReadErrorAsync(response);
+
+        // Assert
+        error.InstanceUri.ShouldBe(ErrorUri.Locator("https://api.example.com/orders/42#7"));
     }
 
     [Theory]

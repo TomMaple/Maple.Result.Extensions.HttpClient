@@ -172,6 +172,23 @@ internal static class ProblemDetailsReader
     #region helper methods
 
     /// <summary>
+    ///     Returns the URI of the request without its user information and its query, against which a relative reference is resolved.
+    /// </summary>
+    private static Uri CreateBaseUri(Uri requestUri)
+    {
+        // Both can hold credentials (e.g., an API key), and the error is logged and sent on. The reference #x would keep the two, and any
+        // other one the user information. Uri.GetComponents throws for a Uri that is not canonicalized; UriBuilder does not.
+        var baseUriBuilder = new UriBuilder(requestUri)
+        {
+            UserName = string.Empty,
+            Password = string.Empty,
+            Query = string.Empty
+        };
+
+        return baseUriBuilder.Uri;
+    }
+
+    /// <summary>
     ///     Returns the text of a string, cut to the <paramref name="maxLength" />, or <see langword="null" /> if the element is missing, not a
     ///     string that can be read, or blank (also after the cut).
     /// </summary>
@@ -392,7 +409,8 @@ internal static class ProblemDetailsReader
 
     /// <summary>
     ///     Reads a <c>type</c> or an <c>instance</c> with <see cref="ErrorUri.TryParse" />; a relative-path reference (e.g.,
-    ///     <c>out-of-credit</c>) is resolved against the URI of the request (<i>RFC 3986</i>, section 5).
+    ///     <c>out-of-credit</c>) is resolved against the URI of the request (<i>RFC 3986</i>, section 5), without the user information and
+    ///     the query of that URI.
     /// </summary>
     /// <returns>The URI, or <see langword="null" /> if the member is missing, blank, not a string or not a URI reference.</returns>
     private static ErrorUri? ReadUri(JsonElement? element, Uri? requestUri)
@@ -411,7 +429,8 @@ internal static class ProblemDetailsReader
             return null;
         }
 
-        if (!Uri.TryCreate(requestUri, text, out var resolvedUri))
+        var baseUri = CreateBaseUri(requestUri);
+        if (!Uri.TryCreate(baseUri, text, out var resolvedUri))
             return null;
 
         return ErrorUri.TryParse(resolvedUri.AbsoluteUri, out var resolvedErrorUri)

@@ -100,8 +100,9 @@ public static class HttpResponseMessageExtensions
         ///         <item>
         ///             <description>
         ///                 <c>type</c> and <c>instance</c>: read with <see cref="ErrorUri.TryParse" />; a relative reference that does not
-        ///                 start with <c>/</c> (e.g., <c>out-of-credit</c>) is resolved against the URI of the request. A missing or invalid
-        ///                 <c>type</c> is <c>about:blank</c>, and a missing or invalid <c>instance</c> is none.
+        ///                 start with <c>/</c> (e.g., <c>out-of-credit</c>) is resolved against the URI of the request, without its user
+        ///                 name, password and query. A missing or invalid <c>type</c> is <c>about:blank</c>, and a missing or invalid
+        ///                 <c>instance</c> is none.
         ///             </description>
         ///         </item>
         ///         <item>

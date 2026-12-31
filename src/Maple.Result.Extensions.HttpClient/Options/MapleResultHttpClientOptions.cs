@@ -210,9 +210,8 @@ public sealed class MapleResultHttpClientOptions
     ///         The function gets the URI of the request without its username, password and query, which can be credentials, and returns an
     ///         absolute URI. The scheme, the host, the port and the path of that URI become a part of the error, which is logged and sent on:
     ///         set the function when one of them is not for others, e.g., a token in the path or the name of an internal host. With
-    ///         <see langword="null" /> as its result, the reference is not resolved and counts as invalid: such a <c>type</c> is
-    ///         <c>about:blank</c>, and such an <c>instance</c> is <see langword="null" />. Return <see langword="null" /> for this, not
-    ///         <c>about:blank</c>: that is an absolute URI, so the reference is resolved against it (e.g., to <c>about:out-of-credit</c>).
+    ///         <see langword="null" /> or <c>about:blank</c> as its result, the reference is not resolved and counts as invalid: such a
+    ///         <c>type</c> is <c>about:blank</c>, and such an <c>instance</c> is <see langword="null" />.
     ///     </para>
     ///     <para>
     ///         It is called for each relative reference that does not start with <c>/</c>, when the URI of the request is known. An absolute

@@ -586,6 +586,23 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
         error.Detail.ShouldBe("Your balance is 30.");
     }
 
+    [Fact]
+    public async Task ToResultAsync_MapBaseUriReturnsAboutBlank_DropsTheRelativeReferences()
+    {
+        // Arrange
+        const string Body = """{"type":"out-of-credit","instance":"#7","detail":"Your balance is 30."}""";
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, Body, RequestUri);
+        var options = new MapleResultHttpClientOptions { MapBaseUri = _ => new Uri("about:blank") };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.TypeUri.ShouldBe(ErrorUri.None);
+        error.InstanceUri.ShouldBeNull();
+        error.Detail.ShouldBe("Your balance is 30.");
+    }
+
     [Theory]
     [InlineData("""{"type":"https://example.com/probs/out-of-credit","instance":"/orders/42/errors/7"}""", RequestUri)]
     [InlineData("""{"type":"tag:example.com,2026:out-of-credit"}""", RequestUri)]

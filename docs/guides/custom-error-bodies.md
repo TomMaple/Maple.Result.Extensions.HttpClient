@@ -82,7 +82,7 @@ Both styles get the same context, and both errors get the same [items afterwards
 | `DefaultCategory` | The category of the status code (`MapStatus` or the default mapping). |
 | `DefaultTitle` | The phrase of the status code (e.g., “Not Found”); “Unknown Error” for a code that is not registered. |
 | `IsContentTruncated` | Whether the body is longer than `MaxErrorContentSize`, so that `Content` is only its start and the function gets `null` for the body. See [The size of an error body](mapping-responses.md#the-size-of-an-error-body). |
-| `RequestUri` | The *URI* of the request, or `null`. |
+| `RequestUri` | The *URI* of the request, or `null`. It can hold credentials: see [The URI of the request](mapping-responses.md#the-uri-of-the-request) before you add it to an error. |
 | `Response` | The response: its status code, headers, content headers and request. Its body has been read already. |
 | `StatusCode` | The status code of the response. |
 

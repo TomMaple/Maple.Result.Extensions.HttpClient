@@ -507,7 +507,7 @@ After the body was mapped (by the problem details reader or by a `mapError` func
 
 The retry hint is described in [Retry Hint](retry-hint.md), and the headers that the options name in [Headers of the response](#headers-of-the-response); [Response Headers](response-headers.md) lists the headers that are read by default. Then `MapleResultHttpClientOptions.ConfigureError` runs, last, so what it sets is kept. It runs for every error that `ToResultAsync` returns, also for the errors of this package.
 
-Nothing about the request is stored: not its method, not its *URI* and none of its headers. An application that wants the method next to the error adds it in `ConfigureError`:
+Nothing about the request is stored: not its method, not its *URI* (only a relative `type` or `instance` is [resolved against it](#the-base-of-a-relative-uri)) and none of its headers. An application that wants the method next to the error adds it in `ConfigureError`:
 
 ```csharp
 var options = new MapleResultHttpClientOptions
@@ -536,6 +536,53 @@ if (error.IsRetryable()
 ```
 
 The request of a response is the last one that was sent: after a redirect of 301, 302 or 303, `HttpClient` has changed a `POST` to a `GET`.
+
+### The URI of the request
+`HttpErrorContext.RequestUri` is the whole *URI* of the request, with a user name, a password and a query that can be credentials. Remove them before the *URI* becomes a part of the error, which is logged and sent on. `Uri` has no method for exactly that; these are the ways to leave parts out:
+
+```csharp
+var uri = new Uri("https://user:password@api.example.com/orders/42?api_key=secret");
+
+// 1. Without the query and the fragment, as a string. The user name and the password stay.
+var leftPart = uri.GetLeftPart(UriPartial.Path);
+// https://user:password@api.example.com/orders/42
+
+// 2. Only the parts that are named, as a string.
+var components = uri.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped);
+// https://api.example.com/orders/42
+
+// 3. Without the query, as a Uri. The user name, the password and the fragment stay.
+var withoutQuery = new UriBuilder(uri) { Query = string.Empty }.Uri;
+// https://user:password@api.example.com/orders/42
+
+// 4. Without the user name, the password and the query, as a Uri. The fragment stays; clear Fragment too to remove it.
+var withoutCredentials = new UriBuilder(uri) { UserName = string.Empty, Password = string.Empty, Query = string.Empty }.Uri;
+// https://api.example.com/orders/42
+```
+
+For an error, use the second or the fourth. `GetComponents` throws an `InvalidOperationException` for a `Uri` that was created with `UriCreationOptions.DangerousDisablePathAndQueryCanonicalization`, and `UriBuilder` does not, so the fourth works for every request:
+
+```csharp
+var options = new MapleResultHttpClientOptions
+{
+    ConfigureError = (context, builder) =>
+    {
+        if (context.RequestUri is not { IsAbsoluteUri: true } requestUri)
+            return;
+
+        var uriBuilder = new UriBuilder(requestUri)
+        {
+            UserName = string.Empty,
+            Password = string.Empty,
+            Query = string.Empty
+        };
+
+        builder.WithMetadata("requestUri", uriBuilder.Uri.AbsoluteUri);
+    }
+};
+```
+
+The host and the path stay in all four. A secret in the path (e.g., a token) has to be removed by hand, or the *URI* left out.
 
 ## Headers of the response
 The package reads a few headers on its own, e.g., `Retry-After` and `retry-after-ms` for the retry hint; [Response Headers](response-headers.md) lists them, with what they add and when. Any other header of the response is stored only when the options name it, as metadata. An entry of `MapleResultHttpClientOptions.MetadataFromHeaders` has the key of the metadata and the names of one or more headers:

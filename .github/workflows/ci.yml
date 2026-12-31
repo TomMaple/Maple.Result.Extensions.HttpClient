@@ -1,14 +1,15 @@
 # Builds, tests and packs the library on pushes to main and on pull requests. Nothing is published from here:
 # releases go through the "Draft release" and "Publish" workflows.
-# The job ids "build", "newer-sdk" and "reference" are required status checks: keep the names, and never add a "paths"
-# filter. On pull requests that change no code (e.g. only docs/), "build" and "newer-sdk" are skipped, which counts as
-# passed. "reference" always runs, because a change of the documentation alone can break the reference pages.
+# The job ids "build", "native-aot", "newer-sdk" and "reference" are required status checks: keep the names, and never add a
+# "paths" filter. On pull requests that change no code (e.g. only docs/), they are skipped, which counts as passed, except
+# "reference", which always runs, because a change of the documentation alone can break the reference pages.
 #
 # Jobs:
 #   - "changes": classifies the changed files (.github/scripts/changes.py); never a required check.
 #   - "reference": checks docs/Reference against the sources, and the links of README.md and docs/.
 #   - "build": restore (locked), format checks (dotnet format, ReSharper and .github/scripts/check_formatting.py), build
-#     (warnings are errors), test with coverage, the Native AOT test application, pack. With the .NET 10 SDK.
+#     (warnings are errors), test with coverage, pack. With the .NET 10 SDK.
+#   - "native-aot": publishes the Native AOT test application and runs it. With the .NET 10 SDK.
 #   - "newer-sdk": builds and tests with the .NET SDK after the one of "build".
 #
 # For more information, see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
@@ -28,7 +29,6 @@ concurrency:
 env:
   ARTIFACTS_PATH: ${{ github.workspace }}/artifacts
   RESULTS_PATH: ${{ github.workspace }}/test-results
-  AOT_PATH: ${{ github.workspace }}/aot
   REPORTGENERATOR_VERSION: 5.6.4
   # The minimum line and branch coverage of the library, in percent.
   MINIMUM_COVERAGE: 90
@@ -194,13 +194,6 @@ jobs:
         --coverage-settings "${GITHUB_WORKSPACE}/tests/CodeCoverage.config"
         --report-xunit-trx
 
-    # The Native AOT test application (#17) runs the public API without reflection-based System.Text.Json. The publish fails
-    # on a trim or AOT warning, and the application exits with 1 when a scenario fails. The runner has the native toolchain.
-    - name: Publish and run the Native AOT test application
-      run: |
-        dotnet publish tests/Maple.Result.Extensions.HttpClient.Tests.Aot/Maple.Result.Extensions.HttpClient.Tests.Aot.csproj --configuration Release --runtime linux-x64 --output "$AOT_PATH"
-        "$AOT_PATH/Maple.Result.Extensions.HttpClient.Tests.Aot"
-
     - name: Coverage summary
       if: ${{ !cancelled() }}
       run: |
@@ -256,6 +249,40 @@ jobs:
           ${{ env.ARTIFACTS_PATH }}/*.snupkg
         retention-days: 7
         if-no-files-found: error
+
+  # Publishes the Native AOT test application (#17) and runs it: the public API without reflection-based System.Text.Json. The
+  # publish fails on a trim or AOT warning, and the application exits with 1 when a scenario fails. The runner has the native
+  # toolchain.
+  native-aot:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      AOT_PATH: ${{ github.workspace }}/aot
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    # In a folder of its own, as in "build".
+    - name: Setup .NET 10
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: 10.0.x
+      env:
+        DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+
+    # Without the runtime option: a publish with Native AOT takes the platform of the machine, and the option would also apply to
+    # the project of the library.
+    - name: Publish the application
+      run: dotnet publish tests/Maple.Result.Extensions.HttpClient.Tests.Aot/Maple.Result.Extensions.HttpClient.Tests.Aot.csproj --configuration Release --output "$AOT_PATH"
+
+    - name: Run the application
+      run: '"$AOT_PATH/Maple.Result.Extensions.HttpClient.Tests.Aot"'
 
   # Builds and tests with the .NET SDK after the one of "build": consumers may compile against the package with a newer
   # compiler. The tests still target net10.0, so the .NET 10 runtime is installed too.

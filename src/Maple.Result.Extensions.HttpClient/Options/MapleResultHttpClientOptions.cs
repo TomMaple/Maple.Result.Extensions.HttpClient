@@ -202,12 +202,12 @@ public sealed class MapleResultHttpClientOptions
     ///     body (e.g., <c>out-of-credit</c>) is resolved.
     /// </summary>
     /// <value>
-    ///     The function, or <see langword="null" /> (the default) to resolve against the URI of the request, without its user name, password
+    ///     The function, or <see langword="null" /> (the default) to resolve against the URI of the request, without its username, password
     ///     and query.
     /// </value>
     /// <remarks>
     ///     <para>
-    ///         The function gets the URI of the request without its user name, password and query, which can be credentials, and returns an
+    ///         The function gets the URI of the request without its username, password and query, which can be credentials, and returns an
     ///         absolute URI. The scheme, the host, the port and the path of that URI become a part of the error, which is logged and sent on:
     ///         set the function when one of them is not for others, e.g., a token in the path or the name of an internal host. With
     ///         <see langword="null" /> as its result, the reference is not resolved and counts as invalid: such a <c>type</c> is

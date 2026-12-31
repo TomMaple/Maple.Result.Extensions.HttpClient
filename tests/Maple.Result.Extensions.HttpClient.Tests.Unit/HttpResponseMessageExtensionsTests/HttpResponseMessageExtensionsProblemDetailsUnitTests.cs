@@ -362,7 +362,7 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
         error.TypeUri.ShouldBe(ErrorUri.Locator(expected));
     }
 
-    // The user name, the password and the query of a request can be credentials, and an error is logged and sent on.
+    // The username, the password and the query of a request can be credentials, and an error is logged and sent on.
     [Theory]
     [InlineData("out-of-credit", "https://api.example.com:8443/orders/out-of-credit")]
     [InlineData("?lang=en", "https://api.example.com:8443/orders/42?lang=en")]

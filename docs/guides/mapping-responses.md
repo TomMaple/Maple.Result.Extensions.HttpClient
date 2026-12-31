@@ -601,7 +601,7 @@ if (error.TypeUri == HttpClientErrors.UnreadableContent.Uri)
 | Error | When | Category | Extension items |
 | --- | --- | --- | --- |
 | `InvalidSuccessContent`: “The HTTP response content could not be deserialized.” | A success status code, but the content is empty, the *JSON* value `null`, or not a `T`; with `ToResultFromJsonOrDefaultAsync<T>`, only content that is not a `T`. | `Critical` | `ExceptionInfo` when deserialization threw |
-| `UnreadableContent`: “The HTTP response content could not be read.” | The status code and the headers arrived, but reading the content failed (e.g., `HttpIOException` with `ResponseEnded` when the connection drops), for any status code. | `Unavailable` (transient) | `ExceptionInfo`, and `HttpRequestFailure` (e.g., `ResponseEnded`) |
+| `UnreadableContent`: “The HTTP response content could not be read.” | The status code and the headers arrived, but reading the content failed (e.g., `HttpIOException` with `ResponseEnded` when the connection drops, or `InvalidDataException` when [a compressed body is corrupt](requests-without-a-response.md#a-compressed-body-that-is-corrupt)), for any status code. | `Unavailable` (transient) | `ExceptionInfo`, and `HttpRequestFailure` (e.g., `ResponseEnded`) |
 
 **`InvalidSuccessContent` is `Critical`,** not `Failure`: a 2xx whose content is not a `T` means that the server broke the contract of its API, or that `T` is wrong. Neither is an expected error that the caller could fix, and a service that passes the error on answers with a 500, not with a 422 that blames its own client. It is not retryable in either category; compare the type to tell it from other errors.
 
@@ -648,6 +648,7 @@ Only a failure of the content becomes an error (see [The errors of this package]
 * `ObjectDisposedException`: the content has to be read and was disposed.
 * `NotSupportedException`: the `JsonSerializerOptions` have no metadata of a type that has to be read (e.g., a source-generated context that does not name it), also one of `ExtensionsFromBody` or `MetadataFromBody`; see [Native AOT](../../README.md#native-aot).
 * `InvalidOperationException`: a `mapError` function returned `null`, `MapStatus` returned a value that is not a category, or the `JsonSerializerOptions` have no resolver where reflection-based serialization is disabled.
+* `InvalidOperationException` of a corrupt *Brotli* body; see [A compressed body that is corrupt](requests-without-a-response.md#a-compressed-body-that-is-corrupt).
 * An exception of a `mapError` function, of `MapStatus`, of `ConfigureError`, of the naming policy, or of a function or an item of `ExtensionsFromBody` or `MetadataFromBody`.
 
 A failure before there is a response (e.g., no connection, a timeout of `HttpClient`) stays the exception of `HttpClient` when a method is called on the response. Called on the task of the request, it becomes an error; see [Requests Without a Response](requests-without-a-response.md).

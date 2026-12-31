@@ -37,10 +37,11 @@ An `OperationCanceledException` of the caller’s `cancellationToken` propagates
 The caller owns the response and disposes it (`using var response = …`), as with any `HttpResponseMessage`. The package may not be the last code that reads it, e.g., its headers.
 
 ### Only a failure of the content or of the request becomes an error
-Content that cannot be read (the connection drops after the headers) is the error `HttpClientErrors.UnreadableContent`, and content of a successful response that is not a value is `HttpClientErrors.InvalidSuccessContent`; on the task of a request, a failure without a response is `RequestFailed` or `RequestTimedOut` (above). Everything else stays an exception:
+Content that cannot be read (the connection drops after the headers, or a compressed body is corrupt) is the error `HttpClientErrors.UnreadableContent`, and content of a successful response that is not a value is `HttpClientErrors.InvalidSuccessContent`; on the task of a request, a failure without a response is `RequestFailed` or `RequestTimedOut` (above). Everything else stays an exception:
 
 * **An exception of a function of the caller** (`mapError`, `MapStatus`, `ConfigureError`): it is a bug in the code of the caller, and as an error it would look like a failure of the server and hide the bug. In 0.12, a catch-all turned it into a deserialization error.
 * **A disposed response** (`ObjectDisposedException`): a bug in the code of the caller.
+* **A corrupt *Brotli* body** (`InvalidOperationException`; *gzip* and *deflate* have an `InvalidDataException`, which becomes an error): the type is the one of a bug in the code of the caller, and only the text of the message, which .NET may change or translate, would tell them apart.
 * **A type without *JSON* metadata** (`NotSupportedException`): a mistake in the set-up of a Native AOT application, which a test finds.
 
 See [Exceptions](guides/mapping-responses.md#exceptions).

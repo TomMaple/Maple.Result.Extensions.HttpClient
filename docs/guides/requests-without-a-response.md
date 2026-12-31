@@ -10,6 +10,7 @@ How a request that fails before there is a response (no connection, a name that 
 * [A status code without a response](#a-status-code-without-a-response)
 * [RequestTimedOut](#requesttimedout)
 * [A connection that drops inside the body](#a-connection-that-drops-inside-the-body)
+* [A compressed body that is corrupt](#a-compressed-body-that-is-corrupt)
 * [What propagates](#what-propagates)
 * [The options](#the-options)
 * [The message of the exception](#the-message-of-the-exception)
@@ -88,6 +89,16 @@ When the connection drops after the headers, two errors are possible:
 * `UnreadableContent`, when the package reads the body (`ResponseHeadersRead`): the response is there, and its content cannot be read. This error has an `HttpResponseStatus`.
 
 Both are `Unavailable` with an `HttpRequestFailure` of `ResponseEnded`, so a retry pipeline treats them alike.
+
+## A compressed body that is corrupt
+With `AutomaticDecompression`, the handler decompresses the body while it is read. For a body that is not in the format that its `Content-Encoding` names, .NET throws an exception that is not an `HttpRequestException`, so what happens depends on who reads the body:
+
+| | `HttpClient` buffers it (the default) | The package reads it (`ResponseHeadersRead`) |
+| --- | --- | --- |
+| *gzip*, *deflate* | `InvalidDataException` propagates | `UnreadableContent` |
+| *Brotli* | `InvalidOperationException` propagates | `InvalidOperationException` propagates |
+
+The exceptions that propagate can also be a mistake in the calling code (e.g., an `InvalidOperationException` for a request message that was already sent), and their type does not tell the two apart. For a server that sends such bodies, use `ResponseHeadersRead` and leave *Brotli* out of `AutomaticDecompression`.
 
 ## What propagates
 Only the two failures above become an error. Everything else propagates as it is, the same instance with its stack trace:

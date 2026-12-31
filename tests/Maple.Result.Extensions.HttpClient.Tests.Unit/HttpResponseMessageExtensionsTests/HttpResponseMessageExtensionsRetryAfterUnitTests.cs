@@ -338,7 +338,6 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
         // Assert
         isRead.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
-        retryAfter.Kind.ShouldBe(RetryAfterKind.Delay);
         retryAfter.Delay.ShouldBe(TimeSpan.FromMilliseconds(1500));
         retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.FromMilliseconds(500));
         error.IsRetryable().ShouldBeTrue();
@@ -536,7 +535,6 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
         // Assert
         isRead.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
-        retryAfter.Kind.ShouldBe(RetryAfterKind.Date);
         retryAfter.Delay.ShouldBeNull();
         retryAfter.RetryAt.ShouldBe(ReceivedAt.AddMinutes(2));
         retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.FromSeconds(90));
@@ -1075,7 +1073,6 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
         // Assert
         isRead.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
-        retryAfter.Kind.ShouldBe(RetryAfterKind.Delay);
         retryAfter.Delay.ShouldBe(TimeSpan.FromSeconds(120));
         retryAfter.RetryAt.ShouldBe(ReceivedAt.AddSeconds(120));
         retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.FromSeconds(90));
@@ -1095,9 +1092,28 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
         // Assert
         isRead.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
-        retryAfter.Kind.ShouldBe(RetryAfterKind.Date);
         retryAfter.Delay.ShouldBeNull();
         retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.FromMinutes(2));
+    }
+
+    // The date of a body is not corrected, but the wait is never longer than the delay next to it.
+    [Fact]
+    public async Task ToResultAsync_BodyWithADelayAndADateOfAClockThatIsAhead_RetryAfterGivesTheDelayAtMost()
+    {
+        // Arrange
+        using var response = CreateResponse(HttpStatusCode.ServiceUnavailable, null,
+            """{ "retryAfter": { "seconds": 120, "at": "2026-10-21T08:28:00+00:00" } }""");
+        var timeProvider = new FakeTimeProvider(ReceivedAt);
+        var error = await ReadErrorAsync(response, timeProvider);
+
+        // Act
+        var isRead = error.TryGet<RetryAfter>(out var retryAfter);
+
+        // Assert
+        isRead.ShouldBeTrue();
+        retryAfter.ShouldNotBeNull();
+        retryAfter.RetryAt.ShouldBe(ReceivedAt.AddMinutes(62));
+        retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.FromSeconds(120));
     }
 
     #endregion

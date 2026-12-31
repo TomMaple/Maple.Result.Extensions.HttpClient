@@ -173,7 +173,7 @@ internal static class Scenarios
         // Assert
         Expect.True(result.TryGetError(out var error));
         Expect.True(error.TryGet<RetryAfter>(out var retryAfter));
-        Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
+        Expect.True(retryAfter.Delay is null);
         Expect.Equal(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero), retryAfter.RetryAt);
     }
 
@@ -192,7 +192,7 @@ internal static class Scenarios
         var after = DateTimeOffset.UtcNow;
         Expect.True(result.TryGetError(out var error));
         Expect.True(error.TryGet<RetryAfter>(out var retryAfter));
-        Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
+        Expect.True(retryAfter.Delay is null);
         Expect.True(retryAfter.RetryAt >= before.AddMinutes(2));
         Expect.True(retryAfter.RetryAt <= after.AddMinutes(2));
     }
@@ -248,7 +248,7 @@ internal static class Scenarios
         // Assert
         Expect.True(result.TryGetError(out var error));
         Expect.True(error.TryGet<RetryAfter>(out var retryAfter));
-        Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
+        Expect.True(retryAfter.Delay is null);
         Expect.Equal(new DateTimeOffset(2026, 10, 21, 7, 28, 0, TimeSpan.Zero), retryAfter.RetryAt);
     }
 
@@ -292,7 +292,7 @@ internal static class Scenarios
         Expect.True(result.TryGetError(out var error));
         Expect.True(error.IsRetryable());
         Expect.True(error.TryGet<RetryAfter>(out var retryAfter));
-        Expect.Equal(RetryAfterKind.Date, retryAfter.Kind);
+        Expect.True(retryAfter.Delay is null);
         Expect.Equal(DateTimeOffset.FromUnixTimeSeconds(resetAt), retryAfter.RetryAt);
     }
 

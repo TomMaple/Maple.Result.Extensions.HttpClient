@@ -49,15 +49,15 @@
       },
       "Maple.Result": {
         "type": "Transitive",
-        "resolved": "3.0.0-rc.7",
-        "contentHash": "Q9CSA1v5UljqR8bzVp9hioPp7sFiWoWewfcB/SS3YSAfhDP6s2b8iz2LMiu9301DEFW8vGf2bnLZU13jZgZQiQ=="
+        "resolved": "3.0.0-rc.8",
+        "contentHash": "wOj3A/ncz5WRSXMZhlFPRL07XopKcJsn4MUQ57SM/XNUvoddX8x/AFTvXGCERHQzGfZP2cUJORNM76ZRmwPFaQ=="
       },
       "Maple.Result.Extensions.Resilience.Abstractions": {
         "type": "Transitive",
-        "resolved": "3.0.0-rc.4",
-        "contentHash": "oiIxSIL1fVHk9R+xE14M++v7T/lDpMKBmkeh/RD8qOuspjsHB17Afd5bQ+0d5Z6vEu2T0qyW25euIoTaECghMQ==",
+        "resolved": "3.0.0-rc.5",
+        "contentHash": "KsI6+vHfoh37/rKa9/rpVpiWktmeeXt4EFiEnhAbeH4xJdOisT+Q9EAfqcL99OpqfJLmL6nqecVaAGfbKG+u4Q==",
         "dependencies": {
-          "Maple.Result": "3.0.0-rc.6"
+          "Maple.Result": "3.0.0-rc.8"
         }
       },
       "Microsoft.ApplicationInsights": {
@@ -324,8 +324,8 @@
       "maple.result.extensions.httpclient": {
         "type": "Project",
         "dependencies": {
-          "Maple.Result": "[3.0.0-rc.7, )",
-          "Maple.Result.Extensions.Resilience.Abstractions": "[3.0.0-rc.4, )",
+          "Maple.Result": "[3.0.0-rc.8, )",
+          "Maple.Result.Extensions.Resilience.Abstractions": "[3.0.0-rc.5, )",
           "Microsoft.Extensions.Http": "[10.0.15, )"
         }
       }

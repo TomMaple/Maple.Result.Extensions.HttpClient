@@ -116,7 +116,7 @@ internal static class ErrorKeyConverter
     private static List<object>? TrySplit(string key)
     {
         var segments = new List<object>();
-        var position = 0;
+        int position;
 
         if (key.StartsWith(Root))
         {

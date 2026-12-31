@@ -603,6 +603,23 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
         error.Detail.ShouldBe("Your balance is 30.");
     }
 
+    // The type would be urn:out-of-credit, which has no namespace and so is no URN; the fragment keeps the whole base.
+    [Fact]
+    public async Task ToResultAsync_MapBaseUriReturnsAUrn_DropsTheReferenceThatGivesAnInvalidUri()
+    {
+        // Arrange
+        const string Body = """{"type":"out-of-credit","instance":"#7"}""";
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, Body, RequestUri);
+        var options = new MapleResultHttpClientOptions { MapBaseUri = _ => new Uri("urn:example:orders") };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.TypeUri.ShouldBe(ErrorUri.None);
+        error.InstanceUri.ShouldBe(ErrorUri.Urn("urn:example:orders#7"));
+    }
+
     [Theory]
     [InlineData("""{"type":"https://example.com/probs/out-of-credit","instance":"/orders/42/errors/7"}""", RequestUri)]
     [InlineData("""{"type":"tag:example.com,2026:out-of-credit"}""", RequestUri)]

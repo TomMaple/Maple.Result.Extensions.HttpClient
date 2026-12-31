@@ -78,7 +78,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 ## Related packages
 * [Maple.Result](https://www.nuget.org/packages/Maple.Result) — the *Result* pattern for .NET: `Result`, `Result<T>` and `Error`, which this package returns.
 * [Maple.Result.Extensions.Resilience.Abstractions](https://www.nuget.org/packages/Maple.Result.Extensions.Resilience.Abstractions) — the retry hint, the items `RetryAfter` and `Retryable`, and `IsRetryable`, which reads them.
-* [Maple.Result.Extensions.AspNetCore](https://www.nuget.org/packages/Maple.Result.Extensions.AspNetCore), [Maple.Result.Extensions.MinimalApi](https://www.nuget.org/packages/Maple.Result.Extensions.MinimalApi), [Maple.Result.Extensions.Functions.Worker](https://www.nuget.org/packages/Maple.Result.Extensions.Functions.Worker) — map a *Result* to an HTTP response with a problem details body, which this package reads back; their versions for 3.0 are in progress.
+* [Maple.Result.Extensions.AspNetCore](https://www.nuget.org/packages/Maple.Result.Extensions.AspNetCore), [Maple.Result.Extensions.MinimalApi](https://www.nuget.org/packages/Maple.Result.Extensions.MinimalApi), [Maple.Result.Extensions.Functions.Worker](https://www.nuget.org/packages/Maple.Result.Extensions.Functions.Worker), [Maple.Result.Extensions.Functions.Worker.AspNetCore](https://www.nuget.org/packages/Maple.Result.Extensions.Functions.Worker.AspNetCore) — map a *Result* to an HTTP response with a problem details body, which this package reads back; their versions for 3.0 are in progress.
 
 ## License
 [MIT](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/LICENSE)

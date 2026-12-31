@@ -69,7 +69,7 @@ and wins over both; a shared rule is changed there, not here.
 1. The status mapping and the reading of problem details follow the
    [problem details format](https://github.com/TomMaple/Maple.Result/blob/main/docs/problem-details.md) of the core; a
    change of the format is made there first.
-1. `dotnet pack` will validate the public API against the baseline version once 3.0.0 is published (see
+1. `dotnet pack` validates the package, and once 3.0.0 is published, also its public API against the baseline version (see
    [Releasing](releasing.md#package-validation)).
 
 ## Documentation

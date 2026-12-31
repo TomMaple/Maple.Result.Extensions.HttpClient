@@ -12,9 +12,8 @@ Pushes to `main` never publish. The CI workflow only builds, tests and uploads a
 	  the declaration in the working tree. The script refuses a version whose tag exists, and changes nothing while a
 	  link to an earlier release opens a declaration that changed (link that member to `main` first);
 	* check the result: `python .github/scripts/check_reference_docs.py --release X.Y.Z`;
-	* once package validation is enabled, when a release that is not a pre-release was published since its baseline,
-	  raise `PackageValidationBaselineVersion` to it in the same pull request (see
-	  [Package validation](#package-validation));
+	* when a release that is not a pre-release was published since the baseline of the package validation, raise
+	  `PackageValidationBaselineVersion` to it in the same pull request (see [Package validation](#package-validation));
 	* title: `docs: Pinned the source links of the reference pages to vX.Y.Z`.
 
 	Until the release is published, the links name a tag that does not exist yet, so they do not open on GitHub: draft
@@ -86,8 +85,20 @@ trailing `(#N)`) is left out, and the row of the merge commit stays. Preview the
   before the rewrite are `0.x` (the last is `0.12.11`); there are no versions 1.x and 2.x.
 
 ## Package validation
-* Not enabled yet: it compares the public API with a published baseline, and there is none for 3.0. After the first
-  release of 3.0.0, `EnablePackageValidation` and `PackageValidationBaselineVersion` (the latest release that is not a
-  pre-release) are set in `src/Maple.Result.Extensions.HttpClient/Maple.Result.Extensions.HttpClient.csproj`, and the
-  baseline is raised after every such release ([#13](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/13),
-  item 7.5), as in the core and in the Resilience abstractions.
+* `dotnet pack` validates the package (`EnablePackageValidation` in
+  `src/Maple.Result.Extensions.HttpClient/Maple.Result.Extensions.HttpClient.csproj`), in CI and in *Publish*. With a baseline
+  version (`PackageValidationBaselineVersion`), it also compares the public API with the package of that version: a removed
+  member or a changed signature fails the pack. It catches a breaking change that was committed without `!`, which would
+  otherwise be released as a minor or a patch version.
+* There is no baseline yet, as it is restored from nuget.org: a version that is not published fails the restore with
+  `NU1102`. The *Prepare* pull request of the first release after 3.0.0 sets it to `3.0.0`
+  ([#13](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/13), item 7.5).
+* The baseline is the latest published release that is not a pre-release. The *Prepare* pull request raises it after
+  every such release, so that each release keeps the API of the one before it. A pre-release is never the baseline, as the
+  API of a release candidate may still change before the release.
+* An intended breaking change of the next major version: generate the suppressions with
+  `dotnet pack src/Maple.Result.Extensions.HttpClient/Maple.Result.Extensions.HttpClient.csproj -c Release -p:Version=X.0.0 -p:GenerateCompatibilitySuppressionFile=true`
+  and commit `src/Maple.Result.Extensions.HttpClient/CompatibilitySuppressions.xml` with the change, so that each break is
+  listed and reviewed in its pull request. Pass the version of the next major release: without it, the assembly version is
+  `1.0.0.0`, lower than the baseline, and the file gets a false `CP0003` entry (CI always passes the version). The
+  *Prepare* pull request that raises the baseline to the new major version deletes the file.

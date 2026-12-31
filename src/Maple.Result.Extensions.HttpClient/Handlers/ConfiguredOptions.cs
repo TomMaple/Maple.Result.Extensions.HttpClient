@@ -33,7 +33,7 @@ internal sealed class ConfiguredOptions(Action<MapleResultHttpClientOptions> con
 
     #endregion
 
-    #region read-only fields
+    #region fields
 
     private readonly Lock _lock = new();
     private readonly Dictionary<object, MapleResultHttpClientOptions> _optionsByEarlierOptions = new(ReferenceEqualityComparer.Instance);

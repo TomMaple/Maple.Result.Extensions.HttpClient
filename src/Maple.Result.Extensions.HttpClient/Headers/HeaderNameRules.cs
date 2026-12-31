@@ -12,7 +12,6 @@ using Maple.Results.Extensions.HttpClient.Options;
 using System;
 using System.Buffers;
 using System.Collections.Frozen;
-using System.Linq;
 
 namespace Maple.Results.Extensions.HttpClient.Headers;
 

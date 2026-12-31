@@ -15,9 +15,14 @@
     <Description>Extension methods that map HttpClient’s HttpResponseMessage (including RFC 9457 problem details) to Maple.Result.</Description>
     <Authors>Tom Maple</Authors>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageTags>Result;Error;RFC-9457;RFC-7807;HttpClient;HttpResponse;HttpResponseMessage;mapper</PackageTags>
+    <PackageTags>result;result-pattern;error;error-handling;problem-details;rfc9457;rfc7807;httpclient;httpresponsemessage;retry-after;aot</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/releases</PackageReleaseNotes>
+
+    <!-- Checks the package when it is packed. The baseline (PackageValidationBaselineVersion) is set once the first
+         version that is not a pre-release is on nuget.org. See "Package validation" in docs/releasing.md. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
 
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>

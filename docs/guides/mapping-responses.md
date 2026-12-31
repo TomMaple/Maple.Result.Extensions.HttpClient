@@ -676,7 +676,7 @@ if (error.TypeUri == HttpClientErrors.UnreadableContent.Uri)
 | Error | When | Category | Extension items |
 | --- | --- | --- | --- |
 | `InvalidSuccessContent`: “The HTTP response content could not be deserialized.” | A success status code, but the content is empty, the *JSON* value `null`, or not a `T`; with `ToResultFromJsonOrDefaultAsync<T>`, only content that is not a `T`. | `Critical` | `ExceptionInfo` when deserialization threw |
-| `UnreadableContent`: “The HTTP response content could not be read.” | The status code and the headers arrived, but reading the content failed (e.g., `HttpIOException` with `ResponseEnded` when the connection drops), for any status code. | `Unavailable` (transient) | `ExceptionInfo`, and `HttpRequestFailure` (e.g., `ResponseEnded`) |
+| `UnreadableContent`: “The HTTP response content could not be read.” | The status code and the headers arrived, but reading the content failed (e.g., `HttpIOException` with `ResponseEnded` when the connection drops, or `InvalidDataException` when [a compressed body is corrupt](requests-without-a-response.md#a-compressed-body-that-is-corrupt)), for any status code. | `Unavailable` (transient) | `ExceptionInfo`, and `HttpRequestFailure` (e.g., `ResponseEnded`) |
 
 **`InvalidSuccessContent` is `Critical`,** not `Failure`: a 2xx whose content is not a `T` means that the server broke the contract of its API, or that `T` is wrong. Neither is an expected error that the caller could fix, and a service that passes the error on answers with a 500, not with a 422 that blames its own client. It is not retryable in either category; compare the type to tell it from other errors.
 

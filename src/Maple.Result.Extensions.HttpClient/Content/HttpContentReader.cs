@@ -50,6 +50,19 @@ internal static class HttpContentReader
     }
 
     /// <summary>
+    ///     Whether the exception of a read from the stream of a content means that its body is corrupt.
+    /// </summary>
+    /// <remarks>
+    ///     The stream of a <i>Brotli</i> body throws an <see cref="InvalidOperationException" /> for it, and those of the other formats an
+    ///     <see cref="InvalidDataException" />. Only for a read from the stream does the type mean this; elsewhere, it is a bug in the
+    ///     code of the caller, as an <see cref="ObjectDisposedException" /> is everywhere.
+    /// </remarks>
+    internal static bool IsCorruptBody(InvalidOperationException exception)
+    {
+        return exception is not ObjectDisposedException;
+    }
+
+    /// <summary>
     ///     Reads the content as <i>JSON</i> from its stream, which is disposed afterwards; a content without bytes is empty.
     /// </summary>
     /// <remarks>
@@ -57,14 +70,17 @@ internal static class HttpContentReader
     ///     before the serializer reads them, so an empty content is told from one that is not <i>JSON</i>.
     /// </remarks>
     /// <returns>The value, which is <see langword="null" /> for the <i>JSON</i> value <c>null</c>, or that the content is empty.</returns>
+    /// <exception cref="InvalidDataException">If the content is compressed and corrupt.</exception>
     /// <exception cref="JsonException">If the content is not <i>JSON</i> or not a <typeparamref name="T" />.</exception>
     internal static async Task<JsonContentValue<T>> ReadJsonAsync<T>(HttpContent content, JsonTypeInfo<T> jsonTypeInfo, CancellationToken cancellationToken)
     {
         var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         var utf8Stream = ToUtf8(stream, content);
 
-        // The reader disposes the stream when it is completed.
-        var reader = PipeReader.Create(utf8Stream);
+        // The reader disposes the stream when it is completed. The serializer reads from it too, so a corrupt body is noticed inside the
+        // reader, where no converter of the caller runs.
+        var streamReader = PipeReader.Create(utf8Stream);
+        var reader = new ContentPipeReader(streamReader);
         try
         {
             var readResult = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
@@ -105,6 +121,7 @@ internal static class HttpContentReader
     /// <param name="content">The content.</param>
     /// <param name="maxSize">The greatest number of bytes that are read, or <see langword="null" /> for no limit.</param>
     /// <param name="cancellationToken">The token that cancels the read.</param>
+    /// <exception cref="InvalidDataException">If the content is compressed and corrupt.</exception>
     internal static async Task<ContentText> ReadTextAsync(HttpContent content, int? maxSize, CancellationToken cancellationToken)
     {
         var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
@@ -138,6 +155,10 @@ internal static class HttpContentReader
 
                 count += bytesRead;
             }
+        }
+        catch (InvalidOperationException exception) when (IsCorruptBody(exception))
+        {
+            throw new InvalidDataException(exception.Message, exception);
         }
         finally
         {

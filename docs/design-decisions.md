@@ -37,11 +37,14 @@ An `OperationCanceledException` of the caller’s `cancellationToken` propagates
 The caller owns the response and disposes it (`using var response = …`), as with any `HttpResponseMessage`. The package may not be the last code that reads it, e.g., its headers.
 
 ### Only a failure of the content or of the request becomes an error
-Content that cannot be read (the connection drops after the headers) is the error `HttpClientErrors.UnreadableContent`, and content of a successful response that is not a value is `HttpClientErrors.InvalidSuccessContent`; on the task of a request, a failure without a response is `RequestFailed` or `RequestTimedOut` (above). Everything else stays an exception:
+Content that cannot be read (the connection drops after the headers, or a compressed body is corrupt) is the error `HttpClientErrors.UnreadableContent`, and content of a successful response that is not a value is `HttpClientErrors.InvalidSuccessContent`; on the task of a request, a failure without a response is `RequestFailed` or `RequestTimedOut` (above). Everything else stays an exception:
 
 * **An exception of a function of the caller** (`mapError`, `MapStatus`, `MapBaseUri`, `ConfigureError`): it is a bug in the code of the caller, and as an error it would look like a failure of the server and hide the bug. In 0.12, a catch-all turned it into a deserialization error.
 * **A disposed response** (`ObjectDisposedException`): a bug in the code of the caller.
+* **A corrupt compressed body that `HttpClient` buffers** (`InvalidDataException`, or `InvalidOperationException` for *Brotli*): it is thrown before there is a response, and its type can be the one of a bug in the code of the caller, e.g., a request message that was already sent.
 * **A type without *JSON* metadata** (`NotSupportedException`): a mistake in the set-up of a Native AOT application, which a test finds.
+
+When the package reads the body, an `InvalidOperationException` means a corrupt *Brotli* body only at the read from the stream, so it is caught there and becomes an `InvalidDataException`, as for the other formats. The reader of the stream does it, below the serializer: the serializer reads the body piece by piece, and an `InvalidOperationException` of a converter of the caller is thrown between the reads.
 
 See [Exceptions](guides/mapping-responses.md#exceptions).
 

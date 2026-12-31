@@ -701,7 +701,8 @@ public static class HttpResponseMessageExtensions
     /// </summary>
     private static bool IsReadFailure(Exception exception)
     {
-        return exception is IOException or HttpRequestException;
+        // InvalidDataException: the body is not in the format that its Content-Encoding names (e.g., gzip).
+        return exception is IOException or HttpRequestException or InvalidDataException;
     }
 
     private static async Task<Error> ReadErrorAsync(HttpResponseMessage response, MapleResultHttpClientOptions options, ErrorMapper errorMapper,

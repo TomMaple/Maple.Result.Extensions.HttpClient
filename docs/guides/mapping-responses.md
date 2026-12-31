@@ -449,7 +449,7 @@ A member that needs more (e.g., another key) is read in `ConfigureError` from `c
 Every text of an error body that becomes a part of the error is cut to `MapleResultHttpClientOptions.MaxErrorTextLength` characters, 2048 by default: the `title`, the `detail`, the detail of each item of `errors`, the parameters of a template, and every text inside another member that is kept (e.g., `traceId`, or a text in an object that the options name), at any depth.
 
 * A cut does not split a surrogate pair, and the white space that it leaves at the end is trimmed. A `title` or a `detail` that is blank after the cut counts as missing.
-* A text that is not cut is kept as sent, with its white space and its control characters (e.g., a line break in a detail).
+* A text that is not cut is kept as sent, with its white space and its control characters (e.g., a line break in a detail). In a log of plain text, a line break can make one entry look like two; see [Errors of other services](https://github.com/TomMaple/Maple.Result/blob/main/docs/guides/errors.md#errors-of-other-services) in the guides of the core for what to do.
 * Not cut: the identifiers (`type`, `instance`, a pointer, which has [a limit of another kind](#the-length-of-the-pointers), the identifier of a template, the names of members), the text of the body in `HttpErrorContext.Content`, and the value of a successful response.
 
 `null` turns the limit off:

@@ -201,6 +201,7 @@ No requests: send them with `HttpClient` as usual. Called on a response (`using 
 * [Migrating from 0.12 to 3.0](docs/migration-v0.12-to-v3.md) — every breaking change, why it was made, and how to update your code
 * [Goals](docs/goals.md) — what this package aims for
 * [Design decisions](docs/design-decisions.md) — what the package leaves out on purpose, and why
+* [Security review](docs/security-review.md) — the package against the CWE Top 25, the OWASP Top 10 and other lists of weaknesses
 
 ### Reference
 * [Maple.Results.Extensions.HttpClient](docs/Reference/namespace.md) — `ToResultAsync`, `ToResultFromJsonAsync`, `AddMapleResult`, `HttpErrorContext` and the error types

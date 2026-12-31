@@ -393,8 +393,8 @@ internal static class ProblemDetailsReader
 
     /// <summary>
     ///     Reads a <c>type</c> or an <c>instance</c> with <see cref="ErrorUri.TryParse" />; a relative-path reference (e.g.,
-    ///     <c>out-of-credit</c>) is resolved against the base URI (<i>RFC 3986</i>, section 5) that the options give for the URI of the
-    ///     request (<see cref="MapleResultHttpClientOptions.GetBaseUri" />).
+    ///     <c>out-of-credit</c>) is resolved against the base URI for the URI of the request (<i>RFC 3986</i>, section 5;
+    ///     <see cref="BaseUriFactory" />).
     /// </summary>
     /// <returns>
     ///     The URI, or <see langword="null" /> if the member is missing, blank, not a string or not a URI reference, or is a relative-path
@@ -416,7 +416,7 @@ internal static class ProblemDetailsReader
             return null;
         }
 
-        var baseUri = options.GetBaseUri(requestUri);
+        var baseUri = BaseUriFactory.Create(requestUri, options.MapBaseUri);
         if (!Uri.TryCreate(baseUri, text, out var resolvedUri))
             return null;
 

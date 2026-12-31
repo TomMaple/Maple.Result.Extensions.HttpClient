@@ -667,38 +667,6 @@ public sealed class MapleResultHttpClientOptions
     }
 
     /// <summary>
-    ///     Returns the base URI of a relative reference in the body of the response: the <paramref name="requestUri" /> without its user
-    ///     information and its query, or the URI that <see cref="MapBaseUri" /> chooses for it.
-    /// </summary>
-    /// <param name="requestUri">The URI of the request, which is absolute.</param>
-    /// <returns>The base URI, or <see langword="null" /> if <see cref="MapBaseUri" /> returns none.</returns>
-    /// <exception cref="InvalidOperationException">If <see cref="MapBaseUri" /> returns a relative URI.</exception>
-    internal Uri? GetBaseUri(Uri requestUri)
-    {
-        // Both can hold credentials (e.g., an API key), and the error is logged and sent on. The reference #x would keep the two, and any
-        // other one the user information. Uri.GetComponents throws for a Uri that is not canonicalized; UriBuilder does not.
-        var baseUriBuilder = new UriBuilder(requestUri)
-        {
-            UserName = string.Empty,
-            Password = string.Empty,
-            Query = string.Empty
-        };
-
-        var baseUri = baseUriBuilder.Uri;
-        if (MapBaseUri is null)
-            return baseUri;
-
-        var mappedUri = MapBaseUri(baseUri);
-        if (mappedUri is { IsAbsoluteUri: false })
-        {
-            throw new InvalidOperationException(
-                $"The function ‘{nameof(MapBaseUri)}’ of the options returned a relative URI; it has to return an absolute URI, or null.");
-        }
-
-        return mappedUri;
-    }
-
-    /// <summary>
     ///     Returns the category of the <paramref name="statusCode" />: the one that <see cref="MapStatus" /> chooses, or the one of
     ///     <see cref="GetDefaultCategory" />.
     /// </summary>

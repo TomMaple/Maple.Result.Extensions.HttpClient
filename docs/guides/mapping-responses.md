@@ -646,9 +646,9 @@ Only a failure of the content becomes an error (see [The errors of this package]
 * `ArgumentNullException`: the response or a `mapError` function is `null`.
 * `OperationCanceledException`: the `cancellationToken` was canceled; a cancellation is never turned into an error.
 * `ObjectDisposedException`: the content has to be read and was disposed.
+* `InvalidOperationException` of a corrupt *Brotli* body; see [A compressed body that is corrupt](requests-without-a-response.md#a-compressed-body-that-is-corrupt).
 * `NotSupportedException`: the `JsonSerializerOptions` have no metadata of a type that has to be read (e.g., a source-generated context that does not name it), also one of `ExtensionsFromBody` or `MetadataFromBody`; see [Native AOT](../../README.md#native-aot).
 * `InvalidOperationException`: a `mapError` function returned `null`, `MapStatus` returned a value that is not a category, or the `JsonSerializerOptions` have no resolver where reflection-based serialization is disabled.
-* `InvalidOperationException` of a corrupt *Brotli* body; see [A compressed body that is corrupt](requests-without-a-response.md#a-compressed-body-that-is-corrupt).
 * An exception of a `mapError` function, of `MapStatus`, of `ConfigureError`, of the naming policy, or of a function or an item of `ExtensionsFromBody` or `MetadataFromBody`.
 
 A failure before there is a response (e.g., no connection, a timeout of `HttpClient`) stays the exception of `HttpClient` when a method is called on the response. Called on the task of the request, it becomes an error; see [Requests Without a Response](requests-without-a-response.md).

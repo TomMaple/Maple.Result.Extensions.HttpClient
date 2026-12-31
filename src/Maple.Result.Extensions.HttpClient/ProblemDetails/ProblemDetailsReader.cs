@@ -371,7 +371,9 @@ internal static class ProblemDetailsReader
             builder.WithDetail(detail);
 
         var instanceUri = ReadUri(instanceElement, requestUri, options);
-        if (instanceUri is not null)
+
+        // The builder accepts null, but throws for about:blank, which has a meaning only as a type.
+        if (instanceUri != ErrorUri.None)
             builder.WithInstanceUri(instanceUri);
 
         if (errorsElement is { } errors)

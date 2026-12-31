@@ -102,7 +102,9 @@ public static class HttpResponseMessageExtensions
         ///                 <c>type</c> and <c>instance</c>: read with <see cref="ErrorUri.TryParse" />; a relative reference that does not
         ///                 start with <c>/</c> (e.g., <c>out-of-credit</c>) is resolved against the URI of the request, without its
         ///                 username, password and query, or against the one that <see cref="MapleResultHttpClientOptions.MapBaseUri" /> chooses.
-        ///                 A missing or invalid <c>type</c> is <c>about:blank</c>, and a missing or invalid <c>instance</c> is none.
+        ///                 A missing or invalid <c>type</c> is <c>about:blank</c>, and a missing or invalid <c>instance</c> is
+        ///                 <see langword="null" />. An <c>instance</c> of <c>about:blank</c> is <see langword="null" /> too, as
+        ///                 <c>about:blank</c> has a meaning only as a type.
         ///             </description>
         ///         </item>
         ///         <item>

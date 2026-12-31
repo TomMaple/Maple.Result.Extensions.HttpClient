@@ -283,7 +283,17 @@ options.MapBaseUri = _ => new Uri("https://api.example.com/orders/");
 options.MapBaseUri = _ => null;
 ```
 
-A relative *URI* as the result throws an `InvalidOperationException`.
+A relative *URI* as the result throws an `InvalidOperationException`. Any absolute *URI* is accepted, but only one with a hierarchical path (e.g., `https:`) is a useful base. With another one, .NET puts the reference where it can, and the result is rarely a *URI* that means something:
+
+| `MapBaseUri` returns | `"type": "out-of-credit"` | `"instance": "#7"` |
+| --- | --- | --- |
+| `https://api.example.com/orders/` | `https://api.example.com/orders/out-of-credit` | `https://api.example.com/orders/#7` |
+| `null` | `about:blank` | none |
+| `about:blank` | `about:out-of-credit` | `about:blank#7` |
+| `urn:example:orders` | `about:blank` | `urn:example:orders#7` |
+| `mailto:support@example.com` | `mailto:support@example.comout-of-credit` | `mailto:support@example.com#7` |
+
+So `about:blank` is not the same as `null`. If you expect a relative `type` to become `about:blank` and a relative `instance` to be dropped, return `null`.
 
 ## The errors of ASP.NET Core
 `ValidationProblemDetails` of ASP.NET Core writes `errors` as an object, with the names of the .NET properties as the keys:

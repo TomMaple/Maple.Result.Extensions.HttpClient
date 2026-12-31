@@ -29,7 +29,7 @@ env:
   ARTIFACTS_PATH: ${{ github.workspace }}/artifacts
   RESULTS_PATH: ${{ github.workspace }}/test-results
   AOT_PATH: ${{ github.workspace }}/aot
-  REPORTGENERATOR_VERSION: 5.6.0
+  REPORTGENERATOR_VERSION: 5.6.4
   # The minimum line and branch coverage of the library, in percent.
   MINIMUM_COVERAGE: 90
 

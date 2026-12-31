@@ -890,7 +890,7 @@ public sealed class HttpResponseMessageExtensionsRateLimitResetUnitTests
         // Assert
         isRead.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
-        retryAfter.Kind.ShouldBe(RetryAfterKind.Date);
+        retryAfter.Delay.ShouldBeNull();
         retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.FromMinutes(2));
         error.IsRetryable().ShouldBeTrue();
     }
@@ -911,7 +911,6 @@ public sealed class HttpResponseMessageExtensionsRateLimitResetUnitTests
         // Assert
         isRead.ShouldBeTrue();
         retryAfter.ShouldNotBeNull();
-        retryAfter.Kind.ShouldBe(RetryAfterKind.Delay);
         retryAfter.Delay.ShouldBe(TimeSpan.FromMinutes(6));
         retryAfter.GetRemaining(timeProvider).ShouldBe(TimeSpan.FromMinutes(5));
     }

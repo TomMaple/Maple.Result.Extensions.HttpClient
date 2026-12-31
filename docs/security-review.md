@@ -38,7 +38,8 @@ The rule for all of it: what is not valid is left out or becomes an error, and [
 | 3 | [An instance of about:blank threw](#3-an-instance-of-aboutblank-threw) | Medium | Fixed in [#165](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/pull/165) |
 | 4 | [The character set UTF-7 threw](#4-the-character-set-utf-7-threw) | Low | Fixed in [#157](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/pull/157) |
 | 5 | [A corrupt compressed body threw](#5-a-corrupt-compressed-body-threw) | Low | Fixed in [#164](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/pull/164), except for a body that `HttpClient` buffers |
-| 6 | [The packages of the tests run where the release is packed](#6-the-packages-of-the-tests-run-where-the-release-is-packed) | Low | Open: [#160](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/160) |
+| 6 | [The packages of the tests run where the release is packed](#6-the-packages-of-the-tests-run-where-the-release-is-packed) | Low | Fixed with [#160](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/160) |
+| 7 | [The prefix of the package is not reserved](#7-the-prefix-of-the-package-is-not-reserved) | Low | Open: [Maple.Result#453](https://github.com/TomMaple/Maple.Result/issues/453) |
 
 Findings 1–5 were found in the code of 3.0 and fixed before its release. The latest published version, 0.12.11, does not have findings 1–4. It has finding 5 for the value of a success, and the fix comes with 3.0.0, as [only the latest major version is supported](https://github.com/TomMaple/.github/blob/main/SECURITY.md).
 
@@ -62,7 +63,10 @@ The core refuses `about:blank` as an `instance`, and the reader passed it on wit
 With `AutomaticDecompression`, a body that is not in the format of its `Content-Encoding` threw an `InvalidDataException`, or an `InvalidOperationException` for *Brotli*. Now it is the error `UnreadableContent` when the package reads the body (`ResponseHeadersRead`). By default `HttpClient` reads it, and throws before there is a response; the guide says so ([A compressed body that is corrupt](guides/requests-without-a-response.md#a-compressed-body-that-is-corrupt)).
 
 ### 6. The packages of the tests run where the release is packed
-The job that packs a release restores the packages of the tests and runs them first, so a compromised one could change the library before it is packed. The symbol package has no provenance attestation. The core had the same, and its solution will be copied before the next release.
+The job that packed a release restored the packages of the tests and ran them first, so a compromised one could change the library before it was packed. The symbol package had no provenance attestation. Now a job of its own packs, with only the packages of the library, and *Publish* continues only when the package has the same files as the tested one ([Releasing](releasing.md#steps)). It attests both packages. The first release with it is the next one.
+
+### 7. The prefix of the package is not reserved
+Anyone can publish a package whose name starts with `Maple.` on nuget.org, so a name does not show who owns a package. Only the owner of the account can request a [reservation](https://learn.microsoft.com/nuget/nuget-org/id-prefix-reservation), and the core decides it for all the packages. Until then, the owner on the page of the package is what to check: [Tom.Maple](https://www.nuget.org/profiles/Tom.Maple).
 
 ## CWE Top 25
 The [2026 edition](https://cwe.mitre.org/top25/archive/2026/2026_cwe_top25.html).
@@ -98,12 +102,12 @@ The [2025 edition](https://owasp.org/Top10/2025/).
 | --- | --- |
 | A01 Broken Access Control | **Not applicable:** no access decisions. For server-side requests, see CWE-918 above. |
 | A02 Security Misconfiguration | **Covered:** the limits are on and the message of an exception is off by default, and the options become [read-only once used](design-decisions.md#the-options-become-read-only-once-used). For the repository, see [CICD-SEC-7](#owasp-top-10-cicd-security-risks). |
-| A03 Software Supply Chain Failures | **Finding 6**, open. Otherwise covered: three dependencies, two of them of the same maintainer and one of Microsoft; see [CICD-SEC-3](#owasp-top-10-cicd-security-risks). |
+| A03 Software Supply Chain Failures | **Finding 6**, fixed, and **finding 7**, open. Otherwise covered: three dependencies, two of them of the same maintainer and one of Microsoft; see [CICD-SEC-3](#owasp-top-10-cicd-security-risks). |
 | A04 Cryptographic Failures | **Not applicable:** no cryptography; TLS is a matter of `HttpClient`. |
 | A05 Injection | **Covered:** see CWE-79 and CWE-94 above. |
 | A06 Insecure Design | **Covered:** what a body says is not trusted: its `status` [does not decide the category](design-decisions.md#the-status-code-decides-the-category-not-the-body), a member that nobody named is dropped, and the advice for the retry hint includes [a limit for the wait](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/guides/retry-hint.md#limiting-the-wait). |
 | A07 Authentication Failures | **Not applicable:** no authentication. |
-| A08 Software or Data Integrity Failures | **Finding 6**, open. Otherwise covered: see CWE-502 above and [CICD-SEC-9](#owasp-top-10-cicd-security-risks). |
+| A08 Software or Data Integrity Failures | **Finding 6**, fixed. Otherwise covered: see CWE-502 above and [CICD-SEC-9](#owasp-top-10-cicd-security-risks). |
 | A09 Security Logging and Alerting Failures | **Covered:** the package does not log. A text of a body can have line breaks, which the guide says with what to do in a log ([The length of a text](guides/mapping-responses.md#the-length-of-a-text), [CWE-117](https://cwe.mitre.org/data/definitions/117.html)); control characters in a header are removed. |
 | A10 Mishandling of Exceptional Conditions | **Findings 3, 4 and 5**, fixed. Otherwise covered: only the exceptions that mean a failure of the content or of the request are caught, and a bug in a function of the application is not hidden. A fuzzer with 15.8 million responses found no exception. |
 
@@ -125,13 +129,13 @@ The [list](https://owasp.org/www-project-top-10-ci-cd-security-risks/), checked 
 | --- | --- |
 | CICD-SEC-1 Insufficient flow control | **Covered:** `main` takes only pull requests with signed commits and the required checks, without a bypass; only an administrator creates a `v*` tag. See the [accepted risks](#accepted-risks) for the approvals. |
 | CICD-SEC-2 Identity and access management | **Covered:** one maintainer, no other collaborator, no deploy key and no webhook. |
-| CICD-SEC-3 Dependency chain abuse | **Finding 6**, open. Otherwise covered: actions are pinned to a commit SHA, which the repository enforces; packages are restored in locked mode; Dependabot waits 7 days before it proposes a version. The library has no lock file, but the one of the unit tests has the hashes of its packages. |
+| CICD-SEC-3 Dependency chain abuse | **Finding 6**, fixed, and **finding 7**, open. Otherwise covered: actions are pinned to a commit SHA, which the repository enforces; packages are restored in locked mode; Dependabot waits 7 days before it proposes a version. The library has no lock file, but the one of the unit tests has the hashes of its packages. |
 | CICD-SEC-4 Poisoned pipeline execution | **Covered:** no `pull_request_target`; a pull request of a fork gets a read-only token and no secret; values from outside reach a script as environment variables, never as part of its text. |
 | CICD-SEC-5 Pipeline-based access controls | **Covered:** each job names its own permissions, and gets none, or only reading in the workflow of Scorecard, by default. Only the job `publish` can publish, in an environment that is limited to `v*` tags, and it builds nothing. |
 | CICD-SEC-6 Credential hygiene | **Covered:** NuGet trusted publishing, so no API key is stored; the token is not left in the checkout; push protection for secrets is on. |
 | CICD-SEC-7 System configuration | **Covered:** the default token is read-only, and only the listed actions may run. |
 | CICD-SEC-8 Third-party services | **Covered:** five actions that are not of GitHub are allowed, none of them in a job that can publish the package, except the login of NuGet itself. |
-| CICD-SEC-9 Artifact integrity | **Finding 6**, open. Otherwise covered: the package has a signed provenance attestation, and a run that is repeated never replaces a published package. |
+| CICD-SEC-9 Artifact integrity | **Finding 6**, fixed. Otherwise covered: the packages have a signed provenance attestation, a build of the same commit in another folder gives the same files, and a run that is repeated never replaces a published package. |
 | CICD-SEC-10 Logging and visibility | **Covered** by the logs of GitHub Actions and the audit log of GitHub. |
 
 ## The standards
@@ -165,4 +169,5 @@ The [threat model](https://github.com/dotnet/runtime/blob/main/src/libraries/Sys
 * **Two reads of the same response at the same time** are a bug in the calling code, but can give the error `UnreadableContent` rather than an exception, as .NET reports them like a corrupt *Brotli* body.
 * **No required approval of a pull request:** there is one maintainer; see the [shared conventions](https://github.com/TomMaple/.github/blob/main/conventions.md).
 * **Minor and patch updates of Dependabot merge automatically**, also of `Maple.Result`, after the required checks. Nothing is published by a merge: a release is a manual step.
-* **ReportGenerator** is installed by version, without a hash, in a job with a read-only token whose package is not published.
+* **The .NET SDK and the packages of the library** run in the job that builds the published package. The lock file of the unit tests has the hashes of these packages, except of the one that the SDK adds.
+* **ReSharper and ReportGenerator** are installed by version, without a hash, in a job with a read-only token whose package is not published.

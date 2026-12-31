@@ -1,13 +1,17 @@
 # Publishes the NuGet package when a GitHub Release is published.
 # The version comes from the release tag (vX.Y.Z or vX.Y.Z-pre). Releases are drafted by "Draft release".
 #
-# Two jobs:
-#   - "build" (read-only token) restores, builds, tests and packs;
-#   - "publish" runs in the "nuget" environment (deployments limited to v* tags), attests the build provenance of the
-#     package, pushes it to NuGet and attaches it to the release, with the attestation bundle (<package>.sigstore.json).
+# Three jobs:
+#   - "test" (read-only token) builds and tests everything. Its package is not published: it only hands over the hashes of
+#     the files in it;
+#   - "pack" (read-only token) builds the package that is published, on a machine of its own. It restores only the
+#     packages of the library, so that no package of the tests can change what is published;
+#   - "publish" runs in the "nuget" environment (deployments limited to v* tags), checks that the package has the same
+#     files as the tested one (.github/scripts/package_contents.py), attests its build provenance, pushes it to NuGet and
+#     attaches it to the release, with the attestation bundle (<package>.sigstore.json).
 # Re-running is idempotent (.github/scripts/release_state.py): "publish" skips what is already published, and fails
 # instead of attaching a rebuilt package that differs from the one on NuGet. After a partial failure, use
-# "Re-run failed jobs": it reuses the package of the first build.
+# "Re-run failed jobs": it reuses the package that is already built.
 # Third-party packages never run next to the id-token or the write token.
 #
 # NuGet trusted publishing: the policy on nuget.org names this workflow file (publish.yml) and the "nuget"
@@ -29,7 +33,83 @@ env:
   TAG: ${{ github.event.release.tag_name }}
 
 jobs:
-  build:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      ARTIFACTS_PATH: ${{ github.workspace }}/artifacts
+    steps:
+    - name: Validate tag
+      id: version
+      run: |
+        if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+          echo "::error::Release tag '$TAG' is not a version tag (vX.Y.Z or vX.Y.Z-pre)."
+          exit 1
+        fi
+        echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ env.TAG }}
+        persist-credentials: false
+
+    - name: Calculate version
+      id: calculate_version
+      run: |
+        COMMIT=$(git rev-parse HEAD)
+        echo "package_version=${VERSION}" >> "$GITHUB_OUTPUT"
+        echo "informational_version=${VERSION}+${COMMIT}" >> "$GITHUB_OUTPUT"
+        echo "Package version: ${VERSION}"
+        echo "Informational version: ${VERSION}+${COMMIT}"
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+
+    # In a folder of its own: the image of the runner can have a newer SDK, which would build instead of this one.
+    - name: Setup .NET 10
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: 10.0.x
+      env:
+        DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+
+    - name: Restore dependencies
+      run: dotnet restore --locked-mode
+
+    - name: Build
+      run: dotnet build --no-restore --configuration Release "-p:Version=${PACKAGE_VERSION}" "-p:InformationalVersion=${INFORMATIONAL_VERSION}"
+      env:
+        PACKAGE_VERSION: ${{ steps.calculate_version.outputs.package_version }}
+        INFORMATIONAL_VERSION: ${{ steps.calculate_version.outputs.informational_version }}
+
+    - name: Test
+      run: dotnet test --no-build --configuration Release
+
+    - name: Generate NuGet package
+      run: >-
+        dotnet pack src/Maple.Result.Extensions.HttpClient/Maple.Result.Extensions.HttpClient.csproj --no-build --configuration Release -o "$ARTIFACTS_PATH"
+        "-p:Version=${PACKAGE_VERSION}"
+        "-p:InformationalVersion=${INFORMATIONAL_VERSION}"
+        "-p:PackageReleaseNotes=https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+      env:
+        PACKAGE_VERSION: ${{ steps.calculate_version.outputs.package_version }}
+        INFORMATIONAL_VERSION: ${{ steps.calculate_version.outputs.informational_version }}
+
+    - name: List the contents of the tested package
+      run: python3 -I .github/scripts/package_contents.py write "$ARTIFACTS_PATH" "${RUNNER_TEMP}/tested-package.json"
+
+    - name: Upload the list
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: tested-package
+        path: ${{ runner.temp }}/tested-package.json
+        retention-days: 7
+        if-no-files-found: error
+
+  # Never add a step that restores or runs the packages of the tests.
+  pack:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -65,22 +145,26 @@ jobs:
       env:
         VERSION: ${{ steps.version.outputs.version }}
 
+    # In a folder of its own: the image of the runner can have a newer SDK, which would build instead of this one.
     - name: Setup .NET 10
       uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
       with:
         dotnet-version: 10.0.x
+      env:
+        DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
 
+    # The library has no lock file (Directory.Build.props). "test" checks the hashes of its packages, with the lock file of the
+    # unit tests, and "publish" compares the two builds.
     - name: Restore dependencies
-      run: dotnet restore --locked-mode
+      run: dotnet restore src/Maple.Result.Extensions.HttpClient/Maple.Result.Extensions.HttpClient.csproj
 
     - name: Build
-      run: dotnet build --no-restore --configuration Release "-p:Version=${PACKAGE_VERSION}" "-p:InformationalVersion=${INFORMATIONAL_VERSION}"
+      run: >-
+        dotnet build src/Maple.Result.Extensions.HttpClient/Maple.Result.Extensions.HttpClient.csproj --no-restore --configuration Release
+        "-p:Version=${PACKAGE_VERSION}" "-p:InformationalVersion=${INFORMATIONAL_VERSION}"
       env:
         PACKAGE_VERSION: ${{ steps.calculate_version.outputs.package_version }}
         INFORMATIONAL_VERSION: ${{ steps.calculate_version.outputs.informational_version }}
-
-    - name: Test
-      run: dotnet test --no-build --configuration Release
 
     - name: Generate NuGet package
       run: >-
@@ -91,6 +175,9 @@ jobs:
       env:
         PACKAGE_VERSION: ${{ steps.calculate_version.outputs.package_version }}
         INFORMATIONAL_VERSION: ${{ steps.calculate_version.outputs.informational_version }}
+
+    - name: Show the SDK that built the package
+      run: echo "The package was built with the .NET SDK $(dotnet --version)." | tee -a "$GITHUB_STEP_SUMMARY"
 
     - name: Record the build attempt
       id: attempt
@@ -107,7 +194,7 @@ jobs:
         if-no-files-found: error
 
   publish:
-    needs: build
+    needs: [ test, pack ]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: nuget
@@ -132,20 +219,32 @@ jobs:
         name: nuget-package
         path: ${{ env.PACKAGES_PATH }}
 
+    - name: Download the list of the tested package
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: tested-package
+        path: ${{ runner.temp }}/tested
+
+    - name: Check that the package is the tested one
+      run: python3 -I .github/scripts/package_contents.py compare "$PACKAGES_PATH" "${RUNNER_TEMP}/tested/tested-package.json"
+
     - name: Check what is already published
       id: state
       run: python3 -I .github/scripts/release_state.py "$TAG" "${TAG#v}" "$PACKAGES_PATH" "$BUILD_ATTEMPT" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       env:
-        BUILD_ATTEMPT: ${{ needs.build.outputs.attempt }}
+        BUILD_ATTEMPT: ${{ needs.pack.outputs.attempt }}
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
 
+    # One attestation, and one bundle, for both packages.
     - name: Attest build provenance
       if: steps.state.outputs.action == 'publish'
       id: attest
       uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
       with:
-        subject-path: ${{ env.PACKAGES_PATH }}/*.nupkg
+        subject-path: |
+          ${{ env.PACKAGES_PATH }}/*.nupkg
+          ${{ env.PACKAGES_PATH }}/*.snupkg
 
     - name: NuGet login
       if: steps.state.outputs.push == 'true'

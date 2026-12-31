@@ -28,6 +28,7 @@ Check also:
 * [Threads and the synchronization context](#threads-and-the-synchronization-context)
 * [Native AOT](#native-aot)
 * [Upgrading from 0.12](#upgrading-from-012)
+* [Verifying a release](#verifying-a-release)
 * [Related packages](#related-packages)
 * [FAQ](#faq)
 * [Documentation](#documentation)
@@ -163,6 +164,18 @@ services.AddHttpClient<OrdersClient>()
 
 ## Upgrading from 0.12
 3.0 is a rewrite for `Maple.Result` 3.0: a new namespace (`Maple.Results.Extensions.HttpClient`), options instead of `ResultSettingsForHttpClient`, two styles of a function for custom error bodies instead of eight overloads, the `ErrorBuilder` of the core, and a status mapping that follows the meaning of the codes (e.g., 429 → `LimitExceeded`, 502 → `Unavailable`). Upgrade all `Maple.Result.*` packages together. See [Migrating from 0.12 to 3.0](docs/migration-v0.12-to-v3.md).
+
+## Verifying a release
+From `3.0.0` and its pre-releases on, the packages of every [release](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/releases) have a signed attestation of where they were built. To check that a package comes from the *Publish* workflow of this repository, and from the tag of its version, download it from the release and use the [GitHub CLI](https://cli.github.com/):
+
+```shellscript
+gh release download v3.0.0 --repo TomMaple/Maple.Result.Extensions.HttpClient --pattern '*.nupkg'
+gh attestation verify Maple.Result.Extensions.HttpClient.3.0.0.nupkg --repo TomMaple/Maple.Result.Extensions.HttpClient \
+    --signer-workflow TomMaple/Maple.Result.Extensions.HttpClient/.github/workflows/publish.yml \
+    --source-ref refs/tags/v3.0.0
+```
+
+The command ends with the exit code 0 when the package is authentic. The file on nuget.org has the same content, but it fails this check: nuget.org adds a signature of its own to every package, which `dotnet nuget verify` checks.
 
 ## Related packages
 | Package | Purpose |

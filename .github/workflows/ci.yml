@@ -1,14 +1,15 @@
 # Builds, tests and packs the library on pushes to main and on pull requests. Nothing is published from here:
 # releases go through the "Draft release" and "Publish" workflows.
-# The job ids "build" and "reference" are required status checks: keep the names, and never add a "paths" filter. On
-# pull requests that change no code (e.g. only docs/), "build" is skipped, which counts as passed. "reference" always
-# runs, because a change of the documentation alone can break the reference pages.
+# The job ids "build", "newer-sdk" and "reference" are required status checks: keep the names, and never add a "paths"
+# filter. On pull requests that change no code (e.g. only docs/), "build" and "newer-sdk" are skipped, which counts as
+# passed. "reference" always runs, because a change of the documentation alone can break the reference pages.
 #
 # Jobs:
 #   - "changes": classifies the changed files (.github/scripts/changes.py); never a required check.
 #   - "reference": checks docs/Reference against the sources, and the links of README.md and docs/.
 #   - "build": restore (locked), format checks (dotnet format, ReSharper and .github/scripts/check_formatting.py), build
-#     (warnings are errors), test with coverage, the Native AOT test application, pack.
+#     (warnings are errors), test with coverage, the Native AOT test application, pack. With the .NET 10 SDK.
+#   - "newer-sdk": builds and tests with the .NET SDK after the one of "build".
 #
 # For more information, see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
 
@@ -139,10 +140,22 @@ jobs:
         RUN_NUMBER: ${{ github.run_number }}
         COMMIT: ${{ github.sha }}
 
+    # In a folder of its own: the image of the runner can have a newer SDK, which would build instead of this one.
     - name: Setup .NET 10
       uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
       with:
         dotnet-version: 10.0.x
+      env:
+        DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+
+    - name: Check the SDK
+      run: |
+        SDK=$(dotnet --version)
+        echo "SDK: ${SDK}"
+        if [ "${SDK%%.*}" != 10 ]; then
+          echo "::error::The SDK ${SDK} builds, not a .NET 10 one."
+          exit 1
+        fi
 
     - name: Restore dependencies
       run: dotnet restore --locked-mode
@@ -221,6 +234,19 @@ jobs:
         PACKAGE_VERSION: ${{ steps.calculate_version.outputs.package_version }}
         INFORMATIONAL_VERSION: ${{ steps.calculate_version.outputs.informational_version }}
 
+    # An assembly with the folder of the build in it cannot be reproduced in another folder (ContinuousIntegrationBuild in the
+    # project file), and "Publish" would refuse the package.
+    - name: Check that the package does not contain the build folder
+      run: |
+        mkdir "${RUNNER_TEMP}/package"
+        for PACKAGE in "$ARTIFACTS_PATH"/*.nupkg "$ARTIFACTS_PATH"/*.snupkg; do
+          unzip -q "$PACKAGE" -d "${RUNNER_TEMP}/package/$(basename "$PACKAGE")"
+        done
+        if grep -rlF "$GITHUB_WORKSPACE" "${RUNNER_TEMP}/package"; then
+          echo "::error::The files above contain the folder of the build, so another build cannot reproduce them."
+          exit 1
+        fi
+
     - name: Upload NuGet package
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
@@ -230,3 +256,57 @@ jobs:
           ${{ env.ARTIFACTS_PATH }}/*.snupkg
         retention-days: 7
         if-no-files-found: error
+
+  # Builds and tests with the .NET SDK after the one of "build": consumers may compile against the package with a newer
+  # compiler. The tests still target net10.0, so the .NET 10 runtime is installed too.
+  # When the SDK moves on (e.g., to .NET 12), keep the job id (a required check) and update DOTNET_VERSION.
+  newer-sdk:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      DOTNET_VERSION: 11.0.x
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    # The last version is the SDK that builds (global.json does not pin one); the .NET 10 runtime runs the tests.
+    - name: Setup .NET 10 and the newer SDK
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: |
+          10.0.x
+          ${{ env.DOTNET_VERSION }}
+
+    - name: Check the SDK
+      run: |
+        SDK=$(dotnet --version)
+        echo "SDK: ${SDK}"
+        if [ "${SDK%%.*}" != "${DOTNET_VERSION%%.*}" ]; then
+          echo "::error::The SDK ${SDK} builds, not ${DOTNET_VERSION}."
+          exit 1
+        fi
+
+    - name: Restore dependencies
+      run: dotnet restore --locked-mode
+
+    # Directory.Build.props turns warnings into errors on GitHub Actions, also those of the newer compiler.
+    - name: Build
+      run: dotnet build --no-restore --configuration Release
+
+    - name: Test
+      run: dotnet test --no-build --configuration Release --results-directory "$RESULTS_PATH" --report-xunit-trx
+
+    - name: Upload test results
+      if: ${{ failure() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: test-results-newer-sdk
+        path: ${{ env.RESULTS_PATH }}
+        retention-days: 7
+        if-no-files-found: warn

@@ -13,7 +13,10 @@ using Maple.Results.Extensions.HttpClient.Options;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Fakes;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.Helpers;
 using Maple.Results.Extensions.HttpClient.Tests.Unit.TestingInfrastructure.TestData;
+using System.IO.Compression;
 using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Mime;
 
 namespace Maple.Results.Extensions.HttpClient.Tests.Unit.HttpResponseMessageExtensionsTests;
 
@@ -131,6 +134,43 @@ public sealed class HttpResponseMessageExtensionsContentFailureUnitTests
         result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
     }
 
+    // What a handler with AutomaticDecompression gives for a corrupt body, when HttpClient does not buffer it (ResponseHeadersRead).
+    [Fact]
+    public async Task ToResultAsync_ErrorResponseWhoseContentCannotBeDecompressed_ReturnsUnreadableContent()
+    {
+        // Arrange
+        using var content = CreateCorruptGZipContent();
+        using var response = ResponseFactory.Create(HttpStatusCode.BadGateway, content);
+
+        // Act
+        var result = await response.ToResultAsync(cancellationToken: CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.Category.ShouldBe(ErrorCategory.Unavailable);
+        result.Error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
+        result.Error.Detail.ShouldBeNull();
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.BadGateway);
+    }
+
+    [Fact]
+    public async Task ToResultFromJsonAsync_SuccessResponseWhoseContentCannotBeDecompressed_ReturnsUnreadableContent()
+    {
+        // Arrange
+        using var content = CreateCorruptGZipContent();
+        using var response = ResponseFactory.Create(HttpStatusCode.OK, content);
+
+        // Act
+        var result = await response.ToResultFromJsonAsync<Order>(cancellationToken: CancellationToken);
+
+        // Assert
+        result.Error.ShouldNotBeNull();
+        result.Error.Category.ShouldBe(ErrorCategory.Unavailable);
+        result.Error.TypeUri.ShouldBe(HttpClientErrors.UnreadableContent.Uri);
+        result.Error.Detail.ShouldBeNull();
+        result.Error.ShouldHaveItem<HttpResponseStatus>().StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
     #endregion
 
     #region the exceptions
@@ -141,6 +181,7 @@ public sealed class HttpResponseMessageExtensionsContentFailureUnitTests
         {
             { new IOException("The connection was reset."), "System.IO.IOException" },
             { new EndOfStreamException("The stream ended."), "System.IO.EndOfStreamException" },
+            { new InvalidDataException("The archive entry was compressed using an unsupported compression method."), "System.IO.InvalidDataException" },
             { new HttpRequestException("The request failed."), "System.Net.Http.HttpRequestException" },
             { new HttpIOException(HttpRequestError.Unknown, "Unknown."), "System.Net.Http.HttpIOException" },
         };
@@ -427,6 +468,22 @@ public sealed class HttpResponseMessageExtensionsContentFailureUnitTests
         received.DefaultCategory.ShouldBe(ErrorCategory.Failure);
         received.DefaultTitle.ShouldBe("OK");
         mapStatusCalls.ShouldBe(0);
+    }
+
+    #endregion
+
+    #region helper methods
+
+    /// <summary>
+    /// A JSON content whose stream decompresses bytes that are not in the gzip format.
+    /// </summary>
+    private static StreamContent CreateCorruptGZipContent()
+    {
+        var compressedStream = new MemoryStream("This is not a gzip body."u8.ToArray());
+        var content = new StreamContent(new GZipStream(compressedStream, CompressionMode.Decompress));
+        content.Headers.ContentType = new MediaTypeHeaderValue(MediaTypeNames.Application.Json);
+
+        return content;
     }
 
     #endregion

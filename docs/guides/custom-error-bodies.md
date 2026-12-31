@@ -82,7 +82,7 @@ Both styles get the same context, and both errors get the same [items afterwards
 | `DefaultCategory` | The category of the status code (`MapStatus` or the default mapping). |
 | `DefaultTitle` | The phrase of the status code (e.g., “Not Found”); “Unknown Error” for a code that is not registered. |
 | `IsContentTruncated` | Whether the body is longer than `MaxErrorContentSize`, so that `Content` is only its start and the function gets `null` for the body. See [The size of an error body](mapping-responses.md#the-size-of-an-error-body). |
-| `RequestUri` | The *URI* of the request, or `null`. |
+| `RequestUri` | The *URI* of the request, or `null`. It can hold credentials: see [The URI of the request](mapping-responses.md#the-uri-of-the-request) before you add it to an error. |
 | `Response` | The response: its status code, headers, content headers and request. Its body has been read already. |
 | `StatusCode` | The status code of the response. |
 
@@ -141,7 +141,7 @@ After the function, every error gets the items about the response, which replace
 An exception that the function throws is not caught: it is a bug of the function, not a failure of the response.
 
 ## Threads and the synchronization context
-The methods read the content with `ConfigureAwait(false)`, as a library should, so a `mapError` function, `MapleResultHttpClientOptions.MapStatus` and `MapleResultHttpClientOptions.ConfigureError` may run on a thread-pool thread, without the `SynchronizationContext` of the caller. This holds in an application with a user interface too: WPF, Windows Forms, .NET MAUI or Blazor Server.
+The methods read the content with `ConfigureAwait(false)`, as a library should, so a `mapError` function, `MapleResultHttpClientOptions.MapStatus`, `MapleResultHttpClientOptions.MapBaseUri` and `MapleResultHttpClientOptions.ConfigureError` may run on a thread-pool thread, without the `SynchronizationContext` of the caller. This holds in an application with a user interface too: WPF, Windows Forms, .NET MAUI or Blazor Server.
 
 These functions only build the error. Do not access the elements of a user interface or other state bound to the context in them; read what they need from their arguments, and update the user interface after the `await`:
 

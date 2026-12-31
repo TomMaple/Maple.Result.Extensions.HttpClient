@@ -9,6 +9,7 @@ How `ToResultAsync`, `ToResultFromJsonAsync` and `ToResultFromJsonOrDefaultAsync
 * [An error response](#an-error-response)
 * [The category of a status code](#the-category-of-a-status-code)
 * [Problem details](#problem-details)
+* [The base of a relative URI](#the-base-of-a-relative-uri)
 * [The errors of ASP.NET Core](#the-errors-of-aspnet-core)
 * [Problem details of a success](#problem-details-of-a-success)
 * [Members of the body](#members-of-the-body)
@@ -255,7 +256,7 @@ Each member replaces a part of the error of the status code; a member that is mi
 
 | Member | Read as |
 | --- | --- |
-| `type`, `instance` | An `ErrorUri` (`ErrorUri.TryParse`). A relative reference that does not start with `/` (e.g., `out-of-credit`) is resolved against the *URI* of the request (*RFC 3986*, section 5). A missing or invalid `type` is `about:blank`, and a missing or invalid `instance` is none. |
+| `type`, `instance` | An `ErrorUri` (`ErrorUri.TryParse`). A relative reference that does not start with `/` (e.g., `out-of-credit`) is resolved against the *URI* of the request (*RFC 3986*, section 5; [below](#the-base-of-a-relative-uri)). A missing or invalid `type` is `about:blank`, and a missing or invalid `instance` is none. |
 | `title`, `detail` | As sent, cut to `MaxErrorTextLength` ([below](#the-length-of-a-text)). A missing or blank `title` keeps the phrase of the status code. |
 | `status` | Not read: the status code of the response decides the category. Only for [problem details of a success](#problem-details-of-a-success) is it read. |
 | `errors` | The error details: the array of *RFC 9457* (items with `pointer`, `detail` and `detailTemplated`), or the object of ASP.NET Core ([below](#the-errors-of-aspnet-core)). An item without a detail is dropped, and an invalid pointer is dropped from its item (*RFC 6901*, section 7), as is one over the total length of the pointers ([below](#the-length-of-the-pointers)). |
@@ -265,6 +266,36 @@ Each member replaces a part of the error of the status code; a member that is mi
 A member whose name could be taken for another one is dropped, whatever the options say: a standard member in another case (e.g., `Title`), a blank name, and a name with white space at an end. Of two members whose names differ only in case, the last one is read. A body that is not a *JSON* object, or that is not valid *JSON*, leaves the error of the status code: reading problem details never throws.
 
 A text with the escape of a lone surrogate (e.g., `\ud800`) is valid *JSON* but not valid Unicode, so it counts as a value that is not valid: a `title` keeps the phrase of the status code, a `detail` is none, a message of `errors` or a parameter of a template is dropped, and so is any other member that has one at any depth. A member with such a name is ignored; the messages of such a key of `errors` are kept without a pointer. The rest of the body is read as usual, and `HttpErrorContext.Content` keeps the body as sent.
+
+## The base of a relative URI
+A relative `type` or `instance` (e.g., `out-of-credit` or `#7`) is resolved against the *URI* of the request, without its username, password and query, as these can be credentials. For a request to `https://api.example.com/orders/42?api_key=…`, `out-of-credit` is `https://api.example.com/orders/out-of-credit`. An absolute *URI* and a reference that starts with `/` are kept as sent.
+
+So the host and the path of the request become a part of the error, which is logged and sent on. When they are not for others, `MapBaseUri` chooses another base. It gets the *URI* without the username, the password and the query:
+
+```csharp
+// The path of this API has a token: resolve against the root.
+options.MapBaseUri = uri => new Uri(uri, "/");
+
+// The host is internal: use the public address.
+options.MapBaseUri = _ => new Uri("https://api.example.com/orders/");
+
+// Use nothing of the request: a relative type is about:blank, and a relative instance is none.
+options.MapBaseUri = _ => null;
+```
+
+A relative *URI* as the result throws an `InvalidOperationException`. Any absolute *URI* is accepted, but only one with a hierarchical path (e.g., `https:`) is a useful base. With another one, .NET puts the reference where it can, and the result is rarely a *URI* that means something:
+
+| `MapBaseUri` returns | `"type": "out-of-credit"` | `"instance": "#7"` |
+| --- | --- | --- |
+| `https://api.example.com/orders/` | `https://api.example.com/orders/out-of-credit` | `https://api.example.com/orders/#7` |
+| `null` | `about:blank` | none |
+| `about:blank` | `about:out-of-credit` | `about:blank#7` |
+| `urn:example:orders` | `about:blank` | `urn:example:orders#7` |
+| `mailto:support@example.com` | `mailto:support@example.comout-of-credit` | `mailto:support@example.com#7` |
+
+With the `urn:` base, `out-of-credit` gives `urn:out-of-credit`, which is not a valid *URN*, so the type is `about:blank`.
+
+So `about:blank` is not the same as `null`. If you expect a relative `type` to become `about:blank` and a relative `instance` to be dropped, return `null`.
 
 ## The errors of ASP.NET Core
 `ValidationProblemDetails` of ASP.NET Core writes `errors` as an object, with the names of the .NET properties as the keys:
@@ -488,7 +519,7 @@ After the body was mapped (by the problem details reader or by a `mapError` func
 
 The retry hint is described in [Retry Hint](retry-hint.md), and the headers that the options name in [Headers of the response](#headers-of-the-response); [Response Headers](response-headers.md) lists the headers that are read by default. Then `MapleResultHttpClientOptions.ConfigureError` runs, last, so what it sets is kept. It runs for every error that `ToResultAsync` returns, also for the errors of this package.
 
-Nothing about the request is stored: not its method, not its *URI* and none of its headers. An application that wants the method next to the error adds it in `ConfigureError`:
+Nothing about the request is stored: not its method, not its *URI* (only a relative `type` or `instance` is [resolved against it](#the-base-of-a-relative-uri)) and none of its headers. An application that wants the method next to the error adds it in `ConfigureError`:
 
 ```csharp
 var options = new MapleResultHttpClientOptions
@@ -517,6 +548,53 @@ if (error.IsRetryable()
 ```
 
 The request of a response is the last one that was sent: after a redirect of 301, 302 or 303, `HttpClient` has changed a `POST` to a `GET`.
+
+### The URI of the request
+`HttpErrorContext.RequestUri` is the whole *URI* of the request, with a username, a password and a query that can be credentials. Remove them before the *URI* becomes a part of the error, which is logged and sent on. `Uri` has no method for exactly that; these are the ways to leave parts out:
+
+```csharp
+var uri = new Uri("https://user:password@api.example.com/orders/42?api_key=secret");
+
+// 1. Without the query and the fragment, as a string. The username and the password stay.
+var leftPart = uri.GetLeftPart(UriPartial.Path);
+// https://user:password@api.example.com/orders/42
+
+// 2. Only the parts that are named, as a string.
+var components = uri.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped);
+// https://api.example.com/orders/42
+
+// 3. Without the query, as a Uri. The username, the password and the fragment stay.
+var withoutQuery = new UriBuilder(uri) { Query = string.Empty }.Uri;
+// https://user:password@api.example.com/orders/42
+
+// 4. Without the username, the password and the query, as a Uri. The fragment stays; clear Fragment too to remove it.
+var withoutCredentials = new UriBuilder(uri) { UserName = string.Empty, Password = string.Empty, Query = string.Empty }.Uri;
+// https://api.example.com/orders/42
+```
+
+For an error, use the second or the fourth. `GetComponents` throws an `InvalidOperationException` for a `Uri` that was created with `UriCreationOptions.DangerousDisablePathAndQueryCanonicalization`, and `UriBuilder` does not, so the fourth works for every request:
+
+```csharp
+var options = new MapleResultHttpClientOptions
+{
+    ConfigureError = (context, builder) =>
+    {
+        if (context.RequestUri is not { IsAbsoluteUri: true } requestUri)
+            return;
+
+        var uriBuilder = new UriBuilder(requestUri)
+        {
+            UserName = string.Empty,
+            Password = string.Empty,
+            Query = string.Empty
+        };
+
+        builder.WithMetadata("requestUri", uriBuilder.Uri.AbsoluteUri);
+    }
+};
+```
+
+The host and the path stay in all four. A secret in the path (e.g., a token) has to be removed by hand, or the *URI* left out.
 
 ## Headers of the response
 The package reads a few headers on its own, e.g., `Retry-After` and `retry-after-ms` for the retry hint; [Response Headers](response-headers.md) lists them, with what they add and when. Any other header of the response is stored only when the options name it, as metadata. An entry of `MapleResultHttpClientOptions.MetadataFromHeaders` has the key of the metadata and the names of one or more headers:
@@ -647,8 +725,8 @@ Only a failure of the content becomes an error (see [The errors of this package]
 * `OperationCanceledException`: the `cancellationToken` was canceled; a cancellation is never turned into an error.
 * `ObjectDisposedException`: the content has to be read and was disposed.
 * `NotSupportedException`: the `JsonSerializerOptions` have no metadata of a type that has to be read (e.g., a source-generated context that does not name it), also one of `ExtensionsFromBody` or `MetadataFromBody`; see [Native AOT](../../README.md#native-aot).
-* `InvalidOperationException`: a `mapError` function returned `null`, `MapStatus` returned a value that is not a category, or the `JsonSerializerOptions` have no resolver where reflection-based serialization is disabled.
-* An exception of a `mapError` function, of `MapStatus`, of `ConfigureError`, of the naming policy, or of a function or an item of `ExtensionsFromBody` or `MetadataFromBody`.
+* `InvalidOperationException`: a `mapError` function returned `null`, `MapStatus` returned a value that is not a category, `MapBaseUri` returned a relative *URI*, or the `JsonSerializerOptions` have no resolver where reflection-based serialization is disabled.
+* An exception of a `mapError` function, of `MapStatus`, of `MapBaseUri`, of `ConfigureError`, of the naming policy, or of a function or an item of `ExtensionsFromBody` or `MetadataFromBody`.
 
 A failure before there is a response (e.g., no connection, a timeout of `HttpClient`) stays the exception of `HttpClient` when a method is called on the response. Called on the task of the request, it becomes an error; see [Requests Without a Response](requests-without-a-response.md).
 

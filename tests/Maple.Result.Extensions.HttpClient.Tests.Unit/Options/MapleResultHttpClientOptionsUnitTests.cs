@@ -29,6 +29,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
 
         // Assert
         sut.JsonSerializerOptions.ShouldBeSameAs(JsonSerializerOptions.Web);
+        sut.MapBaseUri.ShouldBeNull();
         sut.MapStatus.ShouldBeNull();
         sut.ErrorKeyNamingPolicy.ShouldBeNull();
         sut.ConfigureError.ShouldBeNull();
@@ -195,6 +196,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
 
         // Assert
         sut.JsonSerializerOptions.ShouldBeSameAs(JsonSerializerOptions.Web);
+        sut.MapBaseUri.ShouldBeNull();
         sut.MapStatus.ShouldBeNull();
         sut.ErrorKeyNamingPolicy.ShouldBeNull();
         sut.ConfigureError.ShouldBeNull();
@@ -536,11 +538,13 @@ public sealed class MapleResultHttpClientOptionsUnitTests
     {
         // Arrange
         Func<HttpStatusCode, ErrorCategory?> mapStatus = _ => ErrorCategory.Timeout;
+        Func<Uri, Uri?> mapBaseUri = _ => null;
         Action<HttpErrorContext, ErrorBuilder> configureError = (_, _) => { };
         var jsonSerializerOptions = new JsonSerializerOptions();
         var sut = new MapleResultHttpClientOptions
         {
             JsonSerializerOptions = jsonSerializerOptions,
+            MapBaseUri = mapBaseUri,
             MapStatus = mapStatus,
             ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase,
             ConfigureError = configureError,
@@ -562,6 +566,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
 
         // Assert
         sut.JsonSerializerOptions.ShouldBeSameAs(jsonSerializerOptions);
+        sut.MapBaseUri.ShouldBeSameAs(mapBaseUri);
         sut.MapStatus.ShouldBeSameAs(mapStatus);
         sut.ErrorKeyNamingPolicy.ShouldBeSameAs(JsonNamingPolicy.CamelCase);
         sut.ConfigureError.ShouldBeSameAs(configureError);
@@ -624,6 +629,40 @@ public sealed class MapleResultHttpClientOptionsUnitTests
         // Assert
         JsonSerializerOptions.Web.IsReadOnly.ShouldBeTrue();
         JsonSerializerOptions.Web.TypeInfoResolver.ShouldBeSameAs(resolver);
+    }
+
+    #endregion
+
+    #region MapBaseUri
+
+    [Fact]
+    public void MapBaseUri_Set_IsReturned()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        Func<Uri, Uri?> mapBaseUri = _ => null;
+
+        // Act
+        sut.MapBaseUri = mapBaseUri;
+
+        // Assert
+        sut.MapBaseUri.ShouldBeSameAs(mapBaseUri);
+    }
+
+    [Fact]
+    public void MapBaseUri_SetOnReadOnlyOptions_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.MapBaseUri = _ => null);
+
+        // Assert
+        var invalidOperationException = exception.ShouldBeOfType<InvalidOperationException>();
+        invalidOperationException.Message.ShouldContain("read-only");
+        sut.MapBaseUri.ShouldBeNull();
     }
 
     #endregion
@@ -1414,6 +1453,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
             ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase,
             IncludeExceptionMessage = true,
             JsonSerializerOptions = new JsonSerializerOptions(JsonSerializerOptions.Web),
+            MapBaseUri = _ => null,
             MapStatus = _ => ErrorCategory.Conflict,
             MapSuccessProblemDetailsAsError = false,
             MaxErrorContentSize = 4096,

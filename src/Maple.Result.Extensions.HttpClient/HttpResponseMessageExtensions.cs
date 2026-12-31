@@ -50,13 +50,13 @@ namespace Maple.Results.Extensions.HttpClient;
 ///     </para>
 ///     <para>
 ///         The content is read without the captured <see cref="SynchronizationContext" /> (<c>ConfigureAwait(false)</c>), so the
-///         functions of the caller (a <c>mapError</c> function, <see cref="MapleResultHttpClientOptions.MapStatus" /> and
-///         <see cref="MapleResultHttpClientOptions.ConfigureError" />) may run on a thread-pool thread, also in an application with a user interface
-///         (e.g., WPF, Windows Forms, .NET MAUI or Blazor Server). They only build the error: they do not access the elements of a user
-///         interface or other state bound to the context. <see cref="ResultConfiguration.ContinueOnCapturedContext" /> does not change
-///         this, as it is the default of the delegates of the asynchronous extension methods of <i>Maple.Result</i> (e.g.,
-///         <c>ThenAsync</c> or <c>MatchAsync</c>). The code after the <c>await</c> of a method of this class continues on the context
-///         of the caller.
+///         functions of the caller (a <c>mapError</c> function, <see cref="MapleResultHttpClientOptions.MapStatus" />,
+///         <see cref="MapleResultHttpClientOptions.MapBaseUri" /> and <see cref="MapleResultHttpClientOptions.ConfigureError" />) may run on
+///         a thread-pool thread, also in an application with a user interface (e.g., WPF, Windows Forms, .NET MAUI or Blazor Server). They
+///         only build the error: they do not access the elements of a user interface or other state bound to the context.
+///         <see cref="ResultConfiguration.ContinueOnCapturedContext" /> does not change this, as it is the default of the delegates of the
+///         asynchronous extension methods of <i>Maple.Result</i> (e.g., <c>ThenAsync</c> or <c>MatchAsync</c>). The code after the
+///         <c>await</c> of a method of this class continues on the context of the caller.
 ///     </para>
 /// </remarks>
 public static class HttpResponseMessageExtensions
@@ -100,8 +100,9 @@ public static class HttpResponseMessageExtensions
         ///         <item>
         ///             <description>
         ///                 <c>type</c> and <c>instance</c>: read with <see cref="ErrorUri.TryParse" />; a relative reference that does not
-        ///                 start with <c>/</c> (e.g., <c>out-of-credit</c>) is resolved against the URI of the request. A missing or invalid
-        ///                 <c>type</c> is <c>about:blank</c>, and a missing or invalid <c>instance</c> is none.
+        ///                 start with <c>/</c> (e.g., <c>out-of-credit</c>) is resolved against the URI of the request, without its
+        ///                 username, password and query, or against the one that <see cref="MapleResultHttpClientOptions.MapBaseUri" /> chooses.
+        ///                 A missing or invalid <c>type</c> is <c>about:blank</c>, and a missing or invalid <c>instance</c> is none.
         ///             </description>
         ///         </item>
         ///         <item>
@@ -173,8 +174,9 @@ public static class HttpResponseMessageExtensions
         /// </remarks>
         /// <exception cref="ArgumentNullException">If the <paramref name="response" /> is <see langword="null" />.</exception>
         /// <exception cref="InvalidOperationException">
-        ///     If <see cref="MapleResultHttpClientOptions.MapStatus" /> returns a value that is not a defined <see cref="ErrorCategory" />, or
-        ///     the options cannot be made read-only (see <see cref="MapleResultHttpClientOptions.MakeReadOnly" />).
+        ///     If <see cref="MapleResultHttpClientOptions.MapStatus" /> returns a value that is not a defined <see cref="ErrorCategory" />,
+        ///     <see cref="MapleResultHttpClientOptions.MapBaseUri" /> returns a relative URI, or the options cannot be made read-only (see
+        ///     <see cref="MapleResultHttpClientOptions.MakeReadOnly" />).
         /// </exception>
         /// <exception cref="OperationCanceledException">
         ///     If the <paramref name="cancellationToken" /> is canceled; a cancellation is never turned into an error.

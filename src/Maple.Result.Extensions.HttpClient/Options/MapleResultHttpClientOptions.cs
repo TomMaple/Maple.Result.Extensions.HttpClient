@@ -198,6 +198,45 @@ public sealed class MapleResultHttpClientOptions
     } = GetWebJsonSerializerOptions();
 
     /// <summary>
+    ///     Gets or sets a function that chooses the base URI against which a relative <c>type</c> or <c>instance</c> of a problem details
+    ///     body (e.g., <c>out-of-credit</c>) is resolved.
+    /// </summary>
+    /// <value>
+    ///     The function, or <see langword="null" /> (the default) to resolve against the URI of the request, without its username, password
+    ///     and query.
+    /// </value>
+    /// <remarks>
+    ///     <para>
+    ///         The function gets the URI of the request without its username, password and query, which can be credentials, and returns an
+    ///         absolute URI. The scheme, the host, the port and the path of that URI become a part of the error, which is logged and sent on:
+    ///         set the function when one of them is not for others, e.g., a token in the path or the name of an internal host. With
+    ///         <see langword="null" /> as its result, the reference is not resolved and counts as invalid: such a <c>type</c> is
+    ///         <c>about:blank</c>, and such an <c>instance</c> is none. Return <see langword="null" /> for this, not <c>about:blank</c>: that
+    ///         is an absolute URI, so the reference is resolved against it (e.g., to <c>about:out-of-credit</c>).
+    ///     </para>
+    ///     <para>
+    ///         It is called for each relative reference that does not start with <c>/</c>, when the URI of the request is known. An absolute
+    ///         URI and a reference that starts with <c>/</c> are kept as sent.
+    ///     </para>
+    ///     <para>
+    ///         A relative URI as its result makes the method that maps the response throw an <see cref="InvalidOperationException" />, and an
+    ///         exception that the function throws is not caught. It may run on a thread-pool thread, without the
+    ///         <see cref="System.Threading.SynchronizationContext" /> of the caller (see <see cref="HttpResponseMessageExtensions" />).
+    ///     </para>
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
+    public Func<Uri, Uri?>? MapBaseUri
+    {
+        get;
+        set
+        {
+            EnsureMutable();
+
+            field = value;
+        }
+    }
+
+    /// <summary>
     ///     Gets or sets a function that chooses the category of an error from the status code of the response.
     /// </summary>
     /// <value>The function, or <see langword="null" /> (the default) to use <see cref="GetDefaultCategory" /> for every status code.</value>
@@ -608,6 +647,7 @@ public sealed class MapleResultHttpClientOptions
             ErrorKeyNamingPolicy = ErrorKeyNamingPolicy,
             IncludeExceptionMessage = IncludeExceptionMessage,
             JsonSerializerOptions = JsonSerializerOptions,
+            MapBaseUri = MapBaseUri,
             MapStatus = MapStatus,
             MapSuccessProblemDetailsAsError = MapSuccessProblemDetailsAsError,
             MaxErrorContentSize = MaxErrorContentSize,

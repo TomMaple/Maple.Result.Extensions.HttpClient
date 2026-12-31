@@ -208,7 +208,7 @@ In 0.12, the title of an error without a problem details title was the body itse
 | | 0.12 | 3.0 |
 | --- | --- | --- |
 | Which bodies | any *JSON* body | `application/json`, `+json` (e.g., `application/problem+json`), or a *JSON* object without a `Content-Type` |
-| `type`, `instance` | only `http`, `https` and `tag` URIs | any *URI* reference (`ErrorUri.TryParse`); a relative one that does not start with `/` is resolved against the *URI* of the request |
+| `type`, `instance` | only `http`, `https` and `tag` URIs | any *URI* reference (`ErrorUri.TryParse`); a relative one that does not start with `/` is resolved against the *URI* of the request, without its username, password and query (see `MapBaseUri`) |
 | `detailTemplated` | `messageId` and `params` | `templateId` and `params`, the format of the core |
 | `errors` object of ASP.NET Core | the key as the pointer (e.g., `Items[0].Name`) | the key converted to a *JSON Pointer* (`/Items/0/Name`), with an optional naming policy |
 | `title`, `detail` | as sent | as sent, cut to `MaxErrorTextLength` characters (2048 by default) |
@@ -250,7 +250,7 @@ The errors that this package creates have new types and titles, and their data i
 ### Exceptions and failures while reading
 In 0.12, any exception while an error was mapped, including one of your mapper, became a `Failure` error of the type `…errorResponse.json.invalid`. In 3.0:
 
-* An exception of a `mapError` function, of `MapStatus` or of `ConfigureError` is not caught.
+* An exception of a `mapError` function, of `MapStatus`, of `MapBaseUri` or of `ConfigureError` is not caught.
 * A body that is not a `TError` is not an error: the function gets `null` and the text in `context.Content`.
 * A failure while the content is read (e.g., the connection drops) is the error `HttpClientErrors.UnreadableContent` of the category `Unavailable`, for any status code.
 * A cancellation throws an `OperationCanceledException`; every overload takes a `CancellationToken`.
@@ -260,7 +260,7 @@ In 0.12, any exception while an error was mapped, including one of your mapper, 
 ## New features
 * **The status code on every error:** `error.TryGetHttpStatusCode(out var statusCode)`, from the item `HttpResponseStatus`. What the package knows about a failed request or an exception is in the items `HttpRequestFailure` and `ExceptionInfo`; see [The extension items](guides/mapping-responses.md#the-extension-items).
 * **Members of problem details:** `traceId`, and the members that you name, as metadata (`MetadataFromBody`) or as extension items, objects of your own types (`ExtensionsFromBody`); see [Members of the body](guides/mapping-responses.md#members-of-the-body).
-* **Options per request and per client:** `MapleResultHttpClientOptions` on a request (`RequestOptionsKey`) or for a client of `IHttpClientFactory` (`AddMapleResult`); `MapStatus`, `ErrorKeyNamingPolicy` and `ConfigureError`.
+* **Options per request and per client:** `MapleResultHttpClientOptions` on a request (`RequestOptionsKey`) or for a client of `IHttpClientFactory` (`AddMapleResult`); `MapStatus`, `MapBaseUri`, `ErrorKeyNamingPolicy` and `ConfigureError`.
 * **Headers of the response:** `MapleResultHttpClientOptions.MetadataFromHeaders` stores the headers that you name (e.g., `X-Request-ID`) in the metadata of the error; see [Headers of the response](guides/mapping-responses.md#headers-of-the-response).
 * **Retry hint:** the `Retry-After` header of every 4xx and 5xx as the `RetryAfter` item of `Maple.Result.Extensions.Resilience.Abstractions`, and the `retryAfter` and `retryable` of a body as its items `RetryAfter` and `Retryable`. A hint makes an error of any category retryable; see [Retry Hint](guides/retry-hint.md).
 * **Native AOT and trimming:** no reflection of its own; with a source-generated `JsonSerializerContext` for your types; see [Native AOT](../README.md#native-aot).

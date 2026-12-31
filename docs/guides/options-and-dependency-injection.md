@@ -18,6 +18,7 @@ How to set the options of the mapping, `MapleResultHttpClientOptions`: for one c
 | --- | --- | --- |
 | `JsonSerializerOptions` | `JsonSerializerOptions.Web` | Reads the value of a successful response and the body of an error as a type of the caller. A Native AOT application sets options with a source-generated resolver (see [Native AOT](../../README.md#native-aot)). |
 | `MapStatus` | `null` | Chooses the category of a status code; `null` from the function leaves the code to the default mapping. See [The category of a status code](mapping-responses.md#the-category-of-a-status-code). |
+| `MapBaseUri` | `null` | Chooses the base against which a relative `type` or `instance` of a problem details body is resolved, in place of the *URI* of the request without its username, password and query; `null` from the function resolves nothing. See [The base of a relative URI](mapping-responses.md#the-base-of-a-relative-uri). |
 | `ErrorKeyNamingPolicy` | `null` (keeps the case) | Changes the names in the keys of the `errors` object of ASP.NET Core when they become *JSON Pointers*, e.g., `JsonNamingPolicy.CamelCase`. See [The errors of ASP.NET Core](mapping-responses.md#the-errors-of-aspnet-core). |
 | `MetadataFromBody` | empty | The members of a problem details body that are kept as metadata of its error: names, functions over the name, or a name with the type of its value. `traceId` and the retry hint are read without it. See [Members as metadata](mapping-responses.md#members-as-metadata). |
 | `ExtensionsFromBody` | empty | The members of a problem details body that become extension items of its error, each an object of a type of its own. See [Members as extension items](mapping-responses.md#members-as-extension-items). |
@@ -133,7 +134,7 @@ services.AddHttpClient<OrdersClient>(client => client.BaseAddress = new Uri("htt
 
 `OrdersClient` maps a 404 to `Failure` and a 422 to `Validation`, as the defaults do, and keeps their naming policy and their header. Every other client has the options of the defaults, which the function of a client does not change.
 
-* **A setting** replaces the one of the defaults. **A function** of the defaults (`MapStatus`, `ConfigureError`) runs only if the new one calls it, as above.
+* **A setting** replaces the one of the defaults. **A function** of the defaults (`MapStatus`, `MapBaseUri`, `ConfigureError`) runs only if the new one calls it, as above.
 * **The collections** (`ExtensionsFromBody`, `MetadataFromBody`, `MetadataFromHeaders`, `RateLimitResets`, `RateLimitResetStatusCodes`) keep the entries of the defaults, and the function adds to them, or removes entries with `Remove` and `Clear`, e.g., `options.MetadataFromHeaders.Remove("requestId")`. To change an entry, remove it and add it again; it is the last one then. A function of `MetadataFromBody` has no name, so only `Clear` removes it.
 * **To start again** without the options of the defaults, use `AddMapleResult()` or a function that returns the options: they replace those of the defaults as a whole.
 * **The `JsonSerializerOptions`** of the defaults are read-only: assign new ones to change them, e.g., `new JsonSerializerOptions(options.JsonSerializerOptions) { … }`.

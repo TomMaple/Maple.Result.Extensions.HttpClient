@@ -89,7 +89,7 @@ A date of `Retry-After` is on the clock of the server, and the readers compare i
 | `Retry-After: Wed, 21 Oct 2026 07:28:00 GMT` and `Date: Wed, 21 Oct 2026 07:30:00 GMT` | 2026-10-21 07:24:00 UTC: the wait is over |
 | `Retry-After: Wed, 21 Oct 2026 08:28:00 GMT`, without `Date` | 2026-10-21 08:28:00 UTC, as it is |
 
-The hint stays a date, as the server sent one: the item has no `Delay`, and its `Kind` is `RetryAfterKind.Date`. When the two clocks agree, the wait gets longer by the time the response took to arrive, and by less than a second as `Date` has whole seconds; it never gets shorter. A date before `Date` is no special case: the stored date is before the moment of receipt, so `GetRemaining` gives zero and the error is retryable by its hint.
+The hint stays a date, as the server sent one: the item has no `Delay`. When the two clocks agree, the wait gets longer by the time the response took to arrive, and by less than a second as `Date` has whole seconds; it never gets shorter. A date before `Date` is no special case: the stored date is before the moment of receipt, so `GetRemaining` gives zero and the error is retryable by its hint.
 
 The date is stored as the server sent it when:
 
@@ -97,7 +97,7 @@ The date is stored as the server sent it when:
 * the response has an `Age` header: it comes from a cache, and its `Date` is when the origin server wrote it, not when it was sent (*RFC 9111*, section 5.1). A cache never stores a `429`, and stores a `503` only when told to, so this is rare;
 * the correction is outside the range of `DateTimeOffset` (e.g., a `Date` in the year 9999).
 
-A reset of a [rate limit](#rate-limits) that is a Unix time or a date is corrected in the same way. The correction is always on. `ConfigureError` runs after it, so it can still store the date of `context.Response.Headers.RetryAfter` as it is. The date in a `retryAfter` member of a body is not corrected: the body may come from another server than the one that wrote `Date` (e.g., a service behind a gateway).
+A reset of a [rate limit](#rate-limits) that is a Unix time or a date is corrected in the same way. The correction is always on. `ConfigureError` runs after it, so it can still store the date of `context.Response.Headers.RetryAfter` as it is. The date in a `retryAfter` member of a body is not corrected: the body may come from another server than the one that wrote `Date` (e.g., a service behind a gateway). When the body has `seconds` too, `GetRemaining` gives that delay at most, so a clock that is ahead makes the wait no longer; an `at` alone has no such limit ([When the clocks differ](https://github.com/TomMaple/Maple.Result.Extensions.Resilience.Abstractions/blob/main/docs/guides/retry-hint.md#when-the-clocks-differ)).
 
 ## The header wins over the body
 The hint of the headers is set after the body was mapped (by the problem details reader or by a `mapError` function). An error has one `RetryAfter` item, so the header replaces a `retryAfter` of the body, whatever the case of its name. A date replaces a delay and the other way round. A `detailTemplated` of the body is not touched.

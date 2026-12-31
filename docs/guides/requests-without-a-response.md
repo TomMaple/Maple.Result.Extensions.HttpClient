@@ -96,9 +96,9 @@ With `AutomaticDecompression`, the handler decompresses the body while it is rea
 | | `HttpClient` buffers it (the default) | The package reads it (`ResponseHeadersRead`) |
 | --- | --- | --- |
 | *gzip*, *deflate* | `InvalidDataException` propagates | `UnreadableContent` |
-| *Brotli* | `InvalidOperationException` propagates | `InvalidOperationException` propagates |
+| *Brotli* | `InvalidOperationException` propagates | `UnreadableContent` |
 
-The exceptions that propagate can also be a mistake in the calling code (e.g., an `InvalidOperationException` for a request message that was already sent), and their type does not tell the two apart. For a server that sends such bodies, use `ResponseHeadersRead` and leave *Brotli* out of `AutomaticDecompression`.
+The exceptions that propagate can also be a mistake in the calling code (e.g., an `InvalidOperationException` for a request message that was already sent), and their type does not tell the two apart. For a server that sends such bodies, use `ResponseHeadersRead`: the `ExceptionInfo` item of the error has the type `System.IO.InvalidDataException` for each of the formats.
 
 ## What propagates
 Only the two failures above become an error. Everything else propagates as it is, the same instance with its stack trace:

@@ -146,7 +146,8 @@ public static class HttpResponseMessageExtensions
         ///     <para>
         ///         Every text that becomes a part of the error (the <c>title</c>, the <c>detail</c>, the details of <c>errors</c>, the
         ///         parameters of a template and the texts of the other members) is cut to <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" />
-        ///         characters, 2048 by default.
+        ///         characters, 2048 by default. The pointers of the error details are not cut: a detail whose pointer would exceed the total
+        ///         length of <see cref="MapleResultHttpClientOptions.MaxErrorPointersLength" /> is kept without it.
         ///     </para>
         ///     <para>
         ///         A body that is not a <i>JSON</i> object and a member of the wrong type do not throw: the error of the status code, or that

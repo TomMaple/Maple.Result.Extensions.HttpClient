@@ -29,6 +29,7 @@ An instance is created with its parameterless constructor and the default settin
 | [MapStatus](MapleResultHttpClientOptions_MapStatus.md) | Gets or sets a function that chooses the category of an error from the status code of the response. |
 | [MapSuccessProblemDetailsAsError](MapleResultHttpClientOptions_MapSuccessProblemDetailsAsError.md) | Gets or sets a value that tells whether a response with a success status code and a problem details body (`application/problem+json`) is an error. |
 | [MaxErrorContentSize](MapleResultHttpClientOptions_MaxErrorContentSize.md) | Gets or sets the greatest size of the body of an error that is read, in bytes; a longer body is not parsed. |
+| [MaxErrorPointersLength](MapleResultHttpClientOptions_MaxErrorPointersLength.md) | Gets or sets the greatest total length of the pointers that the error details of one body have, in characters; an error detail whose pointer does not fit is kept without it. |
 | [MaxErrorTextLength](MapleResultHttpClientOptions_MaxErrorTextLength.md) | Gets or sets the greatest length of a text that is read from the body of an error, in characters; a longer text is cut. |
 | [MaxHeaderMetadataLength](MapleResultHttpClientOptions_MaxHeaderMetadataLength.md) | Gets or sets the greatest length of a value that an entry of `MetadataFromHeaders` stores, in characters; a longer value is cut. |
 | [MetadataFromBody](MapleResultHttpClientOptions_MetadataFromBody.md) | Gets the members of a problem details body that are kept as the metadata of its error, e.g., `orderId`. |

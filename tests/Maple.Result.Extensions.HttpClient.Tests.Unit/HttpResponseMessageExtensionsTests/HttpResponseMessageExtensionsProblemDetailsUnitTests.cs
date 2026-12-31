@@ -1294,6 +1294,118 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
 
     #endregion
 
+    #region the length of the pointers
+
+    // The key is in the body once, and its pointer in the error once per message: 100 pointers of 20,001 characters from a body of about 20 KB.
+    [Fact]
+    public async Task ToResultAsync_LongKeyWithManyMessages_KeepsThePointersUpToTheDefaultLimit()
+    {
+        // Arrange
+        var key = new string('k', 20_000);
+        var messages = string.Join(",", Enumerable.Repeat("\"a\"", 100));
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, $$$"""{"errors":{"{{{key}}}":[{{{messages}}}]}}""");
+
+        // Act
+        var error = await ReadErrorAsync(response);
+
+        // Assert
+        var errorDetails = error.GetErrorDetails();
+        errorDetails.Count.ShouldBe(100);
+        errorDetails.Count(errorDetail => errorDetail.Detail == "a").ShouldBe(100);
+        errorDetails.Count(errorDetail => errorDetail.PropertyPointer == $"/{key}").ShouldBe(52);
+        errorDetails.Count(errorDetail => errorDetail.PropertyPointer is null).ShouldBe(48);
+    }
+
+    [Theory]
+    [InlineData("""{"errors":{"Name":["a","b","c"]}}""")]
+    [InlineData("""{"errors":[{"pointer":"/Name","detail":"a"},{"pointer":"/Name","detail":"b"},{"pointer":"/Name","detail":"c"}]}""")]
+    public async Task ToResultAsync_PointersLongerThanTheLimit_KeepsTheDetailWithoutAPointer(string body)
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, body);
+        var options = new MapleResultHttpClientOptions { MaxErrorPointersLength = 14 };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.GetErrorDetails().ShouldBe([new ErrorDetail("/Name", "a"), new ErrorDetail("/Name", "b"), new ErrorDetail(null, "c")]);
+    }
+
+    [Theory]
+    [InlineData("""{"errors":{"Name":["a","b","c"]}}""")]
+    [InlineData("""{"errors":[{"pointer":"/Name","detail":"a"},{"pointer":"/Name","detail":"b"},{"pointer":"/Name","detail":"c"}]}""")]
+    public async Task ToResultAsync_PointersAsLongAsTheLimit_KeepsThemAll(string body)
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, body);
+        var options = new MapleResultHttpClientOptions { MaxErrorPointersLength = 15 };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.GetErrorDetails().ShouldBe([new ErrorDetail("/Name", "a"), new ErrorDetail("/Name", "b"), new ErrorDetail("/Name", "c")]);
+    }
+
+    [Fact]
+    public async Task ToResultAsync_ShorterPointerAfterOneOverTheLimit_IsKeptWhenItFits()
+    {
+        // Arrange
+        const string Body = """{"errors":{"LongName":["a","b"],"Id":["c","d"],"":["e"]}}""";
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, Body);
+        var options = new MapleResultHttpClientOptions { MaxErrorPointersLength = 12 };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.GetErrorDetails()
+            .ShouldBe(
+            [
+                new ErrorDetail("/LongName", "a"),
+                new ErrorDetail(null, "b"),
+                new ErrorDetail("/Id", "c"),
+                new ErrorDetail(null, "d"),
+                new ErrorDetail("", "e")
+            ]);
+    }
+
+    // Only the pointers that are in the error count.
+    [Theory]
+    [InlineData("""{"errors":{"LongName":[" ",42],"Name":["a"]}}""")]
+    [InlineData("""{"errors":[{"pointer":"LongName","detail":"a"},{"pointer":"/LongName"},{"pointer":"/Name","detail":"a"}]}""")]
+    public async Task ToResultAsync_PointersThatAreDropped_AreNotCounted(string body)
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, body);
+        var options = new MapleResultHttpClientOptions { MaxErrorPointersLength = 5 };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.GetErrorDetails()[^1].ShouldBe(new ErrorDetail("/Name", "a"));
+    }
+
+    [Fact]
+    public async Task ToResultAsync_MaxErrorPointersLengthNull_KeepsAllThePointers()
+    {
+        // Arrange
+        var key = new string('k', 20_000);
+        var messages = string.Join(",", Enumerable.Repeat("\"a\"", 100));
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.BadRequest, $$$"""{"errors":{"{{{key}}}":[{{{messages}}}]}}""");
+        var options = new MapleResultHttpClientOptions { MaxErrorPointersLength = null };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.GetErrorDetails().Count(errorDetail => errorDetail.PropertyPointer == $"/{key}").ShouldBe(100);
+    }
+
+    #endregion
+
     #region round trip
 
     // An error written in the format of the core by another service reads back equal, apart from the entries about the response, with

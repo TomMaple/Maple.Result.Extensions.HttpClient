@@ -2,7 +2,7 @@
 ## Definition
 Namespace: [Maple.Results.Extensions.HttpClient.Options](../namespace.md)<br>
 Assembly: Maple.Result.Extensions.HttpClient.dll<br>
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/MapleResultHttpClientOptions.cs#L154" target="_blank">MapleResultHttpClientOptions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/Options/MapleResultHttpClientOptions.cs#L156" target="_blank">MapleResultHttpClientOptions.cs</a>
 
 Gets or sets a value that tells whether an error of [HttpClientErrors](../../HttpClientErrors/HttpClientErrors.md) stores the message of its exception, in its [ExceptionInfo](../../ErrorExtensions/ExceptionInfo/ExceptionInfo.md) item.
 

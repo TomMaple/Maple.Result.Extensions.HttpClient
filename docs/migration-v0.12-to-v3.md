@@ -212,6 +212,7 @@ In 0.12, the title of an error without a problem details title was the body itse
 | `detailTemplated` | `messageId` and `params` | `templateId` and `params`, the format of the core |
 | `errors` object of ASP.NET Core | the key as the pointer (e.g., `Items[0].Name`) | the key converted to a *JSON Pointer* (`/Items/0/Name`), with an optional naming policy |
 | `title`, `detail` | as sent | as sent, cut to `MaxErrorTextLength` characters (2048 by default) |
+| The pointers of `errors` | all kept | kept up to a total length of `MaxErrorPointersLength` characters (1 048 576 by default); a detail over it has no pointer |
 | A success status with `application/problem+json` | read as the value | an error, with the category of the `status` member of the body; read as the value when `MapSuccessProblemDetailsAsError` is `false` |
 | The size of the body | read whole | read up to `MaxErrorContentSize` bytes (1 MiB by default); a longer body is not parsed, and the error is the one of the status code |
 | Other members (e.g., `traceId`) | dropped | dropped, apart from `traceId`, the retry hint (`retryAfter` and `retryable`), and the members that `MetadataFromBody` (as metadata) or `ExtensionsFromBody` (as extension items) names |

@@ -40,7 +40,8 @@ namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 ///     <para>
 ///         A member that is not a standard one is dropped, unless it is <c>traceId</c>, <c>retryAfter</c> or <c>retryable</c>, or accepted
 ///         by one of these options. Every text that becomes a part of the error is cut to
-///         <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />).
+///         <see cref="MapleResultHttpClientOptions.MaxErrorTextLength" /> (<see cref="StringExtensions" />), and the pointers of the error
+///         details are kept up to the total length of <see cref="MapleResultHttpClientOptions.MaxErrorPointersLength" />.
 ///     </para>
 ///     <para>
 ///         A text with the escape of a lone surrogate is a value that cannot be read, and a member with such a name is ignored
@@ -374,7 +375,7 @@ internal static class ProblemDetailsReader
 
         if (errorsElement is { } errors)
         {
-            var errorDetails = ErrorDetailsReader.Read(errors, options.ErrorKeyNamingPolicy, maxLength);
+            var errorDetails = ErrorDetailsReader.Read(errors, options.ErrorKeyNamingPolicy, maxLength, options.MaxErrorPointersLength);
             foreach (var errorDetail in errorDetails)
                 builder.AddErrorDetail(errorDetail);
         }

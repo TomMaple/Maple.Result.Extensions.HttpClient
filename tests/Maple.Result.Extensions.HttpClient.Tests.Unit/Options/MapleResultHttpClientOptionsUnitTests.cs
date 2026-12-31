@@ -38,6 +38,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
         sut.IncludeExceptionMessage.ShouldBeFalse();
         sut.MaxErrorTextLength.ShouldBe(2048);
         sut.MaxErrorContentSize.ShouldBe(1024 * 1024);
+        sut.MaxErrorPointersLength.ShouldBe(1024 * 1024);
         sut.MapSuccessProblemDetailsAsError.ShouldBeTrue();
         sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
         sut.RateLimitResets.ShouldBeEmpty();
@@ -203,6 +204,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
         sut.IncludeExceptionMessage.ShouldBeFalse();
         sut.MaxErrorTextLength.ShouldBe(2048);
         sut.MaxErrorContentSize.ShouldBe(1024 * 1024);
+        sut.MaxErrorPointersLength.ShouldBe(1024 * 1024);
         sut.MapSuccessProblemDetailsAsError.ShouldBeTrue();
         sut.MetadataFromBody.Accepts("orderId").ShouldBeFalse();
         sut.RateLimitResets.ShouldBeEmpty();
@@ -546,6 +548,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
             IncludeExceptionMessage = true,
             MaxErrorTextLength = 512,
             MaxErrorContentSize = 8192,
+            MaxErrorPointersLength = 4096,
             MapSuccessProblemDetailsAsError = false,
             MetadataFromHeaders = { { "requestId", "X-Request-ID" } },
             RateLimitResets = { { "x-ratelimit-reset", RateLimitResetFormat.UnixTime, "x-ratelimit-remaining" } },
@@ -568,6 +571,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
         entry.Key.ShouldBe("requestId");
         sut.MaxErrorTextLength.ShouldBe(512);
         sut.MaxErrorContentSize.ShouldBe(8192);
+        sut.MaxErrorPointersLength.ShouldBe(4096);
         sut.MapSuccessProblemDetailsAsError.ShouldBeFalse();
         sut.MetadataFromBody.Accepts("orderId").ShouldBeTrue();
         sut.RateLimitResets.ShouldHaveSingleItem().HeaderName.ShouldBe("x-ratelimit-reset");
@@ -752,6 +756,71 @@ public sealed class MapleResultHttpClientOptionsUnitTests
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();
         sut.MaxErrorContentSize.ShouldBe(1024 * 1024);
+    }
+
+    #endregion
+
+    #region MaxErrorPointersLength
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(64)]
+    [InlineData(int.MaxValue)]
+    public void MaxErrorPointersLength_Set_IsReturned(int value)
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.MaxErrorPointersLength = value;
+
+        // Assert
+        sut.MaxErrorPointersLength.ShouldBe(value);
+    }
+
+    [Fact]
+    public void MaxErrorPointersLength_SetToNull_IsReturned()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        sut.MaxErrorPointersLength = null;
+
+        // Assert
+        sut.MaxErrorPointersLength.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(int.MinValue)]
+    public void MaxErrorPointersLength_SetToZeroOrLess_ThrowsArgumentOutOfRangeException(int value)
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        var exception = Record.Exception(() => sut.MaxErrorPointersLength = value);
+
+        // Assert
+        exception.ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("value");
+        sut.MaxErrorPointersLength.ShouldBe(1024 * 1024);
+    }
+
+    [Fact]
+    public void MaxErrorPointersLength_SetOnReadOnlyOptions_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.MaxErrorPointersLength = null);
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        sut.MaxErrorPointersLength.ShouldBe(1024 * 1024);
     }
 
     #endregion
@@ -1348,6 +1417,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
             MapStatus = _ => ErrorCategory.Conflict,
             MapSuccessProblemDetailsAsError = false,
             MaxErrorContentSize = 4096,
+            MaxErrorPointersLength = 1000,
             MaxErrorTextLength = 100,
             MaxHeaderMetadataLength = 50,
             TimeProvider = TimeProvider.System

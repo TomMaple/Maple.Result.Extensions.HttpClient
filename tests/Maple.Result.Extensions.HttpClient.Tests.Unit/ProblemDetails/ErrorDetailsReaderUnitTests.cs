@@ -75,7 +75,7 @@ public sealed class ErrorDetailsReaderUnitTests
     private static List<ErrorDetail> Read(string json, JsonNamingPolicy? errorKeyNamingPolicy, int? maxLength = null)
     {
         using var document = JsonDocument.Parse(json);
-        return ErrorDetailsReader.Read(document.RootElement, errorKeyNamingPolicy, maxLength);
+        return ErrorDetailsReader.Read(document.RootElement, errorKeyNamingPolicy, maxLength, null);
     }
 
     #endregion

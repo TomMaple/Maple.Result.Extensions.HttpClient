@@ -42,6 +42,8 @@ public sealed class MapleResultHttpClientOptions
 
     private const int DefaultMaxErrorContentSize = 1024 * 1024;
 
+    private const int DefaultMaxErrorPointersLength = 1024 * 1024;
+
     private const int DefaultMaxErrorTextLength = 2048;
 
     private const int DefaultMaxHeaderMetadataLength = 1024;
@@ -312,6 +314,40 @@ public sealed class MapleResultHttpClientOptions
     } = DefaultMaxErrorContentSize;
 
     /// <summary>
+    ///     Gets or sets the greatest total length of the pointers that the error details of one body have, in characters
+    ///     (<see cref="char" /> values); an error detail whose pointer does not fit is kept without it.
+    /// </summary>
+    /// <value>The length, or <see langword="null" /> for no limit; the default is 1,048,576.</value>
+    /// <remarks>
+    ///     <para>
+    ///         The <c>errors</c> object of ASP.NET Core has a key once for all its messages, while each message becomes an
+    ///         <see cref="ErrorDetail" /> with the pointer of the key. The pointer is repeated wherever the error is written (e.g., a log), so
+    ///         without a limit a small body with a long key and many messages makes an error that is many times larger, up to more than the
+    ///         memory holds. Use <see langword="null" /> only for a service that you trust.
+    ///     </para>
+    ///     <para>
+    ///         The pointers are counted in the order of the body, for this object and for the array of <i>RFC 9457</i>. A pointer is never cut,
+    ///         as a part of it would point to something else: <see cref="ErrorDetail.PropertyPointer" /> is <see langword="null" /> when the
+    ///         pointer would exceed the limit, and a shorter one after it can still fit. The messages are all kept.
+    ///     </para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">If the value is zero or negative.</exception>
+    /// <exception cref="InvalidOperationException">If the value is set on a read-only instance.</exception>
+    public int? MaxErrorPointersLength
+    {
+        get;
+        set
+        {
+            if (value is { } length)
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(length, nameof(value));
+
+            EnsureMutable();
+
+            field = value;
+        }
+    } = DefaultMaxErrorPointersLength;
+
+    /// <summary>
     ///     Gets or sets the greatest length of a text that is read from the body of an error, in characters (<see cref="char" /> values);
     ///     a longer text is cut.
     /// </summary>
@@ -575,6 +611,7 @@ public sealed class MapleResultHttpClientOptions
             MapStatus = MapStatus,
             MapSuccessProblemDetailsAsError = MapSuccessProblemDetailsAsError,
             MaxErrorContentSize = MaxErrorContentSize,
+            MaxErrorPointersLength = MaxErrorPointersLength,
             MaxErrorTextLength = MaxErrorTextLength,
             MaxHeaderMetadataLength = MaxHeaderMetadataLength,
             TimeProvider = TimeProvider

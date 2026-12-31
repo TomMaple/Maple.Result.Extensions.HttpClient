@@ -231,6 +231,8 @@ The value is a `string`, never a number or a `bool`: an identifier such as `007`
 ### The method and the URI of the request are not stored
 The URI is never stored, also not behind an option: its path and query can hold identifiers and secrets, and the logging of `HttpClient` leaves the query out since .NET 9. Add what is safe in `ConfigureError`, e.g., `context.Response.RequestMessage?.Method`, or read `HttpErrorContext.RequestUri`. Headers of the request and trailers are not read either.
 
+A relative `type` or `instance` of a body is the one place where a part of the *URI* gets into the error, as such a reference has a meaning only together with it. It is resolved without the user name, the password and the query of the *URI*, which can be credentials (e.g., an API key). By *RFC 3986* (section 5.2.2), a reference with only a fragment (`#out-of-credit`) keeps the query of the base; here it does not. The path stays, as a relative reference cannot be resolved without it, so a secret in a path can get into the error this way: an *API* should not have one there.
+
 ### No correlation ID by default, and no API of its own
 No header is read for a correlation ID unless an entry names it: the names differ between services, and neither `Maple.Result` nor its packages define such a key. The guides show two entries, `requestId` (`X-Request-ID`, `Request-Id`) and `correlationId` (`X-Correlation-ID`, `Correlation-ID`), which keep the ID of one request apart from that of the whole chain. Neither is `traceId`, the member that ASP.NET Core adds to its problem details for its own request.
 

@@ -255,7 +255,7 @@ Each member replaces a part of the error of the status code; a member that is mi
 
 | Member | Read as |
 | --- | --- |
-| `type`, `instance` | An `ErrorUri` (`ErrorUri.TryParse`). A relative reference that does not start with `/` (e.g., `out-of-credit`) is resolved against the *URI* of the request (*RFC 3986*, section 5). A missing or invalid `type` is `about:blank`, and a missing or invalid `instance` is none. |
+| `type`, `instance` | An `ErrorUri` (`ErrorUri.TryParse`). A relative reference that does not start with `/` (e.g., `out-of-credit`) is resolved against the *URI* of the request (*RFC 3986*, section 5), without the user name, the password and the query of that *URI*, which can be credentials. A missing or invalid `type` is `about:blank`, and a missing or invalid `instance` is none. |
 | `title`, `detail` | As sent, cut to `MaxErrorTextLength` ([below](#the-length-of-a-text)). A missing or blank `title` keeps the phrase of the status code. |
 | `status` | Not read: the status code of the response decides the category. Only for [problem details of a success](#problem-details-of-a-success) is it read. |
 | `errors` | The error details: the array of *RFC 9457* (items with `pointer`, `detail` and `detailTemplated`), or the object of ASP.NET Core ([below](#the-errors-of-aspnet-core)). An item without a detail is dropped, and an invalid pointer is dropped from its item (*RFC 6901*, section 7), as is one over the total length of the pointers ([below](#the-length-of-the-pointers)). |

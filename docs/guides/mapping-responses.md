@@ -9,6 +9,7 @@ How `ToResultAsync`, `ToResultFromJsonAsync` and `ToResultFromJsonOrDefaultAsync
 * [An error response](#an-error-response)
 * [The category of a status code](#the-category-of-a-status-code)
 * [Problem details](#problem-details)
+* [The base of a relative URI](#the-base-of-a-relative-uri)
 * [The errors of ASP.NET Core](#the-errors-of-aspnet-core)
 * [Problem details of a success](#problem-details-of-a-success)
 * [Members of the body](#members-of-the-body)
@@ -255,7 +256,7 @@ Each member replaces a part of the error of the status code; a member that is mi
 
 | Member | Read as |
 | --- | --- |
-| `type`, `instance` | An `ErrorUri` (`ErrorUri.TryParse`). A relative reference that does not start with `/` (e.g., `out-of-credit`) is resolved against the *URI* of the request (*RFC 3986*, section 5), without the user name, the password and the query of that *URI*, which can be credentials. A missing or invalid `type` is `about:blank`, and a missing or invalid `instance` is none. |
+| `type`, `instance` | An `ErrorUri` (`ErrorUri.TryParse`). A relative reference that does not start with `/` (e.g., `out-of-credit`) is resolved against the *URI* of the request (*RFC 3986*, section 5; [below](#the-base-of-a-relative-uri)). A missing or invalid `type` is `about:blank`, and a missing or invalid `instance` is none. |
 | `title`, `detail` | As sent, cut to `MaxErrorTextLength` ([below](#the-length-of-a-text)). A missing or blank `title` keeps the phrase of the status code. |
 | `status` | Not read: the status code of the response decides the category. Only for [problem details of a success](#problem-details-of-a-success) is it read. |
 | `errors` | The error details: the array of *RFC 9457* (items with `pointer`, `detail` and `detailTemplated`), or the object of ASP.NET Core ([below](#the-errors-of-aspnet-core)). An item without a detail is dropped, and an invalid pointer is dropped from its item (*RFC 6901*, section 7), as is one over the total length of the pointers ([below](#the-length-of-the-pointers)). |
@@ -265,6 +266,24 @@ Each member replaces a part of the error of the status code; a member that is mi
 A member whose name could be taken for another one is dropped, whatever the options say: a standard member in another case (e.g., `Title`), a blank name, and a name with white space at an end. Of two members whose names differ only in case, the last one is read. A body that is not a *JSON* object, or that is not valid *JSON*, leaves the error of the status code: reading problem details never throws.
 
 A text with the escape of a lone surrogate (e.g., `\ud800`) is valid *JSON* but not valid Unicode, so it counts as a value that is not valid: a `title` keeps the phrase of the status code, a `detail` is none, a message of `errors` or a parameter of a template is dropped, and so is any other member that has one at any depth. A member with such a name is ignored; the messages of such a key of `errors` are kept without a pointer. The rest of the body is read as usual, and `HttpErrorContext.Content` keeps the body as sent.
+
+## The base of a relative URI
+A relative `type` or `instance` (e.g., `out-of-credit` or `#7`) is resolved against the *URI* of the request, without its user name, password and query, as these can be credentials. For a request to `https://api.example.com/orders/42?api_key=…`, `out-of-credit` is `https://api.example.com/orders/out-of-credit`. An absolute *URI* and a reference that starts with `/` are kept as sent.
+
+So the host and the path of the request become a part of the error, which is logged and sent on. When they are not for others, `MapBaseUri` chooses another base. It gets the *URI* without the user name, the password and the query:
+
+```csharp
+// The path of this API has a token: resolve against the root.
+options.MapBaseUri = uri => new Uri(uri, "/");
+
+// The host is internal: use the public address.
+options.MapBaseUri = _ => new Uri("https://api.example.com/orders/");
+
+// Use nothing of the request: a relative type is about:blank, and a relative instance is none.
+options.MapBaseUri = _ => null;
+```
+
+A relative *URI* as the result throws an `InvalidOperationException`.
 
 ## The errors of ASP.NET Core
 `ValidationProblemDetails` of ASP.NET Core writes `errors` as an object, with the names of the .NET properties as the keys:
@@ -647,8 +666,8 @@ Only a failure of the content becomes an error (see [The errors of this package]
 * `OperationCanceledException`: the `cancellationToken` was canceled; a cancellation is never turned into an error.
 * `ObjectDisposedException`: the content has to be read and was disposed.
 * `NotSupportedException`: the `JsonSerializerOptions` have no metadata of a type that has to be read (e.g., a source-generated context that does not name it), also one of `ExtensionsFromBody` or `MetadataFromBody`; see [Native AOT](../../README.md#native-aot).
-* `InvalidOperationException`: a `mapError` function returned `null`, `MapStatus` returned a value that is not a category, or the `JsonSerializerOptions` have no resolver where reflection-based serialization is disabled.
-* An exception of a `mapError` function, of `MapStatus`, of `ConfigureError`, of the naming policy, or of a function or an item of `ExtensionsFromBody` or `MetadataFromBody`.
+* `InvalidOperationException`: a `mapError` function returned `null`, `MapStatus` returned a value that is not a category, `MapBaseUri` returned a relative *URI*, or the `JsonSerializerOptions` have no resolver where reflection-based serialization is disabled.
+* An exception of a `mapError` function, of `MapStatus`, of `MapBaseUri`, of `ConfigureError`, of the naming policy, or of a function or an item of `ExtensionsFromBody` or `MetadataFromBody`.
 
 A failure before there is a response (e.g., no connection, a timeout of `HttpClient`) stays the exception of `HttpClient` when a method is called on the response. Called on the task of the request, it becomes an error; see [Requests Without a Response](requests-without-a-response.md).
 

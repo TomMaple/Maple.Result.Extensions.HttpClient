@@ -141,7 +141,7 @@ After the function, every error gets the items about the response, which replace
 An exception that the function throws is not caught: it is a bug of the function, not a failure of the response.
 
 ## Threads and the synchronization context
-The methods read the content with `ConfigureAwait(false)`, as a library should, so a `mapError` function, `MapleResultHttpClientOptions.MapStatus` and `MapleResultHttpClientOptions.ConfigureError` may run on a thread-pool thread, without the `SynchronizationContext` of the caller. This holds in an application with a user interface too: WPF, Windows Forms, .NET MAUI or Blazor Server.
+The methods read the content with `ConfigureAwait(false)`, as a library should, so a `mapError` function, `MapleResultHttpClientOptions.MapStatus`, `MapleResultHttpClientOptions.MapBaseUri` and `MapleResultHttpClientOptions.ConfigureError` may run on a thread-pool thread, without the `SynchronizationContext` of the caller. This holds in an application with a user interface too: WPF, Windows Forms, .NET MAUI or Blazor Server.
 
 These functions only build the error. Do not access the elements of a user interface or other state bound to the context in them; read what they need from their arguments, and update the user interface after the `await`:
 

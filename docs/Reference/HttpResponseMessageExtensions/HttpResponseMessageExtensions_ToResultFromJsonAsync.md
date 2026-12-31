@@ -21,7 +21,7 @@ Maps the response to a [Result&lt;T&gt;](https://github.com/TomMaple/Maple.Resul
 
 
 ## ToResultFromJsonAsync&lt;T, TError&gt;(HttpResponseMessage, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L321" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L322" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>`: the content read as `T` for a success status code; the error of an error response is the error of the status code, changed by a function that gets the body read as `TError`.
 
@@ -91,7 +91,7 @@ var result = await response.ToResultFromJsonAsync<Order, ApiError>(
 
 
 ## ToResultFromJsonAsync&lt;T, TError&gt;(HttpResponseMessage, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L420" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L421" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>`: the content read as `T` for a success status code; the error of an error response is the one that a function returns for the body read as `TError`.
 
@@ -160,7 +160,7 @@ var result = await response.ToResultFromJsonAsync<Order, ApiError>(
 
 
 ## ToResultFromJsonAsync&lt;T&gt;(HttpResponseMessage, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L227" target="_blank">HttpResponseMessageExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageExtensions.cs#L228" target="_blank">HttpResponseMessageExtensions.cs</a>
 
 Maps the response to a `Result<T>`: the content read as `T` for a success status code, otherwise the error of the status code.
 
@@ -191,7 +191,7 @@ A task with a successful result that has the value for a success status code, or
 The `response` is `null`.
 
 #### [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
-[MapStatus](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md) returns a value that is not a defined `ErrorCategory`, or the options cannot be made read-only (see [MakeReadOnly()](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MakeReadOnly.md)).
+[MapStatus](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md) returns a value that is not a defined `ErrorCategory`, [MapBaseUri](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapBaseUri.md) returns a relative *URI*, or the options cannot be made read-only (see [MakeReadOnly()](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MakeReadOnly.md)).
 
 #### [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception)
 The [JsonSerializerOptions](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_JsonSerializerOptions.md) have no metadata of `T` (e.g., a source-generated context that does not name the type); this is not turned into an error.

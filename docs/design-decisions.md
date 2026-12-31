@@ -39,7 +39,7 @@ The caller owns the response and disposes it (`using var response = …`), as wi
 ### Only a failure of the content or of the request becomes an error
 Content that cannot be read (the connection drops after the headers) is the error `HttpClientErrors.UnreadableContent`, and content of a successful response that is not a value is `HttpClientErrors.InvalidSuccessContent`; on the task of a request, a failure without a response is `RequestFailed` or `RequestTimedOut` (above). Everything else stays an exception:
 
-* **An exception of a function of the caller** (`mapError`, `MapStatus`, `ConfigureError`): it is a bug in the code of the caller, and as an error it would look like a failure of the server and hide the bug. In 0.12, a catch-all turned it into a deserialization error.
+* **An exception of a function of the caller** (`mapError`, `MapStatus`, `MapBaseUri`, `ConfigureError`): it is a bug in the code of the caller, and as an error it would look like a failure of the server and hide the bug. In 0.12, a catch-all turned it into a deserialization error.
 * **A disposed response** (`ObjectDisposedException`): a bug in the code of the caller.
 * **A type without *JSON* metadata** (`NotSupportedException`): a mistake in the set-up of a Native AOT application, which a test finds.
 
@@ -231,7 +231,11 @@ The value is a `string`, never a number or a `bool`: an identifier such as `007`
 ### The method and the URI of the request are not stored
 The URI is never stored, also not behind an option: its path and query can hold identifiers and secrets, and the logging of `HttpClient` leaves the query out since .NET 9. Add what is safe in `ConfigureError`, e.g., `context.Response.RequestMessage?.Method`, or read `HttpErrorContext.RequestUri`. Headers of the request and trailers are not read either.
 
-A relative `type` or `instance` of a body is the one place where a part of the *URI* gets into the error, as such a reference has a meaning only together with it. It is resolved without the user name, the password and the query of the *URI*, which can be credentials (e.g., an API key). By *RFC 3986* (section 5.2.2), a reference with only a fragment (`#out-of-credit`) keeps the query of the base; here it does not. The path stays, as a relative reference cannot be resolved without it, so a secret in a path can get into the error this way: an *API* should not have one there.
+A relative `type` or `instance` of a body is the one place where a part of the *URI* gets into the error, as such a reference has a meaning only together with it. It is resolved without the user name, the password and the query of the *URI*, which can be credentials (e.g., an API key). By *RFC 3986* (section 5.2.2), a reference with only a fragment (`#out-of-credit`) keeps the query of the base; here it does not. The host and the path stay, as a relative reference cannot be resolved without them; `MapBaseUri` is for a request where they are not for others.
+
+* **Resolved by default, not dropped or kept as sent.** By *RFC 9457* (section 3.1.1), the `type` identifies the problem after it is resolved, and the format of the core says the same. The `ErrorUri` of the core accepts only a relative reference with the full path (`/…`), and a service that passes the error on would give any other one a new meaning.
+* **A function that returns the base, not a choice of the components to clear.** A secret is usually one segment of a path, an internal host has to be replaced rather than cleared, and without a scheme and a host there is no base.
+* **The function gets the *URI* without the credentials,** so that one which changes only the path cannot bring them back by mistake.
 
 ### No correlation ID by default, and no API of its own
 No header is read for a correlation ID unless an entry names it: the names differ between services, and neither `Maple.Result` nor its packages define such a key. The guides show two entries, `requestId` (`X-Request-ID`, `Request-Id`) and `correlationId` (`X-Correlation-ID`, `Correlation-ID`), which keep the ID of one request apart from that of the whole chain. Neither is `traceId`, the member that ASP.NET Core adds to its problem details for its own request.

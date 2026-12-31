@@ -32,7 +32,7 @@ These errors store the type of the exception in the [ExceptionInfo](../ErrorExte
 
 
 ## ToResultAsync(Task&lt;HttpResponseMessage&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L122" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L123" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
 
 Maps the response that the task of a request gives to a `Result`, as the overload for a response does; a request that fails without a response (e.g., no connection, or the timeout of the client) becomes a failed result too.
 
@@ -59,7 +59,7 @@ A task with a successful result for a success status code, or with a failed resu
 The `responseTask` is `null`.
 
 #### [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception)
-The task gives `null`, [MapStatus](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md) returns a value that is not a defined `ErrorCategory`, or the options cannot be made read-only.
+The task gives `null`, [MapStatus](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapStatus.md) returns a value that is not a defined `ErrorCategory`, [MapBaseUri](../Options/MapleResultHttpClientOptions/MapleResultHttpClientOptions_MapBaseUri.md) returns a relative *URI*, or the options cannot be made read-only.
 
 #### [OperationCanceledException](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception)
 The request was canceled other than by the timeout of the client, or the `cancellationToken` is canceled.
@@ -74,7 +74,7 @@ var result = await httpClient.DeleteAsync($"orders/{id}", cancellationToken)
 ```
 
 ## ToResultAsync&lt;TError&gt;(Task&lt;HttpResponseMessage&gt;, Action&lt;TError, HttpErrorContext, ErrorBuilder&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L204" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L206" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
 
 Maps the response that the task of a request gives to a `Result`, with a function that changes the error of an error response; a request that fails without a response becomes a failed result too.
 
@@ -125,7 +125,7 @@ var result = await httpClient.PostAsJsonAsync("orders", order, cancellationToken
 ```
 
 ## ToResultAsync&lt;TError&gt;(Task&lt;HttpResponseMessage&gt;, Func&lt;TError, HttpErrorContext, Error&gt;, MapleResultHttpClientOptions, CancellationToken)
-Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L299" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
+Source: <a href="https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/blob/main/src/Maple.Result.Extensions.HttpClient/HttpResponseMessageTaskExtensions.cs#L301" target="_blank">HttpResponseMessageTaskExtensions.cs</a>
 
 Maps the response that the task of a request gives to a `Result`, with a function that returns the error of an error response; a request that fails without a response becomes a failed result too.
 

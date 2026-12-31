@@ -1103,6 +1103,7 @@ public sealed class HttpResponseMessageExtensionsRetryAfterUnitTests
         // Arrange
         using var response = CreateResponse(HttpStatusCode.ServiceUnavailable, null,
             """{ "retryAfter": { "seconds": 120, "at": "2026-10-21T08:28:00+00:00" } }""");
+
         var timeProvider = new FakeTimeProvider(ReceivedAt);
         var error = await ReadErrorAsync(response, timeProvider);
 

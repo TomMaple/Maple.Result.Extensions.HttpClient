@@ -517,6 +517,100 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
 
     #endregion
 
+    #region MapBaseUri
+
+    [Fact]
+    public async Task ToResultAsync_MapBaseUri_ResolvesTheRelativeReferencesAgainstItsResult()
+    {
+        // Arrange
+        const string Body = """{"type":"out-of-credit","instance":"#7"}""";
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, Body, "https://api.example.com/token-secret/orders");
+        var options = new MapleResultHttpClientOptions { MapBaseUri = uri => new Uri(uri, "/") };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.TypeUri.ShouldBe(ErrorUri.Locator("https://api.example.com/out-of-credit"));
+        error.InstanceUri.ShouldBe(ErrorUri.Locator("https://api.example.com/#7"));
+    }
+
+    [Fact]
+    public async Task ToResultAsync_MapBaseUriReturnsNull_DropsTheRelativeReferences()
+    {
+        // Arrange
+        const string Body = """{"type":"out-of-credit","instance":"#7","detail":"Your balance is 30."}""";
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, Body, RequestUri);
+        var options = new MapleResultHttpClientOptions { MapBaseUri = _ => null };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.TypeUri.ShouldBe(ErrorUri.None);
+        error.InstanceUri.ShouldBeNull();
+        error.Detail.ShouldBe("Your balance is 30.");
+    }
+
+    [Theory]
+    [InlineData("""{"type":"https://example.com/probs/out-of-credit","instance":"/orders/42/errors/7"}""", RequestUri)]
+    [InlineData("""{"type":"tag:example.com,2026:out-of-credit"}""", RequestUri)]
+    [InlineData("""{"type":"out of credit"}""", RequestUri)]
+    [InlineData("""{"title":"You do not have enough credit."}""", RequestUri)]
+    [InlineData("""{"type":"out-of-credit"}""", null)]
+    public async Task ToResultAsync_NothingToResolve_DoesNotCallMapBaseUri(string body, string? requestUri)
+    {
+        // Arrange
+        var called = false;
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, body, requestUri);
+        var options = new MapleResultHttpClientOptions
+        {
+            MapBaseUri = uri =>
+            {
+                called = true;
+                return uri;
+            }
+        };
+
+        // Act
+        await ReadErrorAsync(response, options);
+
+        // Assert
+        called.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ToResultAsync_MapBaseUriReturnsARelativeUri_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"type":"out-of-credit"}""", RequestUri);
+        var options = new MapleResultHttpClientOptions { MapBaseUri = _ => new Uri("/orders", UriKind.Relative) };
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => response.ToResultAsync(options, CancellationToken));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+    }
+
+    // As any other function of the caller: turned into an error, its bug would look like a failure of the server.
+    [Fact]
+    public async Task ToResultAsync_MapBaseUriThrows_ThrowsTheSameException()
+    {
+        // Arrange
+        var thrown = new FormatException("A bug of the function.");
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"type":"out-of-credit"}""", RequestUri);
+        var options = new MapleResultHttpClientOptions { MapBaseUri = _ => throw thrown };
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => response.ToResultAsync(options, CancellationToken));
+
+        // Assert
+        exception.ShouldBeSameAs(thrown);
+    }
+
+    #endregion
+
     #region detail
 
     [Fact]

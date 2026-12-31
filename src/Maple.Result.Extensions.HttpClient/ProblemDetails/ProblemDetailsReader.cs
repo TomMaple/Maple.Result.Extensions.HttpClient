@@ -34,8 +34,9 @@ namespace Maple.Results.Extensions.HttpClient.ProblemDetails;
 ///     <para>
 ///         The builder has the error of the status code; each member that is read replaces a part of it, and a member that cannot be read
 ///         leaves that part as it is. A body that is not a <i>JSON</i> object leaves the builder unchanged. Nothing throws, apart from an
-///         exception of the code of the caller (the naming policy, and the functions, the items and the types of
-///         <see cref="MapleResultHttpClientOptions.ExtensionsFromBody" /> and <see cref="MapleResultHttpClientOptions.MetadataFromBody" />).
+///         exception of the code of the caller (the naming policy, <see cref="MapleResultHttpClientOptions.MapBaseUri" />, and the
+///         functions, the items and the types of <see cref="MapleResultHttpClientOptions.ExtensionsFromBody" /> and
+///         <see cref="MapleResultHttpClientOptions.MetadataFromBody" />).
 ///     </para>
 ///     <para>
 ///         A member that is not a standard one is dropped, unless it is <c>traceId</c>, <c>retryAfter</c> or <c>retryable</c>, or accepted
@@ -170,23 +171,6 @@ internal static class ProblemDetailsReader
     }
 
     #region helper methods
-
-    /// <summary>
-    ///     Returns the URI of the request without its user information and its query, against which a relative reference is resolved.
-    /// </summary>
-    private static Uri CreateBaseUri(Uri requestUri)
-    {
-        // Both can hold credentials (e.g., an API key), and the error is logged and sent on. The reference #x would keep the two, and any
-        // other one the user information. Uri.GetComponents throws for a Uri that is not canonicalized; UriBuilder does not.
-        var baseUriBuilder = new UriBuilder(requestUri)
-        {
-            UserName = string.Empty,
-            Password = string.Empty,
-            Query = string.Empty
-        };
-
-        return baseUriBuilder.Uri;
-    }
 
     /// <summary>
     ///     Returns the text of a string, cut to the <paramref name="maxLength" />, or <see langword="null" /> if the element is missing, not a
@@ -374,7 +358,7 @@ internal static class ProblemDetailsReader
             }
         }
 
-        var typeUri = ReadUri(typeElement, requestUri);
+        var typeUri = ReadUri(typeElement, requestUri, options);
         if (typeUri is not null)
             builder.WithTypeUri(typeUri.Value);
 
@@ -386,7 +370,7 @@ internal static class ProblemDetailsReader
         if (detail is not null)
             builder.WithDetail(detail);
 
-        var instanceUri = ReadUri(instanceElement, requestUri);
+        var instanceUri = ReadUri(instanceElement, requestUri, options);
         if (instanceUri is not null)
             builder.WithInstanceUri(instanceUri);
 
@@ -409,11 +393,14 @@ internal static class ProblemDetailsReader
 
     /// <summary>
     ///     Reads a <c>type</c> or an <c>instance</c> with <see cref="ErrorUri.TryParse" />; a relative-path reference (e.g.,
-    ///     <c>out-of-credit</c>) is resolved against the URI of the request (<i>RFC 3986</i>, section 5), without the user information and
-    ///     the query of that URI.
+    ///     <c>out-of-credit</c>) is resolved against the base URI (<i>RFC 3986</i>, section 5) that the options give for the URI of the
+    ///     request (<see cref="MapleResultHttpClientOptions.GetBaseUri" />).
     /// </summary>
-    /// <returns>The URI, or <see langword="null" /> if the member is missing, blank, not a string or not a URI reference.</returns>
-    private static ErrorUri? ReadUri(JsonElement? element, Uri? requestUri)
+    /// <returns>
+    ///     The URI, or <see langword="null" /> if the member is missing, blank, not a string or not a URI reference, or is a relative-path
+    ///     reference without a base URI.
+    /// </returns>
+    private static ErrorUri? ReadUri(JsonElement? element, Uri? requestUri, MapleResultHttpClientOptions options)
     {
         // An identifier is not cut: a part of a URI is a different URI.
         var text = GetText(element, null);
@@ -429,7 +416,7 @@ internal static class ProblemDetailsReader
             return null;
         }
 
-        var baseUri = CreateBaseUri(requestUri);
+        var baseUri = options.GetBaseUri(requestUri);
         if (!Uri.TryCreate(baseUri, text, out var resolvedUri))
             return null;
 

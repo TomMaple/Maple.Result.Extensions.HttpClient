@@ -29,6 +29,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
 
         // Assert
         sut.JsonSerializerOptions.ShouldBeSameAs(JsonSerializerOptions.Web);
+        sut.MapBaseUri.ShouldBeNull();
         sut.MapStatus.ShouldBeNull();
         sut.ErrorKeyNamingPolicy.ShouldBeNull();
         sut.ConfigureError.ShouldBeNull();
@@ -195,6 +196,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
 
         // Assert
         sut.JsonSerializerOptions.ShouldBeSameAs(JsonSerializerOptions.Web);
+        sut.MapBaseUri.ShouldBeNull();
         sut.MapStatus.ShouldBeNull();
         sut.ErrorKeyNamingPolicy.ShouldBeNull();
         sut.ConfigureError.ShouldBeNull();
@@ -352,6 +354,88 @@ public sealed class MapleResultHttpClientOptionsUnitTests
 
         // Assert
         result.ShouldBe(ErrorCategory.Critical);
+    }
+
+    #endregion
+
+    #region GetBaseUri
+
+    [Fact]
+    public void GetBaseUri_NoMapBaseUri_ReturnsTheRequestUriWithoutItsCredentials()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+
+        // Act
+        var result = sut.GetBaseUri(new Uri("https://user:password@api.example.com:8443/orders/42?api_key=secret"));
+
+        // Assert
+        result.ShouldBe(new Uri("https://api.example.com:8443/orders/42"));
+    }
+
+    [Fact]
+    public void GetBaseUri_MapBaseUri_ReceivesTheRequestUriWithoutItsCredentials()
+    {
+        // Arrange
+        Uri? received = null;
+        var sut = new MapleResultHttpClientOptions
+        {
+            MapBaseUri = uri =>
+            {
+                received = uri;
+                return uri;
+            }
+        };
+
+        // Act
+        sut.GetBaseUri(new Uri("https://user:password@api.example.com:8443/orders/42?api_key=secret"));
+
+        // Assert
+        received.ShouldNotBeNull();
+        received.AbsoluteUri.ShouldBe("https://api.example.com:8443/orders/42");
+    }
+
+    [Fact]
+    public void GetBaseUri_MapBaseUriReturnsAUri_ReturnsThatUri()
+    {
+        // Arrange
+        var baseUri = new Uri("https://www.example.com/probs/");
+        var sut = new MapleResultHttpClientOptions { MapBaseUri = _ => baseUri };
+
+        // Act
+        var result = sut.GetBaseUri(new Uri("https://api.example.com/orders/42"));
+
+        // Assert
+        result.ShouldBeSameAs(baseUri);
+    }
+
+    [Fact]
+    public void GetBaseUri_MapBaseUriReturnsNull_ReturnsNull()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions { MapBaseUri = _ => null };
+
+        // Act
+        var result = sut.GetBaseUri(new Uri("https://api.example.com/orders/42"));
+
+        // Assert
+        result.ShouldBeNull();
+    }
+
+    // The message names the function but not the URI, which can be what the function was meant to hide.
+    [Fact]
+    public void GetBaseUri_MapBaseUriReturnsARelativeUri_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions { MapBaseUri = _ => new Uri("/orders/secret", UriKind.Relative) };
+
+        // Act
+        var exception = Record.Exception(() => sut.GetBaseUri(new Uri("https://api.example.com/orders/42")));
+
+        // Assert
+        var invalidOperationException = exception.ShouldBeOfType<InvalidOperationException>();
+        invalidOperationException.Message.ShouldContain(nameof(MapleResultHttpClientOptions.MapBaseUri));
+        invalidOperationException.Message.ShouldNotContain("secret");
     }
 
     #endregion
@@ -536,11 +620,13 @@ public sealed class MapleResultHttpClientOptionsUnitTests
     {
         // Arrange
         Func<HttpStatusCode, ErrorCategory?> mapStatus = _ => ErrorCategory.Timeout;
+        Func<Uri, Uri?> mapBaseUri = _ => null;
         Action<HttpErrorContext, ErrorBuilder> configureError = (_, _) => { };
         var jsonSerializerOptions = new JsonSerializerOptions();
         var sut = new MapleResultHttpClientOptions
         {
             JsonSerializerOptions = jsonSerializerOptions,
+            MapBaseUri = mapBaseUri,
             MapStatus = mapStatus,
             ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase,
             ConfigureError = configureError,
@@ -562,6 +648,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
 
         // Assert
         sut.JsonSerializerOptions.ShouldBeSameAs(jsonSerializerOptions);
+        sut.MapBaseUri.ShouldBeSameAs(mapBaseUri);
         sut.MapStatus.ShouldBeSameAs(mapStatus);
         sut.ErrorKeyNamingPolicy.ShouldBeSameAs(JsonNamingPolicy.CamelCase);
         sut.ConfigureError.ShouldBeSameAs(configureError);
@@ -624,6 +711,40 @@ public sealed class MapleResultHttpClientOptionsUnitTests
         // Assert
         JsonSerializerOptions.Web.IsReadOnly.ShouldBeTrue();
         JsonSerializerOptions.Web.TypeInfoResolver.ShouldBeSameAs(resolver);
+    }
+
+    #endregion
+
+    #region MapBaseUri
+
+    [Fact]
+    public void MapBaseUri_Set_IsReturned()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        Func<Uri, Uri?> mapBaseUri = _ => null;
+
+        // Act
+        sut.MapBaseUri = mapBaseUri;
+
+        // Assert
+        sut.MapBaseUri.ShouldBeSameAs(mapBaseUri);
+    }
+
+    [Fact]
+    public void MapBaseUri_SetOnReadOnlyOptions_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var sut = new MapleResultHttpClientOptions();
+        sut.MakeReadOnly();
+
+        // Act
+        var exception = Record.Exception(() => sut.MapBaseUri = _ => null);
+
+        // Assert
+        var invalidOperationException = exception.ShouldBeOfType<InvalidOperationException>();
+        invalidOperationException.Message.ShouldContain("read-only");
+        sut.MapBaseUri.ShouldBeNull();
     }
 
     #endregion
@@ -1414,6 +1535,7 @@ public sealed class MapleResultHttpClientOptionsUnitTests
             ErrorKeyNamingPolicy = JsonNamingPolicy.CamelCase,
             IncludeExceptionMessage = true,
             JsonSerializerOptions = new JsonSerializerOptions(JsonSerializerOptions.Web),
+            MapBaseUri = _ => null,
             MapStatus = _ => ErrorCategory.Conflict,
             MapSuccessProblemDetailsAsError = false,
             MaxErrorContentSize = 4096,

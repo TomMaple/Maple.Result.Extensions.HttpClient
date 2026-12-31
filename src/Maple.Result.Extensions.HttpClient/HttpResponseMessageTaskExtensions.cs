@@ -114,7 +114,8 @@ public static class HttpResponseMessageTaskExtensions
         /// </exception>
         /// <exception cref="InvalidOperationException">
         ///     If the task gives <see langword="null" />, <see cref="MapleResultHttpClientOptions.MapStatus" /> returns a value that is not a
-        ///     defined <see cref="ErrorCategory" />, or the options cannot be made read-only.
+        ///     defined <see cref="ErrorCategory" />, <see cref="MapleResultHttpClientOptions.MapBaseUri" /> returns a relative URI, or the options
+        ///     cannot be made read-only.
         /// </exception>
         /// <exception cref="OperationCanceledException">
         ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.
@@ -151,7 +152,8 @@ public static class HttpResponseMessageTaskExtensions
         /// </exception>
         /// <exception cref="InvalidOperationException">
         ///     If the task gives <see langword="null" />, <see cref="MapleResultHttpClientOptions.MapStatus" /> returns a value that is not a
-        ///     defined <see cref="ErrorCategory" />, or the options cannot be made read-only.
+        ///     defined <see cref="ErrorCategory" />, <see cref="MapleResultHttpClientOptions.MapBaseUri" /> returns a relative URI, or the options
+        ///     cannot be made read-only.
         /// </exception>
         /// <exception cref="OperationCanceledException">
         ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.
@@ -388,7 +390,8 @@ public static class HttpResponseMessageTaskExtensions
         /// </exception>
         /// <exception cref="InvalidOperationException">
         ///     If the task gives <see langword="null" />, <see cref="MapleResultHttpClientOptions.MapStatus" /> returns a value that is not a
-        ///     defined <see cref="ErrorCategory" />, or the options cannot be made read-only.
+        ///     defined <see cref="ErrorCategory" />, <see cref="MapleResultHttpClientOptions.MapBaseUri" /> returns a relative URI, or the options
+        ///     cannot be made read-only.
         /// </exception>
         /// <exception cref="OperationCanceledException">
         ///     If the request was canceled other than by the timeout of the client, or the <paramref name="cancellationToken" /> is canceled.

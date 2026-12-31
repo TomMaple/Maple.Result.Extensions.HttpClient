@@ -75,6 +75,19 @@ public sealed class BaseUriFactoryUnitTests
         result.ShouldBeNull();
     }
 
+    // Nothing can be resolved against about:blank, although .NET does it (e.g., to about:out-of-credit).
+    [Theory]
+    [InlineData("about:blank")]
+    [InlineData("ABOUT:BLANK")]
+    public void Create_MapBaseUriReturnsAboutBlank_ReturnsNull(string baseUri)
+    {
+        // Act
+        var result = BaseUriFactory.Create(RequestUri, _ => new Uri(baseUri));
+
+        // Assert
+        result.ShouldBeNull();
+    }
+
     // The message names the function but not the URI, which can be what the function was meant to hide.
     [Fact]
     public void Create_MapBaseUriReturnsARelativeUri_ThrowsInvalidOperationException()

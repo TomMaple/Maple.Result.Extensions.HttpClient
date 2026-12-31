@@ -139,7 +139,7 @@ The `errors` object of ASP.NET Core has a key once for all its messages, but eac
 Sondor.Http has the same rule (`MaxErrorBodyBytes`, 64 KiB, a cut body is not parsed); 1 MiB leaves room for a long list of validation errors.
 
 ### A body of another service never throws
-A member that is missing, invalid or of the wrong type leaves that part of the error as the status code gives it; a body that is not *JSON* (e.g., the HTML page of a proxy) is not parsed. The error is built with the validating `ErrorBuilder` of the core, and what the core rejects is dropped, so the error that comes out is always valid.
+A member that is missing, invalid or of the wrong type leaves that part of the error as the status code gives it; a body that is not *JSON* (e.g., the HTML page of a proxy) is not parsed. The error is built with the validating `ErrorBuilder` of the core, and what the core rejects is dropped (e.g., an `instance` of `about:blank`, which has a meaning only as a type), so the error that comes out is always valid.
 
 ### A lone surrogate is a value that is not valid
 *JSON* allows the escape of a lone surrogate (e.g., `\ud800`), which is not valid Unicode, and *RFC 8259* (section 8.2) calls what software does with it unpredictable. *System.Text.Json* parses it, and throws when the text or the name is read, compared or written. The package treats such a text as any other value that is not valid, and nothing throws ([#143](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/143)).
@@ -236,6 +236,8 @@ A relative `type` or `instance` of a body is the one place where a part of the *
 * **Resolved by default, not dropped or kept as sent.** By *RFC 9457* (section 3.1.1), the `type` identifies the problem after it is resolved, and the format of the core says the same. The `ErrorUri` of the core accepts only a relative reference with the full path (`/…`), and a service that passes the error on would give any other one a new meaning.
 * **A function that returns the base, not a choice of the components to clear.** A secret is usually one segment of a path, an internal host has to be replaced rather than cleared, and without a scheme and a host there is no base.
 * **The function gets the *URI* without the credentials,** so that one which changes only the path cannot bring them back by mistake.
+* **One function for the `type` and the `instance`,** as a document has one base (*RFC 3986*, section 5.1). With a function for each, a caller who hides the host or the path would have to set both.
+* **`about:blank` from the function is the same as `null`.** It has no path to resolve against, and .NET would give a *URI* without a meaning (e.g., `about:out-of-credit`).
 
 ### No correlation ID by default, and no API of its own
 No header is read for a correlation ID unless an entry names it: the names differ between services, and neither `Maple.Result` nor its packages define such a key. The guides show two entries, `requestId` (`X-Request-ID`, `Request-Id`) and `correlationId` (`X-Correlation-ID`, `Correlation-ID`), which keep the ID of one request apart from that of the whole chain. Neither is `traceId`, the member that ASP.NET Core adds to its problem details for its own request.

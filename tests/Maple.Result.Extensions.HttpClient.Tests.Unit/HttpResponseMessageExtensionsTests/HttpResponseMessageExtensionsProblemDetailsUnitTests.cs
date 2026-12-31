@@ -515,6 +515,40 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
         error.InstanceUri.ShouldBeNull();
     }
 
+    // The core rejects about:blank as an instance, as it has a meaning only as a type: it counts as missing, and the rest is read.
+    [Theory]
+    [InlineData("about:blank")]
+    [InlineData("ABOUT:BLANK")]
+    [InlineData("About:Blank")]
+    public async Task ToResultAsync_AboutBlankInstance_IsNull(string instance)
+    {
+        // Arrange
+        var body = $$"""{"type":"/probs/out-of-credit","instance":"{{instance}}","detail":"Your balance is 30."}""";
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, body, RequestUri);
+
+        // Act
+        var error = await ReadErrorAsync(response);
+
+        // Assert
+        error.InstanceUri.ShouldBeNull();
+        error.TypeUri.ShouldBe(ErrorUri.Relative("/probs/out-of-credit"));
+        error.Detail.ShouldBe("Your balance is 30.");
+    }
+
+    [Fact]
+    public async Task ToResultAsync_RelativeInstanceResolvedToAboutBlank_IsNull()
+    {
+        // Arrange
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, """{"instance":"blank"}""", RequestUri);
+        var options = new MapleResultHttpClientOptions { MapBaseUri = _ => new Uri("about:invalid") };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.InstanceUri.ShouldBeNull();
+    }
+
     #endregion
 
     #region MapBaseUri
@@ -542,6 +576,23 @@ public sealed class HttpResponseMessageExtensionsProblemDetailsUnitTests
         const string Body = """{"type":"out-of-credit","instance":"#7","detail":"Your balance is 30."}""";
         using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, Body, RequestUri);
         var options = new MapleResultHttpClientOptions { MapBaseUri = _ => null };
+
+        // Act
+        var error = await ReadErrorAsync(response, options);
+
+        // Assert
+        error.TypeUri.ShouldBe(ErrorUri.None);
+        error.InstanceUri.ShouldBeNull();
+        error.Detail.ShouldBe("Your balance is 30.");
+    }
+
+    [Fact]
+    public async Task ToResultAsync_MapBaseUriReturnsAboutBlank_DropsTheRelativeReferences()
+    {
+        // Arrange
+        const string Body = """{"type":"out-of-credit","instance":"#7","detail":"Your balance is 30."}""";
+        using var response = ResponseFactory.CreateProblemDetails(HttpStatusCode.Forbidden, Body, RequestUri);
+        var options = new MapleResultHttpClientOptions { MapBaseUri = _ => new Uri("about:blank") };
 
         // Act
         var error = await ReadErrorAsync(response, options);

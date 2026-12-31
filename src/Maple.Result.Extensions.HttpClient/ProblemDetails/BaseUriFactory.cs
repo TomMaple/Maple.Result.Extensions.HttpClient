@@ -26,7 +26,7 @@ internal static class BaseUriFactory
     /// <param name="mapBaseUri">
     ///     The function of the options (<see cref="MapleResultHttpClientOptions.MapBaseUri" />), or <see langword="null" /> if they have none.
     /// </param>
-    /// <returns>The base URI, or <see langword="null" /> if the function returns none.</returns>
+    /// <returns>The base URI, or <see langword="null" /> if the function returns <see langword="null" /> or <c>about:blank</c>.</returns>
     /// <exception cref="InvalidOperationException">If the function returns a relative URI.</exception>
     internal static Uri? Create(Uri requestUri, Func<Uri, Uri?>? mapBaseUri)
     {
@@ -44,13 +44,21 @@ internal static class BaseUriFactory
             return baseUri;
 
         var mappedUri = mapBaseUri(baseUri);
-        if (mappedUri is { IsAbsoluteUri: false })
+        if (mappedUri is null)
+            return null;
+
+        if (!mappedUri.IsAbsoluteUri)
         {
             throw new InvalidOperationException(
                 $"The function ‘{nameof(MapleResultHttpClientOptions.MapBaseUri)}’ of the options returned a relative URI; "
                 + "it has to return an absolute URI, or null.");
         }
 
-        return mappedUri;
+        // There is nothing to resolve against, but .NET would do it, e.g., to about:out-of-credit.
+        var isAboutBlank = string.Equals(mappedUri.AbsoluteUri, ErrorUri.None.Value, StringComparison.OrdinalIgnoreCase);
+
+        return isAboutBlank
+            ? null
+            : mappedUri;
     }
 }

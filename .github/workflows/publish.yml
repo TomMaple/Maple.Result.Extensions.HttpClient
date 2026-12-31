@@ -153,10 +153,11 @@ jobs:
       env:
         DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
 
-    # The library has no lock file (Directory.Build.props). "test" checks the hashes of its packages, with the lock file of the
+    # The library has no lock file (Directory.Build.props), so the locked mode has nothing to check here; OpenSSF Scorecard
+    # (Pinned-Dependencies) reports a restore without it. "test" checks the hashes of its packages, with the lock file of the
     # unit tests, and "publish" compares the two builds.
     - name: Restore dependencies
-      run: dotnet restore src/Maple.Result.Extensions.HttpClient/Maple.Result.Extensions.HttpClient.csproj
+      run: dotnet restore src/Maple.Result.Extensions.HttpClient/Maple.Result.Extensions.HttpClient.csproj --locked-mode
 
     - name: Build
       run: >-

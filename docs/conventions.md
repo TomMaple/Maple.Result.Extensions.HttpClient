@@ -4,8 +4,14 @@ repositories and the [contributing guide](https://github.com/TomMaple/.github/bl
 and wins over both; a shared rule is changed there, not here.
 
 ## Git
-1. Required checks: `reference` too, which checks the reference pages on every pull request, also on one that changes
-   only the documentation.
+1. Required checks: `newer-sdk` and `reference` too. On a pull request without code changes (e.g., only `docs/`)
+   `newer-sdk` is skipped, which counts as passed. `reference` checks the reference pages on every pull request, also on
+   one that changes only the documentation.
+1. `build`, *Draft release* and *Publish* build with the latest .NET 10 SDK, installed in a folder of its own, so that a
+   newer SDK of the runner does not build instead. An older one can report more: 10.0.115 gives a warning (CS1734) for
+   each `<paramref>` that names the receiver of an extension block, and 10.0.405 does not.
+1. `newer-sdk` builds and tests with the .NET SDK after the one of `build` (now .NET 11), because consumers may compile
+   against the package with a newer compiler.
 1. `build` also publishes the Native AOT test application (`tests/Maple.Result.Extensions.HttpClient.Tests.Aot`) and runs
    it: a trim or AOT warning, or a scenario that fails, fails the job.
 1. The runtime dependencies are `Maple.Result`, `Maple.Result.Extensions.Resilience.Abstractions` and

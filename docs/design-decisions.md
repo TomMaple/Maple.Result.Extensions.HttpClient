@@ -139,7 +139,7 @@ The `errors` object of ASP.NET Core has a key once for all its messages, but eac
 Sondor.Http has the same rule (`MaxErrorBodyBytes`, 64 KiB, a cut body is not parsed); 1 MiB leaves room for a long list of validation errors.
 
 ### A body of another service never throws
-A member that is missing, invalid or of the wrong type leaves that part of the error as the status code gives it; a body that is not *JSON* (e.g., the HTML page of a proxy) is not parsed. The error is built with the validating `ErrorBuilder` of the core, and what the core rejects is dropped, so the error that comes out is always valid.
+A member that is missing, invalid or of the wrong type leaves that part of the error as the status code gives it; a body that is not *JSON* (e.g., the HTML page of a proxy) is not parsed. The error is built with the validating `ErrorBuilder` of the core, and what the core rejects is dropped (e.g., an `instance` of `about:blank`, which has a meaning only as a type), so the error that comes out is always valid.
 
 ### A lone surrogate is a value that is not valid
 *JSON* allows the escape of a lone surrogate (e.g., `\ud800`), which is not valid Unicode, and *RFC 8259* (section 8.2) calls what software does with it unpredictable. *System.Text.Json* parses it, and throws when the text or the name is read, compared or written. The package treats such a text as any other value that is not valid, and nothing throws ([#143](https://github.com/TomMaple/Maple.Result.Extensions.HttpClient/issues/143)).

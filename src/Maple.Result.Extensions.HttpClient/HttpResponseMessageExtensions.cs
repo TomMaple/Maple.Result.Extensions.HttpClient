@@ -697,8 +697,7 @@ public static class HttpResponseMessageExtensions
     /// </summary>
     private static bool IsReadFailure(Exception exception)
     {
-        // InvalidDataException: the body is not in the gzip or deflate format that its Content-Encoding names. Brotli throws an
-        // InvalidOperationException for this, which is left out, as it can be a bug in the code of the caller too.
+        // InvalidDataException: the body is not in the format that its Content-Encoding names (e.g., gzip).
         return exception is IOException or HttpRequestException or InvalidDataException;
     }
 
